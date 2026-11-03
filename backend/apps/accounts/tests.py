@@ -17,6 +17,34 @@ class ProfileGroupsTests(TestCase):
         )
 
 
+class AdminGroupPermissionsTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create(username='adm', is_staff=True)
+        self.admin.groups.add(Group.objects.get(name=ADMIN_GROUP))
+
+    def test_admin_can_review_materials_and_read_conversations(self):
+        for permission in [
+            'materials.change_material',
+            'materials.add_subject',
+            'chat.view_conversation',
+            'chat.view_conversationaccesslog',
+            'accounts.view_consent',
+        ]:
+            with self.subTest(permission=permission):
+                self.assertTrue(self.admin.has_perm(permission))
+
+    def test_admin_cannot_manage_users_or_alter_records(self):
+        """Usuários são da TI do IESB (D-08); aceites e rastros, intactos."""
+        for permission in [
+            'accounts.change_user',
+            'accounts.add_consent',
+            'chat.delete_conversation',
+            'chat.delete_conversationaccesslog',
+        ]:
+            with self.subTest(permission=permission):
+                self.assertFalse(self.admin.has_perm(permission))
+
+
 class ConsentTests(TestCase):
     def setUp(self):
         self.user = User.objects.create(username='aluno')

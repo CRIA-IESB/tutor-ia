@@ -59,6 +59,10 @@ docker run --rm -v ./backend:/io -w /io ghcr.io/astral-sh/ruff:0.17.3 format
 
 As regras do Ruff ficam em `backend/ruff.toml`: linhas de até 79 colunas, nomes no padrão PEP 8 e imports ordenados.
 
+### CI no GitHub
+
+A cada pull request e a cada push na `main`, o GitHub Actions (`.github/workflows/ci.yml`) roda o Ruff, confere se falta alguma migration e executa os testes com SQL Server, MongoDB e RustFS de verdade. Como a equipe técnica tem um dev só, o CI faz o papel do segundo revisor: **só faça merge com tudo verde**.
+
 ## Serviços
 
 | Serviço | Para quê | Endereço local | Credenciais (.env) |

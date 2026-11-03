@@ -43,3 +43,31 @@ class Conversation(models.Model):
 
     def __str__(self):
         return self.title or f'Conversa #{self.pk}'
+
+
+class ConversationAccessLog(models.Model):
+    """Quem abriu cada conversa no painel e quando (rastro da LGPD)."""
+
+    # PROTECT: o rastro de acesso não pode sumir junto com a conversa
+    # ou com a pessoa
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.PROTECT,
+        related_name='access_logs',
+        verbose_name='conversa',
+    )
+    viewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='conversation_views',
+        verbose_name='acessado por',
+    )
+    viewed_at = models.DateTimeField('acessado em', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'acesso a conversa'
+        verbose_name_plural = 'acessos a conversas'
+        ordering = ['-viewed_at']
+
+    def __str__(self):
+        return f'{self.viewer} abriu {self.conversation}'

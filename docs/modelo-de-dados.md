@@ -19,7 +19,7 @@
 | Modelo | Campos principais | Regras |
 |---|---|---|
 | `User` | os do usuário padrão do Django | Modelo próprio, pronto para receber os dados do SSO do IESB |
-| Grupos `Aluno`, `Professor`, `Administrador` | grupos do Django | Uma pessoa pode acumular perfis. Criados pela migration `0002` |
+| Grupos `Aluno`, `Professor`, `Administrador` | grupos do Django | Uma pessoa pode acumular perfis. Criados pela migration `0002`. O Administrador recebe as permissões do painel na `0004`: cuidar das matérias, revisar materiais e consultar conversas, aceites e filas. Usuários e grupos ficam de fora, porque são da TI (D-08) |
 | `Consent` | usuário, finalidade (uso do tutor / refinamento do modelo), versão dos termos, aceito em, revogado em | No máximo um aceite ativo por pessoa e finalidade. Usuário com aceite não pode ser apagado (é a prova da LGPD). O painel só consulta |
 
 ### materials: materiais
@@ -37,6 +37,7 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 | Modelo | Campos principais | Regras |
 |---|---|---|
 | `Conversation` | aluno, matéria, título, iniciada em, última mensagem em | Não pode ser criada pelo painel |
+| `ConversationAccessLog` | conversa, acessado por, acessado em | Criado sempre que alguém abre uma conversa no painel (rastro da LGPD). Ninguém altera nem apaga |
 | Mensagens (MongoDB, coleção `chat_messages`) | conversa, aluno, matéria, autor (aluno / tutor), texto, entrada (texto / áudio), data | Gravadas e lidas por `message_store.py`. Pergunta por áudio guarda só o texto. Índice TTL apaga as mensagens após `MESSAGE_RETENTION_DAYS` (padrão: 1825 dias) |
 
 ### knowledge: base de conhecimento
@@ -53,8 +54,7 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 
 ## Pendências conhecidas
 
-- **Permissões do grupo Administrador:** ainda não atribuídas. Por enquanto, o painel é usado com superusuário.
-- **Registro de acesso às conversas (LGPD):** o painel mostra as conversas, mas ainda não registra qual administrador abriu qual conversa.
+- **Acesso ao painel:** além de estar no grupo Administrador, a pessoa precisa ter "Membro da equipe" (`is_staff`) marcado. Quando o SSO do IESB chegar, isso deve ser automático.
 - **Anonimização:** o fluxo de exclusão de dados a pedido do aluno ainda não existe. Ele precisa anonimizar o usuário, as conversas e as mensagens, mantendo a prova do consentimento.
 - **Material recusado depois de indexado:** os trechos precisam ser removidos do Qdrant. Isso entra junto com o worker de indexação.
 - **Banco de testes:** o banco que o Django cria para os testes usa a compatibilidade padrão do SQL Server 2022, não a 130 (2016).
