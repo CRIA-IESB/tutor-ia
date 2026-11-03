@@ -1,0 +1,146 @@
+# Ambiente local de desenvolvimento do Tutor IA (IESB / CRIA).
+# Por enquanto sobe apenas os serviços de apoio; a aplicação Django entra numa próxima etapa.
+# Uso: copie .env.example para .env, troque as senhas e rode `docker compose up -d`.
+# Todas as portas ficam presas em 127.0.0.1 para não expor os serviços na rede.
+
+name: tutor
+
+services:
+  # Banco relacional. Em produção a TI do IESB usa SQL Server 2016, que não tem imagem
+  # Docker; usamos a 2022 e o banco é criado com nível de compatibilidade 130 (= 2016).
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQLSERVER_SA_PASSWORD:?defina SQLSERVER_SA_PASSWORD no .env}
+    ports:
+      - "127.0.0.1:${SQLSERVER_PORT:-1433}:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  # Cria o banco da aplicação quando o SQL Server fica pronto e depois encerra.
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd"]
+    command: ["-C", "-S", "sqlserver", "-U", "sa", "-b", "-i", "/init/init.sql", "-v", "DB_NAME=${SQLSERVER_DATABASE:-tutor}"]
+    environment:
+      # O sqlcmd lê a senha desta variável, assim ela não aparece na linha de comando
+      SQLCMDPASSWORD: ${SQLSERVER_SA_PASSWORD}
+    volumes:
+      - ./docker/sqlserver/init.sql:/init/init.sql:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  # Banco não relacional para os logs de conversa (retenção de 5 anos prevista no checklist).
+  mongodb:
+    image: mongo:9.0.4
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-tutor}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?defina MONGO_ROOT_PASSWORD no .env}
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  # Fila de tarefas, limite de uso por aluno e controle de concorrência.
+  redis:
+    image: redis:8.10.3
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env}"]
+    environment:
+      # Usada pelo redis-cli do healthcheck para autenticar
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Busca vetorial + BM25 para o RAG nos materiais dos professores.
+  qdrant:
+    image: qdrant/qdrant:v1.20.0
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?defina QDRANT_API_KEY no .env}
+    ports:
+      - "127.0.0.1:${QDRANT_HTTP_PORT:-6333}:6333"
+      - "127.0.0.1:${QDRANT_GRPC_PORT:-6334}:6334"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      # A imagem não tem curl; a requisição ao /readyz é feita direto pelo bash
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333 && printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Armazenamento compatível com S3 (substitui o MinIO, cuja imagem Docker foi descontinuada).
+  # Simula o Amazon S3 de produção para PDFs, slides e áudios.
+  rustfs:
+    image: rustfs/rustfs:1.0.4
+    environment:
+      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?defina STORAGE_ACCESS_KEY no .env}
+      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY:?defina STORAGE_SECRET_KEY no .env}
+      RUSTFS_CONSOLE_ENABLE: "true"
+      # Vazio = logs na saída padrão, visíveis com `docker compose logs`
+      RUSTFS_OBS_LOG_DIRECTORY: ""
+    ports:
+      - "127.0.0.1:${STORAGE_API_PORT:-9100}:9000"
+      - "127.0.0.1:${STORAGE_CONSOLE_PORT:-9101}:9001"
+    volumes:
+      - rustfs-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:9000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Cria o bucket da aplicação quando o RustFS fica pronto e depois encerra.
+  rustfs-init:
+    image: amazon/aws-cli:2.39.3
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        # O RustFS local só aceita endereçamento por caminho (http://host/bucket)
+        printf '[default]\ns3 =\n    addressing_style = path\n' > /tmp/aws-config
+        export AWS_CONFIG_FILE=/tmp/aws-config
+        aws s3api head-bucket --bucket "$$STORAGE_BUCKET" 2>/dev/null \
+          && echo "Bucket $$STORAGE_BUCKET já existe" \
+          || aws s3 mb "s3://$$STORAGE_BUCKET"
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY}
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ENDPOINT_URL: http://rustfs:9000
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-tutor-materials}
+    depends_on:
+      rustfs:
+        condition: service_healthy
+
+volumes:
+  sqlserver-data:
+  mongodb-data:
+  redis-data:
+  qdrant-data:
+  rustfs-data:

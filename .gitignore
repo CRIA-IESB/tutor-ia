@@ -1,0 +1,23 @@
+# Segredos locais
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Django
+/staticfiles/
+/media/
+
+# Editores e sistema operacional
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

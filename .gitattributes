@@ -1,0 +1,8 @@
+# Normaliza finais de linha em LF: os arquivos rodam dentro de containers Linux
+# e a equipe trabalha em Windows, Linux e macOS.
+* text=auto eol=lf
+
+# Scripts do Windows mantêm CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
