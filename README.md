@@ -2,7 +2,7 @@
 
 Tutor de estudo que responde com o conteúdo e o tom do professor. Produto e código pertencem ao IESB.
 
-Este repositório tem, por enquanto, o **ambiente local de desenvolvimento**: os serviços de apoio rodando em Docker. A aplicação Django entra na próxima etapa.
+Este repositório tem, por enquanto, o **ambiente local de desenvolvimento**: a aplicação Django (em `backend/`) e os serviços de apoio, todos rodando em Docker. A visão do produto está em [docs/visao-do-produto.md](docs/visao-do-produto.md).
 
 ## Pré-requisitos
 
@@ -15,6 +15,13 @@ Este repositório tem, por enquanto, o **ambiente local de desenvolvimento**: os
 cp .env.example .env      # depois troque todas as senhas no .env
 docker compose up -d
 docker compose ps         # todos devem ficar "healthy"
+docker compose exec backend python manage.py migrate
+```
+
+A aplicação fica em http://127.0.0.1:8000/admin/. Para criar o primeiro usuário administrador:
+
+```bash
+docker compose exec backend python manage.py createsuperuser
 ```
 
 Na primeira subida, dois jobs rodam uma vez e encerram sozinhos:
@@ -24,10 +31,39 @@ Na primeira subida, dois jobs rodam uma vez e encerram sozinhos:
 
 Os dois podem rodar de novo sem problema: se o banco ou o bucket já existir, nada muda.
 
+## Estrutura do backend
+
+```
+backend/
+├── config/          configurações do projeto Django
+└── apps/
+    ├── accounts/    usuários, perfis (aluno, professor, administrador) e aceite dos termos (LGPD)
+    ├── materials/   arquivos do professor, fila de aprovação, habilidade e personalidade
+    ├── chat/        conversas e mensagens do aluno com o tutor
+    ├── knowledge/   extrator, trechos e busca no Qdrant (RAG)
+    └── speech/      transcrição de áudio com Whisper
+```
+
+O modelo de usuário é próprio (`accounts.User`, configurado em `AUTH_USER_MODEL`), para receber depois os campos de perfil e a identificação do SSO do IESB. Os modelos de cada app e onde cada dado fica estão em [docs/modelo-de-dados.md](docs/modelo-de-dados.md).
+
+## Testes e padrão de código
+
+```bash
+# Testes (usam um banco de testes no SQL Server e o banco tutor_test no MongoDB, apagados no fim)
+docker compose exec backend python manage.py test apps
+
+# Padrão PEP 8 (D-07) com o Ruff, sem instalar nada na máquina
+docker run --rm -v ./backend:/io -w /io ghcr.io/astral-sh/ruff:0.17.3 check
+docker run --rm -v ./backend:/io -w /io ghcr.io/astral-sh/ruff:0.17.3 format
+```
+
+As regras do Ruff ficam em `backend/ruff.toml`: linhas de até 79 colunas, nomes no padrão PEP 8 e imports ordenados.
+
 ## Serviços
 
 | Serviço | Para quê | Endereço local | Credenciais (.env) |
 |---|---|---|---|
+| Django 5.2 LTS (`backend`) | Aplicação do Tutor | `http://127.0.0.1:8000` | `DJANGO_SECRET_KEY` |
 | SQL Server 2022 | Banco relacional (compatibilidade 2016) | `127.0.0.1:1433` | usuário `sa` / `SQLSERVER_SA_PASSWORD` |
 | MongoDB 9.0 | Logs de conversa | `127.0.0.1:27017` | `MONGO_ROOT_USERNAME` / `MONGO_ROOT_PASSWORD` |
 | Redis 8.10 | Filas e limites de uso | `127.0.0.1:6379` | `REDIS_PASSWORD` |

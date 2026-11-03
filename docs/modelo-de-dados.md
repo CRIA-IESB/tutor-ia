@@ -1,0 +1,61 @@
+# Modelo de dados: Tutor IA
+
+> O que cada app guarda, onde guarda e por quê. Complementa a [visão do produto](visao-do-produto.md).
+> Última atualização: 03/11/2026.
+
+## Onde cada dado fica
+
+| Dado | Onde | Por quê |
+|---|---|---|
+| Usuários, aceites, matérias, materiais, conversas, filas | SQL Server | Banco corporativo da TI do IESB, entra no backup dos DBAs |
+| Mensagens das conversas | MongoDB | Decisão do kick-off: logs em banco não relacional, com descarte após 5 anos |
+| Arquivos dos professores (PDF, slides, gravações) | RustFS local / Amazon S3 em produção | Arquivos grandes fora do banco |
+| Trechos dos materiais e vetores (RAG) | Qdrant | Busca por significado e por termo exato |
+
+## Modelos por app
+
+### accounts: contas
+
+| Modelo | Campos principais | Regras |
+|---|---|---|
+| `User` | os do usuário padrão do Django | Modelo próprio, pronto para receber os dados do SSO do IESB |
+| Grupos `Aluno`, `Professor`, `Administrador` | grupos do Django | Uma pessoa pode acumular perfis. Criados pela migration `0002` |
+| `Consent` | usuário, finalidade (uso do tutor / refinamento do modelo), versão dos termos, aceito em, revogado em | No máximo um aceite ativo por pessoa e finalidade. Usuário com aceite não pode ser apagado (é a prova da LGPD). O painel só consulta |
+
+### materials: materiais
+
+| Modelo | Campos principais | Regras |
+|---|---|---|
+| `Subject` | código, nome | Código único |
+| `Material` | matéria, professor, título, tipo, arquivo, status, revisado por, revisado em, motivo da recusa | Começa como pendente. Revisado sempre tem revisor e data; recusado sempre tem motivo. As duas regras valem no próprio banco |
+| `TeachingGuidance` | material, habilidades, personalidade | Um por material; preenchido pelo professor depois da aprovação |
+
+Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.py`). Material aprovado entra na fila de indexação.
+
+### chat: conversas
+
+| Modelo | Campos principais | Regras |
+|---|---|---|
+| `Conversation` | aluno, matéria, título, iniciada em, última mensagem em | Não pode ser criada pelo painel |
+| Mensagens (MongoDB, coleção `chat_messages`) | conversa, aluno, matéria, autor (aluno / tutor), texto, entrada (texto / áudio), data | Gravadas e lidas por `message_store.py`. Pergunta por áudio guarda só o texto. Índice TTL apaga as mensagens após `MESSAGE_RETENTION_DAYS` (padrão: 1825 dias) |
+
+### knowledge: base de conhecimento
+
+| Modelo | Campos principais | Regras |
+|---|---|---|
+| `IngestionJob` | material, status (na fila / extraindo / indexado / erro), nº de trechos, erro | Criado na aprovação do material; o worker de indexação ainda vai ser escrito |
+
+### speech: voz
+
+| Modelo | Campos principais | Regras |
+|---|---|---|
+| `Transcription` | gravação de aula, status, texto, modelo do Whisper, duração, erro | Só para gravações dos professores; o worker com Whisper ainda vai ser escrito |
+
+## Pendências conhecidas
+
+- **Permissões do grupo Administrador:** ainda não atribuídas. Por enquanto, o painel é usado com superusuário.
+- **Registro de acesso às conversas (LGPD):** o painel mostra as conversas, mas ainda não registra qual administrador abriu qual conversa.
+- **Anonimização:** o fluxo de exclusão de dados a pedido do aluno ainda não existe. Ele precisa anonimizar o usuário, as conversas e as mensagens, mantendo a prova do consentimento.
+- **Material recusado depois de indexado:** os trechos precisam ser removidos do Qdrant. Isso entra junto com o worker de indexação.
+- **Banco de testes:** o banco que o Django cria para os testes usa a compatibilidade padrão do SQL Server 2022, não a 130 (2016).
+- **Usuário do MongoDB:** o ambiente local usa o usuário root; produção precisa de um usuário só da aplicação.

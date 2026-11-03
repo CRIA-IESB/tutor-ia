@@ -1,0 +1,131 @@
+from django.conf import settings
+from django.db import models
+
+from apps.accounts.profiles import TEACHER_GROUP
+
+
+class Subject(models.Model):
+    """Matéria do IESB; materiais e conversas são organizados por ela."""
+
+    code = models.CharField('código', max_length=30, unique=True)
+    name = models.CharField('nome', max_length=200)
+
+    class Meta:
+        verbose_name = 'matéria'
+        verbose_name_plural = 'matérias'
+        ordering = ['name']
+
+    def __str__(self):
+        return f'{self.code} - {self.name}'
+
+
+class Material(models.Model):
+    """Arquivo do professor; só alimenta o tutor depois de aprovado."""
+
+    class Kind(models.TextChoices):
+        LECTURE_RECORDING = 'lecture_recording', 'Gravação de aula'
+        EXAM = 'exam', 'Prova'
+        ACTIVITY = 'activity', 'Atividade'
+        SLIDES = 'slides', 'Slides'
+        DOCUMENT = 'document', 'Documento'
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pendente'
+        APPROVED = 'approved', 'Aprovado'
+        REJECTED = 'rejected', 'Recusado'
+
+    subject = models.ForeignKey(
+        Subject,
+        on_delete=models.PROTECT,
+        related_name='materials',
+        verbose_name='matéria',
+    )
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='uploaded_materials',
+        limit_choices_to={'groups__name': TEACHER_GROUP},
+        verbose_name='professor',
+    )
+    title = models.CharField('título', max_length=200)
+    kind = models.CharField('tipo', max_length=30, choices=Kind.choices)
+    # Guardado no RustFS/S3, separado por ano e mês de envio
+    file = models.FileField('arquivo', upload_to='materials/%Y/%m/')
+    status = models.CharField(
+        'status',
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    # PROTECT: a revisão faz parte do histórico de auditoria
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='reviewed_materials',
+        verbose_name='revisado por',
+    )
+    reviewed_at = models.DateTimeField('revisado em', null=True, blank=True)
+    rejection_reason = models.TextField('motivo da recusa', blank=True)
+    created_at = models.DateTimeField('enviado em', auto_now_add=True)
+    updated_at = models.DateTimeField('atualizado em', auto_now=True)
+
+    class Meta:
+        verbose_name = 'material'
+        verbose_name_plural = 'materiais'
+        ordering = ['-created_at']
+        indexes = [
+            # Fila de aprovação: materiais por status, dos mais antigos
+            models.Index(
+                fields=['status', 'created_at'],
+                name='material_status_created_idx',
+            ),
+        ]
+        constraints = [
+            # Material revisado sempre registra quem revisou e quando
+            models.CheckConstraint(
+                condition=models.Q(status='pending')
+                | models.Q(
+                    reviewed_by__isnull=False, reviewed_at__isnull=False
+                ),
+                name='material_reviewed_has_reviewer',
+            ),
+            # Recusa sempre tem motivo
+            models.CheckConstraint(
+                condition=~models.Q(status='rejected')
+                | ~models.Q(rejection_reason=''),
+                name='material_rejected_has_reason',
+            ),
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+class TeachingGuidance(models.Model):
+    """Habilidade e personalidade: como o professor quer que o tutor ensine."""
+
+    material = models.OneToOneField(
+        Material,
+        on_delete=models.CASCADE,
+        related_name='guidance',
+        verbose_name='material',
+    )
+    skills = models.TextField(
+        'habilidades',
+        help_text='Habilidades que o aluno desenvolve com este material.',
+    )
+    personality = models.TextField(
+        'personalidade',
+        help_text='Como o tutor deve falar com os alunos sobre este material.',
+    )
+    created_at = models.DateTimeField('criado em', auto_now_add=True)
+    updated_at = models.DateTimeField('atualizado em', auto_now=True)
+
+    class Meta:
+        verbose_name = 'orientação do professor'
+        verbose_name_plural = 'orientações do professor'
+
+    def __str__(self):
+        return f'Orientação: {self.material}'

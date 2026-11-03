@@ -1,0 +1,21 @@
+# Padrão de código do projeto: PEP 8 (diretriz D-07 da ata do kick-off).
+# Verificar:  docker run --rm -v ./backend:/io -w /io ghcr.io/astral-sh/ruff:0.17.3 check
+# Formatar:   docker run --rm -v ./backend:/io -w /io ghcr.io/astral-sh/ruff:0.17.3 format
+line-length = 79
+target-version = "py313"
+# Migrations são geradas pelo Django
+extend-exclude = ["*/migrations/*"]
+
+[lint]
+# E/W: estilo PEP 8 · N: nomes PEP 8 · F: erros comuns · I: ordem dos imports
+select = ["E", "W", "N", "F", "I"]
+
+[lint.per-file-ignores]
+# Gerado pelo django-admin; os nomes dos validadores de senha passam de 79 colunas
+"config/settings.py" = ["E501"]
+
+[lint.isort]
+known-first-party = ["apps", "config"]
+
+[format]
+quote-style = "single"

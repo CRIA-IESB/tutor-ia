@@ -1,0 +1,88 @@
+"""Mensagens das conversas, guardadas no MongoDB.
+
+Decisão do kick-off: logs de conversa em banco não relacional, com descarte
+automático após o prazo de retenção (MESSAGE_RETENTION_DAYS).
+"""
+
+from datetime import timedelta
+from functools import lru_cache
+
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+from pymongo import ASCENDING, DESCENDING, MongoClient
+
+from .models import Conversation
+
+COLLECTION_NAME = 'chat_messages'
+
+
+class Author(models.TextChoices):
+    STUDENT = 'student', 'Aluno'
+    TUTOR = 'tutor', 'Tutor'
+
+
+class InputType(models.TextChoices):
+    TEXT = 'text', 'Texto'
+    # Pergunta falada: guardamos só o texto transcrito, nunca o áudio
+    AUDIO = 'audio', 'Áudio'
+
+
+@lru_cache(maxsize=1)
+def get_collection():
+    """Conecta ao MongoDB uma vez por processo e garante os índices."""
+    client = MongoClient(
+        host=settings.MONGO_HOST,
+        port=settings.MONGO_PORT,
+        username=settings.MONGO_USER,
+        password=settings.MONGO_PASSWORD,
+        authSource='admin',
+        tz_aware=True,
+    )
+    collection = client[settings.MONGO_DATABASE][COLLECTION_NAME]
+    collection.create_index(
+        [('conversation_id', ASCENDING), ('created_at', ASCENDING)]
+    )
+    # Índice TTL: o MongoDB apaga sozinho as mensagens mais antigas que o prazo
+    retention = timedelta(days=settings.MESSAGE_RETENTION_DAYS)
+    collection.create_index(
+        'created_at', expireAfterSeconds=int(retention.total_seconds())
+    )
+    return collection
+
+
+def add_message(conversation, author, content, input_type=InputType.TEXT):
+    """Grava uma mensagem na conversa e atualiza a data da conversa."""
+    if author not in Author.values:
+        raise ValueError(f'Autor de mensagem inválido: {author}')
+    if input_type not in InputType.values:
+        raise ValueError(f'Tipo de entrada inválido: {input_type}')
+
+    now = timezone.now()
+    result = get_collection().insert_one(
+        {
+            'conversation_id': conversation.pk,
+            # Aluno e matéria repetidos na mensagem para consultas do
+            # refinamento e para atender pedidos de exclusão (LGPD)
+            'student_id': conversation.student_id,
+            'subject_id': conversation.subject_id,
+            'author': author,
+            'content': content,
+            'input_type': input_type,
+            'created_at': now,
+        }
+    )
+    # update() não dispara o auto_now, por isso a data vai explícita
+    Conversation.objects.filter(pk=conversation.pk).update(updated_at=now)
+    return result.inserted_id
+
+
+def list_messages(conversation, limit=100):
+    """Retorna as últimas mensagens da conversa, em ordem cronológica."""
+    cursor = (
+        get_collection()
+        .find({'conversation_id': conversation.pk}, {'_id': 0})
+        .sort([('created_at', DESCENDING), ('_id', DESCENDING)])
+        .limit(limit)
+    )
+    return list(reversed(list(cursor)))

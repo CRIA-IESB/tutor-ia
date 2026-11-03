@@ -138,6 +138,41 @@ services:
       rustfs:
         condition: service_healthy
 
+  # Aplicação Django. O código é montado como volume para recarregar a cada alteração.
+  backend:
+    build: ./backend
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?defina DJANGO_SECRET_KEY no .env}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DB_NAME: ${SQLSERVER_DATABASE:-tutor}
+      DB_USER: sa
+      DB_PASSWORD: ${SQLSERVER_SA_PASSWORD}
+      DB_HOST: sqlserver
+      DB_PORT: "1433"
+      STORAGE_ENDPOINT_URL: http://rustfs:9000
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-tutor-materials}
+      # Local usa o usuário root do MongoDB; produção precisa de um usuário só da aplicação
+      MONGO_HOST: mongodb
+      MONGO_PORT: "27017"
+      MONGO_USER: ${MONGO_ROOT_USERNAME:-tutor}
+      MONGO_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_DATABASE: tutor
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+      mongodb:
+        condition: service_healthy
+      rustfs-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
 volumes:
   sqlserver-data:
   mongodb-data:
