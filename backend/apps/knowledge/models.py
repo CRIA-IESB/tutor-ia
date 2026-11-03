@@ -13,6 +13,8 @@ class IngestionJob(models.Model):
         EXTRACTING = 'extracting', 'Extraindo'
         INDEXED = 'indexed', 'Indexado'
         FAILED = 'failed', 'Erro'
+        # Material recusado depois de aprovado: os trechos saem do Qdrant
+        REMOVED = 'removed', 'Removido do índice'
 
     material = models.OneToOneField(
         'materials.Material',

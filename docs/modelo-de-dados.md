@@ -44,7 +44,16 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 
 | Modelo | Campos principais | Regras |
 |---|---|---|
-| `IngestionJob` | material, status (na fila / extraindo / indexado / erro), nº de trechos, erro | Criado na aprovação do material; o worker de indexação ainda vai ser escrito |
+| `IngestionJob` | material, status (na fila / extraindo / indexado / erro / removido do índice), nº de trechos, erro | Criado na aprovação do material. O administrador pode reindexar pelo painel |
+
+**Pipeline de indexação** (tarefa `ingest_material` do Celery, disparada quando o material é aprovado):
+
+1. **Extração** (`extraction.py`): o MarkItDown lê PDF, slides e documentos. Gravações de aula usam o texto da transcrição.
+2. **Trechos** (`chunking.py`): pedaços de até 2.000 caracteres (cerca de 500 tokens), cortados entre parágrafos, com 200 caracteres de sobreposição.
+3. **Embeddings** (`embeddings.py`): API compatível com OpenAI (Ollama no desenvolvimento, provedor em nuvem no piloto, vLLM no servidor próprio).
+4. **Qdrant** (`vector_store.py`): coleção `tutor_chunks`, com o texto, o material e a matéria de cada trecho. A busca sempre filtra pela matéria.
+
+Se o material for recusado depois de indexado, a tarefa `remove_material_from_index` tira os trechos do Qdrant. Falhas de rede são tentadas de novo sozinhas; outros erros ficam registrados na indexação.
 
 ### speech: voz
 
@@ -56,6 +65,9 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 
 - **Acesso ao painel:** além de estar no grupo Administrador, a pessoa precisa ter "Membro da equipe" (`is_staff`) marcado. Quando o SSO do IESB chegar, isso deve ser automático.
 - **Anonimização:** o fluxo de exclusão de dados a pedido do aluno ainda não existe. Ele precisa anonimizar o usuário, as conversas e as mensagens, mantendo a prova do consentimento.
-- **Material recusado depois de indexado:** os trechos precisam ser removidos do Qdrant. Isso entra junto com o worker de indexação.
+- **Busca híbrida:** por enquanto a busca é só por significado (vetor). A busca por termo exato (BM25), prevista na proposta, entra depois.
+- **Número da página:** o MarkItDown não informa a página de cada trecho, então o tutor ainda não consegue citar "livro, página X".
+- **PDF escaneado:** o MarkItDown não faz OCR. Para esses casos, o Docling pode entrar como segundo extrator.
+- **Provedor de embeddings do piloto:** ainda não escolhido. Até lá, o Ollama local cobre o desenvolvimento.
 - **Banco de testes:** o banco que o Django cria para os testes usa a compatibilidade padrão do SQL Server 2022, não a 130 (2016).
 - **Usuário do MongoDB:** o ambiente local usa o usuário root; produção precisa de um usuário só da aplicação.

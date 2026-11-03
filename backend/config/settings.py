@@ -174,6 +174,29 @@ MONGO_DATABASE = os.environ.get('MONGO_DATABASE', 'tutor')
 # (5 anos, conforme o checklist do kick-off)
 MESSAGE_RETENTION_DAYS = int(os.environ.get('MESSAGE_RETENTION_DAYS', '1825'))
 
+# Celery: fila de trabalhos em segundo plano, com o Redis como intermediário
+CELERY_BROKER_URL = os.environ['CELERY_BROKER_URL']
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# A tarefa só sai da fila quando termina: se o worker cair, ela é refeita
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+# O resultado fica no banco (IngestionJob, Transcription), não no Celery
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TIMEZONE = TIME_ZONE
+
+# Qdrant: trechos dos materiais e busca vetorial do RAG
+QDRANT_URL = os.environ['QDRANT_URL']
+QDRANT_API_KEY = os.environ.get('QDRANT_API_KEY', '')
+QDRANT_COLLECTION = os.environ.get('QDRANT_COLLECTION', 'tutor_chunks')
+
+# Embeddings em API compatível com OpenAI: Ollama no desenvolvimento,
+# provedor em nuvem no piloto e vLLM no servidor próprio. Trocar o modelo
+# muda o tamanho dos vetores e exige recriar a coleção do Qdrant.
+EMBEDDING_BASE_URL = os.environ['EMBEDDING_BASE_URL']
+EMBEDDING_API_KEY = os.environ.get('EMBEDDING_API_KEY', '')
+EMBEDDING_MODEL = os.environ['EMBEDDING_MODEL']
+EMBEDDING_BATCH_SIZE = int(os.environ.get('EMBEDDING_BATCH_SIZE', '32'))
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 

@@ -68,6 +68,8 @@ A cada pull request e a cada push na `main`, o GitHub Actions (`.github/workflow
 | Serviço | Para quê | Endereço local | Credenciais (.env) |
 |---|---|---|---|
 | Django 5.2 LTS (`backend`) | Aplicação do Tutor | `http://127.0.0.1:8000` | `DJANGO_SECRET_KEY` |
+| Celery (`worker`) | Trabalhos em segundo plano: indexar materiais | sem porta | os mesmos do backend |
+| Ollama 0.40 | Modelos de IA locais (embeddings `bge-m3`) | `http://127.0.0.1:11434` | sem senha |
 | SQL Server 2022 | Banco relacional (compatibilidade 2016) | `127.0.0.1:1433` | usuário `sa` / `SQLSERVER_SA_PASSWORD` |
 | MongoDB 9.0 | Logs de conversa | `127.0.0.1:27017` | `MONGO_ROOT_USERNAME` / `MONGO_ROOT_PASSWORD` |
 | Redis 8.10 | Filas e limites de uso | `127.0.0.1:6379` | `REDIS_PASSWORD` |
@@ -76,6 +78,30 @@ A cada pull request e a cada push na `main`, o GitHub Actions (`.github/workflow
 | Painel do RustFS | Ver buckets e arquivos | `http://127.0.0.1:9101/rustfs/console/` | as mesmas do RustFS |
 
 Todas as portas ficam presas em `127.0.0.1`, ou seja, só a sua máquina acessa.
+
+### Ollama com GPU
+
+O Ollama roda em CPU por padrão. Em máquinas com placa NVIDIA, adicione ao `.env`:
+
+```bash
+COMPOSE_FILE=compose.yaml;compose.gpu.yaml   # Windows (separador ;)
+COMPOSE_FILE=compose.yaml:compose.gpu.yaml   # Linux e macOS (separador :)
+```
+
+Na primeira subida, o job `ollama-init` baixa o modelo de embeddings `bge-m3` (cerca de 1,2 GB).
+
+### Embeddings no piloto
+
+Sem configuração, os embeddings vêm do Ollama local. Para usar o provedor em nuvem do piloto, preencha `EMBEDDING_BASE_URL`, `EMBEDDING_API_KEY` e `EMBEDDING_MODEL` no `.env`. Qualquer API compatível com OpenAI serve. Trocar o modelo muda o tamanho dos vetores: apague a coleção `tutor_chunks` do Qdrant e reindexe os materiais pelo painel (Indexações → "Reindexar selecionados").
+
+### Worker do Celery
+
+O worker não recarrega sozinho quando o código muda. Depois de editar algo que roda em segundo plano:
+
+```bash
+docker compose restart worker
+docker compose logs -f worker   # acompanhar a indexação
+```
 
 ## Comandos úteis
 
