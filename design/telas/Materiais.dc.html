@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Materiais do professor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<style>
+/* Paleta Organic: provisória até o manual da marca do IESB */
+:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--shadow-sm:0 1px 2px rgba(46,43,37,0.14)}
+body{margin:0;background:#f5ead8}
+a{color:#8c491a}a:hover{color:#643312}
+:focus-visible{outline:2px solid #8c491a;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
+
+  <nav aria-label="Menu do professor" style="flex: 1 1 220px; box-sizing: border-box; padding: 24px 18px; background: var(--color-accent-2-800); display: flex; flex-direction: column; gap: 26px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: var(--color-accent-400);"></span>
+      <span style="font-family: var(--font-heading); font-size: 19px; color: var(--color-accent-2-100);">Tutor</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <a href="#turmas" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0"></path><path d="M16 4a4 4 0 0 1 0 8"></path><path d="M22 21a7 7 0 0 0-4-6.3"></path></svg>
+        Minhas turmas
+      </a>
+      <a href="Materiais.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--color-accent-2-700); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7z"></path><path d="M14 3v4h4"></path></svg>
+        Materiais
+      </a>
+      <a href="#configurar" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"></path><path d="M18 6h2"></path><path d="M4 12h4"></path><path d="M12 12h8"></path><path d="M4 18h12"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+        Configurar tutor
+      </a>
+      <a href="#avisos" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"></path><path d="M4 4h13l-2 4 2 4H4"></path></svg>
+        Avisos
+        <span style="margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--color-accent-400); color: var(--color-text); font-size: 12px; font-weight: 700;">3</span>
+      </a>
+      <a href="#relatorios" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20H2"></path></svg>
+        Relatórios
+      </a>
+    </div>
+    <div style="margin-top: auto; display: flex; align-items: center; gap: 10px;">
+      <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: var(--color-accent-2-400); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--color-accent-2-900);">MC</span>
+      <span style="display: flex; flex-direction: column; font-size: 13px; line-height: 1.3; color: var(--color-accent-2-100);">Profa. Marina Costa<span style="font-size: 11.5px; color: var(--color-accent-2-300);">Física</span></span>
+    </div>
+  </nav>
+
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-wrap: wrap; align-items: stretch;">
+    <main style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 30px 28px 40px; display: flex; flex-direction: column; gap: 20px;">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px;">
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <h1 style="margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 34px; line-height: 1.12;">Materiais</h1>
+          <p style="margin: 0; font-size: 14px; color: var(--color-neutral-700);">Física I · Turma A. O tutor responde só com o que foi aprovado e indexado.</p>
+        </div>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--color-neutral-700);">
+          Turma
+          <select style="min-height: 40px; padding: 0 14px; border: 1px solid var(--color-divider); border-radius: 999px; background: var(--color-surface); font: inherit; font-size: 14px; color: var(--color-text);">
+            <option>Física I · Turma A</option>
+            <option>Física I · Turma B</option>
+          </select>
+        </label>
+      </div>
+
+      <section aria-label="Enviar materiais" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding: 22px; border-radius: 16px; border: 1.5px dashed var(--color-accent-400); background: var(--color-accent-100);">
+        <span aria-hidden="true" style="flex-shrink: 0; width: 52px; height: 52px; border-radius: 999px; background: var(--color-accent-200); color: var(--color-accent-800); display: flex; align-items: center; justify-content: center;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M4 16v4h16v-4"></path></svg>
+        </span>
+        <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-family: var(--font-heading); font-size: 17px;">Arraste os arquivos aqui</span>
+          <span style="font-size: 13.5px; line-height: 1.5; color: var(--color-neutral-800);">PDF, PPT, DOCX, TXT, JPG e áudio de aula (m4a). Livros, anotações, slides e provas antigas.</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--color-accent); color: var(--color-text); font-family: var(--font-heading); font-size: 14px; cursor: pointer;">Escolher arquivos</button>
+          <button type="button" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--color-divider); background: transparent; color: var(--color-text); font-family: var(--font-heading); font-size: 14px; cursor: pointer;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v4"></path></svg>
+            Gravar aula
+          </button>
+        </div>
+        <p style="flex-basis: 100%; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--color-accent-900);">Ao enviar, você autoriza o uso do material para tirar dúvidas dos alunos desta turma (termo versão 1.0). Cada arquivo passa pela aprovação da equipe do Tutor antes de entrar nas respostas.</p>
+      </section>
+
+      <div role="tablist" aria-label="Origem dos materiais" style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button type="button" role="tab" aria-selected="true" style="min-height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--color-accent-2-700); background: var(--color-accent-2-100); color: var(--color-accent-2-900); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;">Meus materiais (5)</button>
+        <button type="button" role="tab" aria-selected="false" style="min-height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--color-divider); background: transparent; color: var(--color-neutral-800); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;">Enviados por alunos (2)</button>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; min-width: 700px; border-collapse: collapse; font-size: 14px;">
+          <thead>
+            <tr style="text-align: left;">
+              <th scope="col" style="padding: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-700); border-bottom: 1px solid var(--color-divider);">Material</th>
+              <th scope="col" style="padding: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-700); border-bottom: 1px solid var(--color-divider);">Tipo</th>
+              <th scope="col" style="padding: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-700); border-bottom: 1px solid var(--color-divider);">Enviado em</th>
+              <th scope="col" style="padding: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-700); border-bottom: 1px solid var(--color-divider);">Situação</th>
+              <th scope="col" style="padding: 10px; border-bottom: 1px solid var(--color-divider);"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); font-weight: 600;">Aula 4 – Trabalho e energia</td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); color: var(--color-neutral-800);">Slides</td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); color: var(--color-neutral-800);">Hoje, 14:20</td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08);"><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; background: var(--color-accent-100); color: var(--color-accent-800); font-size: 12px; font-weight: 600;">Aguardando aprovação</span></td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); text-align: right;"><a href="#ver" style="font-weight: 600;">Ver</a></td>
+            </tr>
+            <tr>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); font-weight: 600;">Gravação da aula de 05/11</td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); color: var(--color-neutral-800);">Gravação de aula</td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); color: var(--color-neutral-800);">05/11</td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08);"><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; background: var(--color-neutral-100); color: var(--color-neutral-800); font-size: 12px; font-weight: 600;">Transcrevendo o áudio…</span></td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); text-align: right;"><a href="#ver" style="font-weight: 600;">Ver</a></td>
+            </tr>
+            <tr style="background: var(--color-neutral-100);">
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); font-weight: 600;">Aula 3 – Leis de Newton<span style="display: block; font-size: 11.5px; font-weight: 400; color: var(--color-neutral-700);">5 slides · 2 trechos</span></td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); color: var(--color-neutral-800);">Slides</td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); color: var(--color-neutral-800);">03/11</td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08);"><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; background: var(--color-accent-2-100); color: var(--color-accent-2-900); font-size: 12px; font-weight: 600;">Pronto para o tutor</span></td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); text-align: right;"><a href="#ver" style="font-weight: 600;">Ver</a></td>
+            </tr>
+            <tr>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); font-weight: 600;">Lista de exercícios 1<span style="display: block; font-size: 11.5px; font-weight: 400; color: var(--color-neutral-700);">4 slides · 1 trecho</span></td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); color: var(--color-neutral-800);">Atividade</td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); color: var(--color-neutral-800);">03/11</td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08);"><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; background: var(--color-accent-2-100); color: var(--color-accent-2-900); font-size: 12px; font-weight: 600;">Pronto para o tutor</span></td>
+              <td style="padding: 12px 10px; border-bottom: 1px solid rgba(32,30,29,0.08); text-align: right;"><a href="#ver" style="font-weight: 600;">Ver</a></td>
+            </tr>
+            <tr style="background: var(--color-accent-100);">
+              <td style="padding: 12px 10px; font-weight: 600;">Prova 2025.2<span style="display: block; font-size: 11.5px; font-weight: 400; color: var(--color-accent-800);">Arquivo escaneado, sem texto. Envie o PDF original.</span></td>
+              <td style="padding: 12px 10px; color: var(--color-neutral-800);">Prova</td>
+              <td style="padding: 12px 10px; color: var(--color-neutral-800);">02/11</td>
+              <td style="padding: 12px 10px;"><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; background: var(--color-accent-200); color: var(--color-accent-900); font-size: 12px; font-weight: 600;">Recusado</span></td>
+              <td style="padding: 12px 10px; text-align: right;"><a href="#substituir" style="font-weight: 600;">Enviar de novo</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+
+    <aside aria-label="Prévia do texto extraído" style="flex: 1 1 300px; box-sizing: border-box; padding: 28px 24px; background: var(--color-surface); display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--color-neutral-700);">Prévia do texto extraído</span>
+        <span style="font-family: var(--font-heading); font-size: 17px;">Aula 3 – Leis de Newton</span>
+        <span style="font-size: 12px; color: var(--color-neutral-700);">slide 3 de 5 · indexado em 03/11</span>
+      </div>
+      <div style="flex-grow: 1; padding: 14px; border-radius: 8px; background: var(--color-neutral-100); font-size: 13px; line-height: 1.6; color: var(--color-neutral-800);">
+        <p style="margin: 0 0 10px; font-weight: 700;">Segunda lei: F = m · a</p>
+        <p style="margin: 0 0 10px;">A força resultante sobre um corpo é igual ao produto da sua massa pela aceleração: F = m · a.</p>
+        <p style="margin: 0 0 10px;"><span style="background: var(--color-accent-200);">Passo a passo para resolver: 1) identifique a massa e a aceleração; 2) confira as unidades; 3) multiplique a massa pela aceleração.</span></p>
+        <p style="margin: 0;">No Sistema Internacional, a força é medida em newtons (N)…</p>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" style="flex: 1; min-height: 42px; border-radius: 999px; border: 1px solid var(--color-divider); background: transparent; color: var(--color-text); font-family: var(--font-heading); font-size: 14px; cursor: pointer;">Reprocessar</button>
+        <button type="button" style="flex: 1; min-height: 42px; border-radius: 999px; border: 0; background: transparent; color: var(--color-accent-700); font-family: var(--font-heading); font-size: 14px; cursor: pointer;">Desativar</button>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

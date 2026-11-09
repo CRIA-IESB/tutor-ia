@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início do aluno</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<style>
+/* Paleta Organic: provisória até o manual da marca do IESB */
+:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--shadow-sm:0 1px 2px rgba(46,43,37,0.14)}
+body{margin:0;background:#f5ead8}
+a{color:#8c491a}a:hover{color:#643312}
+:focus-visible{outline:2px solid #8c491a;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
+
+  <nav aria-label="Menu principal" style="flex: 1 1 220px; box-sizing: border-box; padding: 24px 18px; background: var(--color-accent-2-800); display: flex; flex-direction: column; gap: 26px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: var(--color-accent-400);"></span>
+      <span style="font-family: var(--font-heading); font-size: 19px; color: var(--color-accent-2-100);">Tutor</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <a href="Inicio.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--color-accent-2-700); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path></svg>
+        Início
+      </a>
+      <a href="#disciplinas" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"></path><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"></path></svg>
+        Minhas disciplinas
+      </a>
+      <a href="#simulados" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m8 12 3 3 5-6"></path></svg>
+        Simulados
+      </a>
+      <a href="#provas" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v12h14V8"></path><path d="M10 12h4"></path></svg>
+        Banco de provas
+      </a>
+      <a href="#historico" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+        Histórico
+      </a>
+      <a href="#desempenho" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20H2"></path></svg>
+        Desempenho
+      </a>
+    </div>
+    <div style="margin-top: auto; padding: 16px; border-radius: 24px; background: var(--color-accent-2-900); display: flex; flex-direction: column; gap: 8px;">
+      <span style="font-family: var(--font-heading); font-size: 15px; color: var(--color-accent-2-100);">Desafio da semana</span>
+      <span style="font-size: 12.5px; line-height: 1.45; color: var(--color-accent-2-300);">Responda 5 perguntas no modo Avaliador</span>
+      <div role="img" aria-label="3 de 5 concluídas" style="height: 8px; border-radius: 999px; background: var(--color-accent-2-700); overflow: hidden;">
+        <div style="width: 60%; height: 8px; border-radius: 999px; background: var(--color-accent-400);"></div>
+      </div>
+      <span style="font-size: 12.5px; font-weight: 600; color: var(--color-accent-2-100);">3 de 5</span>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 48px;">
+    <div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 30px;">
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <label for="disciplina" style="font-size: 12.5px; color: var(--color-neutral-700);">Disciplina</label>
+          <select id="disciplina" style="min-height: 40px; padding: 0 14px; border: 1px solid var(--color-divider); border-radius: 999px; background: var(--color-surface); font: inherit; font-size: 14px; color: var(--color-text);">
+            <option>Física I · Turma A</option>
+            <option>Cálculo I · Turma C</option>
+            <option>Algoritmos · Turma B</option>
+          </select>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+          <span style="display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px; background: var(--color-accent-2-100); color: var(--color-accent-2-900); font-size: 12.5px; font-weight: 600;">7 de 10 interações hoje</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--color-neutral-100); color: var(--color-neutral-800); font-size: 12.5px; font-weight: 600;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"></path></svg>
+            350 pts · nível 3
+          </span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--color-accent-100); color: var(--color-accent-800); font-size: 12.5px; font-weight: 600;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z"></path></svg>
+            5 dias seguidos
+          </span>
+          <button type="button" aria-label="Avisos" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--color-neutral-800); display: flex; align-items: center; justify-content: center; cursor: pointer;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+          </button>
+          <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;">
+            <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: var(--color-accent-2-300); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">A</span>
+            Olá, Ana
+          </span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <h1 style="margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 40px; line-height: 1.12;">O que você quer estudar hoje?</h1>
+        <p style="margin: 0; font-size: 15px; color: var(--color-neutral-700);">Física I · Turma A · Profa. Marina Costa</p>
+      </div>
+
+      <section aria-labelledby="objetivo" style="display: flex; flex-direction: column; gap: 14px;">
+        <h2 id="objetivo" style="margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 22px;">1. Seu objetivo</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px;">
+          <sc-for list="{{objectives}}" as="item" hint-placeholder-count="6">
+            <button type="button" onClick="{{item.pick}}" aria-pressed="{{item.pressed}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 124px; padding: 18px 20px; border-radius: 28px; border: 2px solid {{item.border}}; background: {{item.bg}}; box-shadow: var(--shadow-sm); text-align: left; font: inherit; color: var(--color-text); cursor: pointer;">
+              <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent-700);">Modo sugerido: {{item.modeName}}</span>
+              <span style="font-family: var(--font-heading); font-size: 18px; line-height: 1.2;">{{item.title}}</span>
+              <span style="font-size: 14px; line-height: 1.5; color: var(--color-neutral-800);">{{item.text}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-labelledby="modo" style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px;">
+          <h2 id="modo" style="margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 22px;">2. Como o tutor vai ajudar</h2>
+          <span style="font-size: 14px; color: var(--color-neutral-700);">O objetivo sugere um modo; você pode trocar a qualquer momento.</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;">
+          <sc-for list="{{modes}}" as="m" hint-placeholder-count="4">
+            <label style="display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border-radius: 24px; border: 2px solid {{m.border}}; background: {{m.bg}}; cursor: pointer;">
+              <input type="radio" name="modo" checked="{{m.checked}}" onChange="{{m.pick}}" style="width: 20px; height: 20px; margin: 2px 0 0; accent-color: #56633f;">
+              <span style="display: flex; flex-direction: column; gap: 4px;">
+                <span style="font-size: 15px; font-weight: 700;">{{m.title}}</span>
+                <span style="font-size: 14px; line-height: 1.5; color: var(--color-neutral-800);">{{m.text}}</span>
+                <sc-if value="{{m.suggested}}" hint-placeholder-val="{{ false }}">
+                  <span style="align-self: flex-start; margin-top: 4px; padding: 3px 10px; border-radius: 999px; background: var(--color-accent-100); color: var(--color-accent-800); font-size: 11.5px; font-weight: 600;">Sugerido para o objetivo</span>
+                </sc-if>
+              </span>
+            </label>
+          </sc-for>
+        </div>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px;">
+        <a href="Chat.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 32px; border-radius: 999px; background: var(--color-accent); color: var(--color-text); font-family: var(--font-heading); font-size: 16px; text-decoration: none;">Começar</a>
+        <span style="font-size: 14px; color: var(--color-neutral-700);">O tutor responde só com o material que a professora enviou para esta disciplina.</span>
+      </div>
+
+      <section aria-labelledby="anteriores" style="display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; border-radius: 32px; background: var(--color-surface);">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px;">
+          <h2 id="anteriores" style="margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 20px;">Conversas anteriores</h2>
+          <span style="font-size: 13px; color: var(--color-neutral-700);">Você pode rever; cada sessão começa uma conversa nova.</span>
+        </div>
+        <div style="display: flex; flex-direction: column;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0; border-top: 1px solid var(--color-divider);">
+            <span style="font-size: 15px;">Segunda lei de Newton <span style="color: var(--color-neutral-700);">· Socrático · ontem</span></span>
+            <a href="#historico" style="font-size: 14px; font-weight: 600;">Ver conversa</a>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0; border-top: 1px solid var(--color-divider);">
+            <span style="font-size: 15px;">Lista 1, questão 2 <span style="color: var(--color-neutral-700);">· Socrático · 05/11</span></span>
+            <a href="#historico" style="font-size: 14px; font-weight: 600;">Ver conversa</a>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0; border-top: 1px solid var(--color-divider);">
+            <span style="font-size: 15px;">Simulado: leis de Newton <span style="color: var(--color-neutral-700);">· Avaliador · 03/11</span></span>
+            <a href="#historico" style="font-size: 14px; font-weight: 600;">Ver conversa</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { objective: 'doubts', mode: 'socratic' };
+  }
+
+  renderVals() {
+    const modes = [
+      { id: 'socratic', title: 'Socrático', text: 'Guia com perguntas, sem entregar a resposta pronta.' },
+      { id: 'evaluator', title: 'Avaliador', text: 'Testa você com perguntas e respostas.' },
+      { id: 'facilitator', title: 'Facilitador', text: 'Dá a resposta direta e puxa a reflexão.' },
+      { id: 'prompts', title: 'Gerador de prompts', text: 'Cria comandos para outras IAs e indica qual usar.' },
+    ];
+    const modeName = {};
+    modes.forEach((m) => { modeName[m.id] = m.title; });
+    const objectives = [
+      { id: 'doubts', title: 'Tirar dúvidas', text: 'Esclareça uma dúvida pontual sobre a matéria.', mode: 'socratic' },
+      { id: 'scratch', title: 'Aprender do zero', text: 'Explicação passo a passo de um assunto novo.', mode: 'facilitator' },
+      { id: 'test', title: 'Testar conhecimentos', text: 'Perguntas e exercícios para ver o que você já sabe.', mode: 'evaluator' },
+      { id: 'talk', title: 'Preparar apresentação', text: 'Ajuda para estruturar um trabalho ou seminário.', mode: 'facilitator' },
+      { id: 'plan', title: 'Montar plano de estudos', text: 'Organize o que estudar até a próxima prova.', mode: 'facilitator' },
+      { id: 'prompts', title: 'Gerar prompts', text: 'Comandos para outras IAs criarem imagens, vídeos e slides.', mode: 'prompts' },
+    ];
+    const current = objectives.find((o) => o.id === this.state.objective) || objectives[0];
+    return {
+      objectives: objectives.map((o) => {
+        const on = o.id === this.state.objective;
+        return {
+          title: o.title,
+          text: o.text,
+          modeName: modeName[o.mode],
+          pressed: on ? 'true' : 'false',
+          border: on ? 'var(--color-accent)' : 'transparent',
+          bg: on ? 'var(--color-accent-100)' : 'var(--color-surface)',
+          pick: () => this.setState({ objective: o.id, mode: o.mode }),
+        };
+      }),
+      modes: modes.map((m) => {
+        const on = m.id === this.state.mode;
+        return {
+          title: m.title,
+          text: m.text,
+          checked: on,
+          suggested: m.id === current.mode,
+          border: on ? 'var(--color-accent-2-700)' : 'transparent',
+          bg: on ? 'var(--color-accent-2-100)' : 'var(--color-surface)',
+          pick: () => this.setState({ mode: m.id }),
+        };
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>
