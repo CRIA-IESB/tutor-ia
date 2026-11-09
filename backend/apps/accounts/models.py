@@ -14,6 +14,12 @@ class User(AbstractUser):
         verbose_name_plural = 'usuários'
 
 
+class ConsentQuerySet(models.QuerySet):
+    def active(self):
+        """Aceites em vigor, ou seja, ainda não revogados."""
+        return self.filter(revoked_at__isnull=True)
+
+
 class Consent(models.Model):
     """Aceite dos termos (LGPD): prova do consentimento por finalidade."""
 
@@ -35,6 +41,8 @@ class Consent(models.Model):
     terms_version = models.CharField('versão dos termos', max_length=20)
     accepted_at = models.DateTimeField('aceito em', auto_now_add=True)
     revoked_at = models.DateTimeField('revogado em', null=True, blank=True)
+
+    objects = ConsentQuerySet.as_manager()
 
     class Meta:
         verbose_name = 'consentimento'

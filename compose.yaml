@@ -34,7 +34,11 @@ x-backend: &backend
     # Embeddings: por padrão o Ollama local; no piloto, o provedor em nuvem (ver .env)
     EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-http://ollama:11434/v1}
     EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
-    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3-cpu}
+    # Modelo de conversa do tutor: por padrão o Ollama local (ver .env)
+    LLM_BASE_URL: ${LLM_BASE_URL:-http://ollama:11434/v1}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
   volumes:
     - ./backend:/app
   depends_on:
@@ -183,13 +187,18 @@ services:
       rustfs:
         condition: service_healthy
 
-  # Modelos de IA locais para o desenvolvimento (embeddings e, depois, o chat).
+  # Modelos de IA locais para o desenvolvimento: embeddings e conversa do tutor.
   # Roda em CPU; com placa NVIDIA, compose.gpu.yaml liga a GPU.
   ollama:
     image: ollama/ollama:0.40.14
     environment:
-      # Mantém o modelo carregado: a primeira carga na GPU leva quase 1 minuto
+      # Mantém os modelos carregados: a primeira carga leva mais de 1 minuto
       OLLAMA_KEEP_ALIVE: 24h
+      # Contexto para as regras do tutor, 5 trechos do material e o histórico
+      OLLAMA_CONTEXT_LENGTH: "8192"
+      # Atenção otimizada e cache em 8 bits: cabem mais camadas na GPU de 4 GB
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: q8_0
     ports:
       - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
     volumes:
@@ -204,9 +213,19 @@ services:
   # Baixa os modelos usados no desenvolvimento quando o Ollama fica pronto e depois encerra.
   ollama-init:
     image: ollama/ollama:0.40.14
-    entrypoint: ["ollama", "pull", "bge-m3"]
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        ollama pull bge-m3
+        # Cópia do bge-m3 que roda só na CPU: os dois modelos não cabem
+        # juntos numa GPU de 4 GB, e trocar um pelo outro leva quase 1 minuto
+        printf 'FROM bge-m3\nPARAMETER num_gpu 0\n' > /tmp/Modelfile
+        ollama create bge-m3-cpu -f /tmp/Modelfile
+        ollama pull "$$LLM_MODEL"
     environment:
       OLLAMA_HOST: http://ollama:11434
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
     depends_on:
       ollama:
         condition: service_healthy

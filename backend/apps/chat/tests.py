@@ -1,11 +1,18 @@
-from django.contrib.auth.models import Group
-from django.test import TestCase, override_settings
-from django.urls import reverse
+import json
+from unittest.mock import patch
 
-from apps.accounts.models import User
+import httpx
+from django.contrib.auth.models import Group
+from django.core.exceptions import PermissionDenied
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.models import Consent, User
 from apps.accounts.profiles import ADMIN_GROUP
 from apps.materials.models import Subject
 
+from .llm import complete_chat
 from .message_store import (
     Author,
     InputType,
@@ -14,6 +21,14 @@ from .message_store import (
     list_messages,
 )
 from .models import Conversation, ConversationAccessLog
+from .tutor import (
+    CONTEXT_CHUNKS,
+    HISTORY_MESSAGES,
+    MAX_QUESTION_LENGTH,
+    NO_CHUNKS,
+    TutorUnavailableError,
+    answer_question,
+)
 
 # Banco separado no MongoDB, apagado ao fim dos testes
 TEST_MONGO_DATABASE = 'tutor_test'
@@ -110,3 +125,157 @@ class ConversationAdminTests(MongoTestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 403)
         self.assertFalse(ConversationAccessLog.objects.exists())
+
+
+def fake_api(handler):
+    """Troca o httpx.Client por um que responde com o handler do teste."""
+    real_client = httpx.Client
+
+    def client_with_fake_api(**kwargs):
+        return real_client(transport=httpx.MockTransport(handler), **kwargs)
+
+    return patch(
+        'apps.chat.llm.httpx.Client', side_effect=client_with_fake_api
+    )
+
+
+@override_settings(LLM_API_KEY='chave-teste', LLM_MODEL='modelo-teste')
+class LLMClientTests(SimpleTestCase):
+    def test_sends_conversation_and_returns_reply(self):
+        requests = []
+
+        def handler(request):
+            requests.append(request)
+            message = {'role': 'assistant', 'content': ' Vamos lá.\n'}
+            return httpx.Response(
+                200, json={'choices': [{'message': message}]}
+            )
+
+        messages = [{'role': 'user', 'content': 'O que é inércia?'}]
+        with fake_api(handler):
+            reply = complete_chat(messages, temperature=0.3, max_tokens=100)
+
+        self.assertEqual(reply, 'Vamos lá.')
+        body = json.loads(requests[0].content)
+        self.assertEqual(body['model'], 'modelo-teste')
+        self.assertEqual(body['messages'], messages)
+        self.assertEqual(body['max_tokens'], 100)
+        self.assertEqual(
+            requests[0].headers['Authorization'], 'Bearer chave-teste'
+        )
+
+    def test_api_error_is_raised(self):
+        with fake_api(lambda request: httpx.Response(500)):
+            with self.assertRaises(httpx.HTTPStatusError):
+                complete_chat([], temperature=0.3, max_tokens=100)
+
+
+CHUNKS = [
+    {
+        'title': 'Aula 3 - Leis de Newton',
+        'text': 'Inércia é a tendência de um corpo manter seu estado.',
+        'material_id': 1,
+        'score': 0.8,
+    }
+]
+
+
+@patch('apps.chat.tutor.complete_chat', return_value='Vamos por partes.')
+@patch('apps.chat.tutor.search_chunks', return_value=CHUNKS)
+@patch('apps.chat.tutor.embed_texts', return_value=[[0.1, 0.2]])
+class TutorTests(MongoTestCase):
+    """Fluxo da pergunta, com embeddings, Qdrant e modelo simulados."""
+
+    def setUp(self):
+        super().setUp()
+        Consent.objects.create(
+            user=self.conversation.student,
+            purpose=Consent.Purpose.SERVICE_USE,
+            terms_version='1.0',
+        )
+
+    def test_question_and_reply_are_saved(self, embed, search, complete):
+        reply = answer_question(self.conversation, '  O que é inércia? ')
+        self.assertEqual(reply, 'Vamos por partes.')
+        saved = [
+            (m['author'], m['content'])
+            for m in list_messages(self.conversation)
+        ]
+        self.assertEqual(
+            saved,
+            [
+                (Author.STUDENT, 'O que é inércia?'),
+                (Author.TUTOR, 'Vamos por partes.'),
+            ],
+        )
+
+    def test_search_stays_inside_the_subject(self, embed, search, complete):
+        answer_question(self.conversation, 'O que é inércia?')
+        embed.assert_called_once_with(['O que é inércia?'])
+        search.assert_called_once_with(
+            self.conversation.subject_id, [0.1, 0.2], limit=CONTEXT_CHUNKS
+        )
+
+    def test_prompt_has_rules_history_excerpts_and_question(
+        self, embed, search, complete
+    ):
+        add_message(self.conversation, Author.STUDENT, 'Oi')
+        add_message(self.conversation, Author.TUTOR, 'Olá! Qual a dúvida?')
+
+        answer_question(self.conversation, 'O que é inércia?')
+
+        messages = complete.call_args.args[0]
+        self.assertEqual(
+            [m['role'] for m in messages],
+            ['system', 'user', 'assistant', 'user'],
+        )
+        self.assertIn('Física I', messages[0]['content'])
+        self.assertEqual(messages[1]['content'], 'Oi')
+        question = messages[-1]['content']
+        self.assertIn(
+            '[1] Aula 3 - Leis de Newton\nInércia é a tendência', question
+        )
+        self.assertTrue(
+            question.endswith('Pergunta do aluno: O que é inércia?')
+        )
+
+    def test_history_is_limited(self, embed, search, complete):
+        for number in range(HISTORY_MESSAGES + 2):
+            author = Author.STUDENT if number % 2 == 0 else Author.TUTOR
+            add_message(self.conversation, author, f'mensagem {number}')
+
+        answer_question(self.conversation, 'O que é inércia?')
+
+        messages = complete.call_args.args[0]
+        # Regras + histórico limitado + pergunta atual
+        self.assertEqual(len(messages), HISTORY_MESSAGES + 2)
+        self.assertEqual(messages[1]['content'], 'mensagem 2')
+
+    def test_model_is_told_when_nothing_was_found(
+        self, embed, search, complete
+    ):
+        search.return_value = []
+        answer_question(self.conversation, 'Quem descobriu o Brasil?')
+        self.assertIn(NO_CHUNKS, complete.call_args.args[0][-1]['content'])
+
+    def test_student_without_consent_is_refused(self, embed, search, complete):
+        Consent.objects.update(revoked_at=timezone.now())
+        with self.assertRaises(PermissionDenied):
+            answer_question(self.conversation, 'O que é inércia?')
+        complete.assert_not_called()
+        self.assertEqual(list_messages(self.conversation), [])
+
+    def test_failure_saves_nothing(self, embed, search, complete):
+        complete.side_effect = httpx.ConnectError('sem conexão')
+        with self.assertRaises(TutorUnavailableError):
+            answer_question(self.conversation, 'O que é inércia?')
+        self.assertEqual(list_messages(self.conversation), [])
+
+    def test_empty_or_too_long_question_is_refused(
+        self, embed, search, complete
+    ):
+        for question in ['   ', 'x' * (MAX_QUESTION_LENGTH + 1)]:
+            with self.subTest(length=len(question)):
+                with self.assertRaises(ValueError):
+                    answer_question(self.conversation, question)
+        embed.assert_not_called()
