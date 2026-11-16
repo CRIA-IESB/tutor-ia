@@ -58,20 +58,24 @@ O workflow entra na Azure sem senha guardada (OIDC), só para abrir e fechar o f
 ```bash
 # Aplicativo que representa o GitHub Actions na Azure
 APP_ID=$(az ad app create --display-name tutor-ia-github --query appId -o tsv)
-az ad sp create --id "$APP_ID"
+SP_ID=$(az ad sp create --id "$APP_ID" --query id -o tsv)
 
 # Confia só no ambiente banco-dev deste repositório
 az ad app federated-credential create --id "$APP_ID" --parameters '{
   "name": "tutor-ia-banco-dev",
   "issuer": "https://token.actions.githubusercontent.com",
-  "subject": "repo:CRIA-IESB/tutor-ia:environment:banco-dev",
+  "subject": "repo:CRIA-IESB@340821395/tutor-ia@1444241667:environment:banco-dev",
   "audiences": ["api://AzureADTokenExchange"]
 }'
 
 # Permissão só para mexer no firewall deste servidor
 SERVIDOR_ID=$(az sql server show -g Tutor-IESB -n tutoriesb --query id -o tsv)
-az role assignment create --assignee "$APP_ID" --role "SQL Server Contributor" --scope "$SERVIDOR_ID"
+az role assignment create --assignee-object-id "$SP_ID" \
+  --assignee-principal-type ServicePrincipal \
+  --role "SQL Server Contributor" --scope "$SERVIDOR_ID"
 ```
+
+O `subject` leva os números fixos da organização (`340821395`) e do repositório (`1444241667`), que é como o GitHub se identifica. Com só os nomes (`repo:CRIA-IESB/tutor-ia:...`), o login falha com o erro `AADSTS700213`. Para conferir o valor certo, veja a linha "subject claim" no passo "Entrar na Azure" de uma execução do workflow.
 
 Se a conta não puder criar aplicativos no diretório do IESB, peça à TI. É a única parte que pode depender deles.
 
