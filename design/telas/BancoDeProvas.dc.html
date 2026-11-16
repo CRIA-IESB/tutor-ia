@@ -8,15 +8,330 @@
 </head>
 <body>
 <x-dc>
+<
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
-<style>
-/* Paleta Organic: provisória até o manual da marca do IESB */
-:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-600:#82796a;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-600:#b2622d;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--space-1:4.4px;--space-2:8.8px;--space-3:13.2px;--space-4:17.6px;--radius-sm:8px;--radius-md:16px;--radius-lg:28px;--radius-pill:999px;--shadow-sm:0 1px 2px rgba(46,43,37,0.14);--shadow-lg:0 12px 32px rgba(46,43,37,0.22)}
-body{margin:0;background:#f5ead8}
-a{color:#8c491a}a:hover{color:#643312}
-</style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+  <style>
+    /* Identidade visual institucional IESB */
+    :root {
+      --color-bg: #F7F7F8;
+      --color-surface: #FFFFFF;
+      --color-text: #1D1D1B;
+      --color-accent: #D92936;
+      --color-divider: rgba(29, 29, 27, 0.12);
+
+      --color-neutral-100: #F5F5F6;
+      --color-neutral-300: #D9DADD;
+      --color-neutral-600: #808285;
+      --color-neutral-700: #66666B;
+      --color-neutral-800: #333338;
+
+      --color-accent-100: #FCEBED;
+      --color-accent-200: #F7D5D8;
+      --color-accent-300: #EFAEB4;
+      --color-accent-400: #E77E87;
+      --color-accent-500: #D92936;
+      --color-accent-600: #B51F2B;
+      --color-accent-700: #A31A26;
+      --color-accent-800: #66121F;
+      --color-accent-900: #460D16;
+
+      --color-accent-2-100: #FCEBED;
+      --color-accent-2-200: #F7D5D8;
+      --color-accent-2-300: #EFAEB4;
+      --color-accent-2-400: #E77E87;
+      --color-accent-2-700: #D92936;
+      --color-accent-2-800: #66121F;
+      --color-accent-2-900: #460D16;
+
+      --font-heading: "Inter", Arial, sans-serif;
+      --font-body: "Inter", Arial, sans-serif;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+
+      --shadow-sm: 0 2px 8px rgba(29, 29, 27, 0.07);
+      --shadow-lg: 0 12px 32px rgba(29, 29, 27, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-body);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font-family: var(--font-body);
+    }
+
+    a {
+      color: var(--color-accent-700);
+      transition: color 0.2s ease, background 0.2s ease;
+    }
+
+    a:hover {
+      color: var(--color-accent-800);
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--color-accent);
+      outline-offset: 3px;
+    }
+
+    /* Menu lateral */
+    .sidebar {
+      flex: 0 0 248px !important;
+      background: var(--color-accent-800) !important;
+      color: #FFFFFF;
+      min-height: 100vh;
+      padding: 28px 18px !important;
+    }
+
+    .sidebar-brand {
+      color: #FFFFFF !important;
+      font-family: var(--font-heading);
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .sidebar-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 28px;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      color: #F7D5D8 !important;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .sidebar-link:hover {
+      background: rgba(255, 255, 255, 0.10);
+      color: #FFFFFF !important;
+    }
+
+    .sidebar-link[aria-current="page"] {
+      background: var(--color-accent) !important;
+      color: #FFFFFF !important;
+      font-weight: 700;
+    }
+
+    /* Conteúdo principal */
+    main {
+      background: var(--color-bg);
+      color: var(--color-text);
+    }
+
+    main h1,
+    main h2,
+    main h3 {
+      font-family: var(--font-heading);
+      color: var(--color-text);
+      letter-spacing: -0.5px;
+    }
+
+    main h1 {
+      font-size: 36px;
+      font-weight: 800;
+    }
+
+    main p {
+      line-height: 1.6;
+    }
+
+    /* Botões */
+    .btn {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      border-radius: 8px !important;
+      font-family: var(--font-body);
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-primary {
+      background: var(--color-accent) !important;
+      color: #FFFFFF !important;
+      border: 1px solid var(--color-accent) !important;
+    }
+
+    .btn-primary:hover {
+      background: var(--color-accent-700) !important;
+      border-color: var(--color-accent-700) !important;
+      color: #FFFFFF !important;
+    }
+
+    .btn-ghost {
+      background: #FFFFFF !important;
+      color: var(--color-accent-800) !important;
+      border: 1px solid var(--color-neutral-300) !important;
+    }
+
+    .btn-ghost:hover {
+      background: var(--color-accent-100) !important;
+      border-color: var(--color-accent) !important;
+    }
+
+    /* Filtros de provas */
+    .seg {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 5px;
+      background: #FFFFFF;
+      border: 1px solid var(--color-neutral-300);
+      border-radius: 10px;
+    }
+
+    .seg-opt {
+      border-radius: 7px;
+      color: var(--color-neutral-700);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seg-opt:has(input:checked) {
+      background: var(--color-accent-100);
+      color: var(--color-accent-800);
+    }
+
+    .seg-opt input {
+      accent-color: var(--color-accent);
+    }
+
+    /* Cartões de provas */
+    .card {
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF !important;
+      border: 1px solid var(--color-divider);
+      border-radius: 14px !important;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .card-kicker {
+      color: var(--color-accent-700);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .card-title {
+      color: var(--color-text) !important;
+      font-family: var(--font-heading);
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .card-meta {
+      color: var(--color-neutral-700);
+      font-size: 13px;
+    }
+
+    /* Etiquetas */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tag-accent {
+      background: var(--color-accent-100) !important;
+      color: var(--color-accent-800) !important;
+    }
+
+    .tag-accent-2 {
+      background: var(--color-accent-100) !important;
+      color: var(--color-accent-800) !important;
+    }
+
+    .tag-neutral {
+      background: var(--color-neutral-100) !important;
+      color: var(--color-neutral-700) !important;
+    }
+
+    /* Cartão aguardando aprovação */
+    .card[style*="dashed"] {
+      background: var(--color-accent-100) !important;
+      border: 1.5px dashed var(--color-accent-400) !important;
+      box-shadow: none;
+    }
+
+    .card[style*="dashed"] p {
+      color: var(--color-accent-800) !important;
+    }
+
+    /* Responsividade */
+    @media (max-width: 760px) {
+      .sidebar {
+        flex: 1 1 100% !important;
+        min-height: auto;
+        padding: 18px !important;
+      }
+
+      .sidebar-links {
+        flex-direction: row;
+        flex-wrap: wrap;
+        margin-top: 18px;
+      }
+
+      .sidebar-link {
+        padding: 10px;
+      }
+
+      main {
+        padding: 24px 18px 36px !important;
+      }
+
+      main h1 {
+        font-size: 29px !important;
+      }
+    }
+  </style>
 </helmet>
+
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
 
   <nav class="sidebar" aria-label="Menu principal" style="flex: 1 1 220px;">

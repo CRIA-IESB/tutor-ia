@@ -1,102 +1,171 @@
-# Organic
+# Tutor — Design System IESB
 
-Design system do Tutor (CRIA / IESB): creme, terracota e oliva, cantos macios e títulos com personalidade.
+Design system do Tutor (CRIA / IESB), alinhado à identidade visual institucional do IESB. A interface utiliza vermelho como cor de destaque, vinho na navegação, superfícies brancas, tons neutros e tipografia Inter.
 
-> **Status:** provisório. Nasceu do arquivo *Telastuto.html* (desenho de telas v1) e vale até a TI do IESB enviar o manual da marca (item 56 do documento de respostas). Quando ele chegar, trocamos as cores e as fontes em `tokens.json`, e as telas acompanham.
+> **Status:** em adaptação. As telas estão sendo atualizadas individualmente para adotar a identidade visual do IESB, mantendo a estrutura e os componentes existentes do projeto. A biblioteca Organic continua sendo utilizada como base de estilos.
 
 ## Como usar
 
-É um sistema de **CSS puro**, sem JavaScript:
+O projeto utiliza CSS para a apresentação visual, sem exigir uma nova biblioteca JavaScript para os estilos.
 
-1. carregue `tokens.css` (gerado a partir de `tokens.json`) e depois `components/bundle.css`;
-2. carregue as fontes do Google: `https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap` (o `bundle.css` já importa esse endereço);
-3. use as classes dos componentes (`.btn`, `.card`, `.tag`…) ou as variáveis (`var(--color-accent)`, `var(--radius-pill)`…) em estilos próprios.
+As telas carregam a biblioteca existente:
 
-Os nomes das variáveis são os mesmos do arquivo original: uma tela feita com o CSS do *Telastuto* funciona com este sistema sem mudanças.
+```html
+<link rel="stylesheet" href="ds/organic/components/bundle.css">
+```
+
+As personalizações da identidade visual do IESB são aplicadas nos arquivos das telas, dentro do bloco `<style>` do `<helmet>`.
+
+A fonte utilizada é Inter, disponibilizada pelo Google Fonts:
+
+```html
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+```
+
+Para personalizar uma tela:
+
+1. Preserve a estrutura HTML e os componentes existentes.
+2. Utilize as classes disponíveis na biblioteca Organic quando forem compatíveis.
+3. Aplique as cores, fontes, bordas e demais ajustes visuais da identidade IESB.
+4. Preserve os comportamentos, as interações e a lógica implementada em cada tela.
+
+**Importante:** não é necessário criar outra pasta `components` nem substituir a biblioteca Organic. A pasta existente deve ser mantida.
 
 ## Conteúdo e voz
 
-O Tutor fala com alunos de qualquer curso, de Engenharia a Medicina e Arquitetura (item 6). A interface tem que ser simples, porque o suporte em produção é da TI (item 40).
+O Tutor atende alunos de diferentes cursos do IESB. A interface deve ser simples, acessível e compreensível, tanto para estudantes quanto para professores.
 
-- **Português do Brasil, frases curtas, "você".** Diga o que aconteceu e o próximo passo.
+- **Português do Brasil e frases curtas.** Utilize uma linguagem clara e trate o usuário por "você".
   - Sim: "Você usou as 10 interações de hoje. Amanhã você recebe novas."
   - Não: "Limite de requisições diárias excedido."
-- **Sempre diga de onde veio a resposta.** Cada resposta mostra as fontes; quando o material não cobre a pergunta, o Tutor diz isso com clareza e não inventa.
-- **Acolhedor, não infantil.** Nada de exclamações em excesso, gírias ou emoji na interface.
-- **Nomes de coisas, não de sistemas.** "Material", "turma", "conversa"; nunca "chunk", "índice" ou "embedding" na tela.
+- **Transparência nas respostas.** Sempre que possível, indique as fontes utilizadas. Quando o material não cobrir uma pergunta, o Tutor deve informar isso com clareza, sem inventar informações.
+- **Acolhedor, mas profissional.** Evite gírias, excesso de exclamações e emojis na interface.
+- **Linguagem familiar.** Prefira termos como "material", "turma" e "conversa", evitando termos técnicos de implementação na interface.
 
 ## Fundamentos visuais
 
 ### Cores
 
-| Papel | Token | Onde |
+A paleta utiliza as cores institucionais do IESB como referência.
+
+| Papel | Token / cor | Onde utilizar |
 |---|---|---|
-| Fundo | `color-bg` (creme) | Fundo de todas as páginas |
-| Superfície | `color-surface` | Cartões, painéis laterais, campos, barra superior |
-| Tinta | `color-text` | Texto principal e texto sobre a terracota |
-| Marca | `color-accent` (terracota) | Botão primário, segmento ativo, foco |
-| Apoio | `color-accent-2` (oliva) | Menu lateral (`-800`), estados de sucesso (`-100`) |
-| Divisória | `color-divider` | Linhas e borda de botões secundários |
+| Fundo | `#F7F7F8` | Fundo geral das páginas |
+| Superfície | `#FFFFFF` | Cartões, painéis, campos e áreas de conteúdo |
+| Texto principal | `#1D1D1B` | Títulos e textos principais |
+| Texto secundário | `#626366` / `#808285` | Descrições, legendas e informações auxiliares |
+| Vermelho institucional | `#D92936` | Botões primários, destaques e elementos ativos |
+| Vermelho escuro | `#A31A26` | Links, textos de destaque e estados de interação |
+| Vinho | `#66121F` | Menu lateral e elementos de identidade |
+| Cinza claro | `#F4F4F5` | Fundos secundários e áreas de agrupamento |
+| Cinza de borda | `#D9D9DC` | Bordas, divisórias e separação de elementos |
 
-Cada cor tem uma escala de 100 a 900 (`color-neutral-*`, `color-accent-*`, `color-accent-2-*`), gerada no mesmo eixo de luminosidade: o passo 700 de qualquer família tem o mesmo peso visual.
+**Regras de utilização:**
 
-**Regras de contraste** (o documento pede alto contraste na V1, item 57):
-
-- Sobre `color-accent`, o texto é **sempre** `color-text` (4,5:1). Texto creme sobre terracota dá 3:1 e não passa.
-- Terracota como cor de texto ou de link é `color-accent-700` (5,7:1).
-- Texto secundário é `color-neutral-700`. `color-neutral-600` e mais claros nunca vão em texto pequeno.
-- Menu lateral: fundo `color-accent-2-800`, texto `color-accent-2-200` (8:1), item ativo `color-accent-2-700` com texto branco (6,4:1).
-- Campos, rádios e segmentados têm borda `color-neutral-600` (3,6:1). `color-divider` é só decorativa.
+- O vermelho deve destacar ações importantes, sem dominar toda a interface.
+- O vinho é utilizado principalmente na navegação lateral.
+- O branco deve predominar nos cartões e áreas de conteúdo.
+- Os tons de cinza organizam a hierarquia visual e facilitam a leitura.
+- Utilize texto branco sobre fundos escuros, como vinho e vermelho, garantindo contraste adequado.
+- Evite utilizar muitas cores de destaque na mesma seção.
 
 ### Tipografia
 
-- **Caprasimo** nos títulos e nos botões: arredondada, pesada, dá o tom amigável. Peso único (400).
-- **Figtree** no texto: humanista e legível em tamanhos pequenos. Pesos 400, 600 e 700.
+- **Inter:** fonte principal da interface, utilizada em títulos, subtítulos, botões, campos e textos.
+- Pesos disponíveis: 400 (regular), 500 (médio), 600 (semibold) e 700 (negrito).
 
-Escala: título 42 · 32 · 25 · 20px; texto 15px (corpo), 13px (apoio), 12px (rótulos), 11px (legendas, o mínimo da interface). Sobretítulos usam 10px em caixa alta com espaçamento de 0,1em, sempre em `color-accent-700`.
+Escala recomendada:
 
-### Espaço, cantos e sombras
+| Elemento | Tamanho |
+|---|---:|
+| Título principal | 32–34px |
+| Título de seção | 19–22px |
+| Texto principal | 14–16px |
+| Texto auxiliar | 12–13px |
+| Legendas | 11–12px |
 
-- **Espaço:** passo base de 4,4px (`space-1` a `space-8`). Painéis usam `space-6`; margens de página, `space-8`.
-- **Cantos:** tudo é macio. Controles pequenos (botões, etiquetas, campos de uma linha, segmentados, itens do menu) são pílulas (`radius-pill`). Cartões e diálogos usam `radius-lg` × 1,15; bolhas e avisos, `radius-md`; trechos citados, `radius-sm`.
-- **Sombras:** suaves e quentes, tingidas pela tinta (`shadow-sm` em cartões, `shadow-lg` em diálogos). Nada de sombra preta pura.
+Os títulos devem ter destaque sem comprometer a organização e a leitura da página.
+
+### Espaçamento, cantos e sombras
+
+- **Espaçamento:** utilize intervalos consistentes, preferencialmente múltiplos de 4px.
+- **Cartões:** mantenha espaçamento interno confortável e separação clara entre seções.
+- **Cantos:** utilize bordas arredondadas entre 8px e 18px, conforme o componente.
+- **Sombras:** prefira sombras discretas para destacar cartões e painéis.
+- **Consistência:** botões, campos, cartões e etiquetas devem manter padrões semelhantes entre as telas.
 
 ### Layout
 
-- Páginas do professor e da administração: **menu lateral oliva** à esquerda e conteúdo no creme.
-- Chat do aluno: **barra superior** na superfície, conversa à esquerda e o painel **"Fontes desta resposta"** à direita.
-- Em telas estreitas, o menu e o painel de fontes vão para baixo do conteúdo. Toque mínimo de 44px.
+- **Páginas do professor:** menu lateral vinho à esquerda e área principal em fundo neutro.
+- **Páginas do aluno:** priorize uma navegação simples e uma área de conteúdo organizada.
+- **Painéis laterais:** utilize superfícies claras e separação visual em relação ao conteúdo principal.
+- **Telas estreitas:** reorganize colunas e painéis para evitar rolagem horizontal desnecessária.
+- **Responsividade:** mantenha os elementos legíveis e os controles acessíveis em diferentes tamanhos de tela.
 
 ## Iconografia
 
-- Ícones de **traço**: 1,8px, `viewBox` 24, pontas e cantos arredondados, cor `currentColor`. O estilo é o do Lucide.
-- Tamanhos de 15 a 20px, sempre ao lado de um texto. Ícone sozinho só em botão com `aria-label`.
-- Ícones decorativos levam `aria-hidden="true"`.
-- **Sem emoji** na interface.
-- **Logo:** ainda não existe. Até o manual da marca, a identidade é um círculo `color-accent-500` (ou `-400` sobre o menu lateral) seguido da palavra "Tutor" em Caprasimo. O nome é configurável (item 60).
+- Utilize ícones de traço, preferencialmente no estilo Lucide.
+- Mantenha espessura aproximada de 1,8px e `viewBox` de 24 × 24.
+- Utilize tamanhos entre 15px e 20px, conforme a importância do elemento.
+- Prefira ícones acompanhados de texto.
+- Ícones decorativos devem utilizar `aria-hidden="true"`.
+- Botões com ícones sem texto devem possuir `aria-label`.
+- Evite emojis como substitutos de ícones funcionais.
 
 ## Componentes
 
-| Componente | Classes | Para quê |
+A biblioteca existente `ds/organic/components/bundle.css` continua sendo utilizada como base. As telas podem combinar suas classes com estilos próprios para manter a identidade visual do IESB.
+
+| Componente | Classes / elementos | Para quê |
 |---|---|---|
-| Button | `.btn` + `.btn-primary` · `.btn-secondary` · `.btn-ghost` · `.btn-icon` · `.btn-block` | Ações |
+| Button | `.btn`, `.btn-primary`, `.btn-secondary`, `.btn-ghost` | Ações e comandos |
 | Field | `.field`, `.input` | Campos de texto e áreas de texto |
-| Radio | `.radio`, `.dot` | Escolha única em lista |
-| Segmented | `.seg`, `.seg-opt` | Escolha única em linha (ex.: modo do tutor) |
-| Card | `.card`, `.card-kicker`, `.card-title`, `.card-body`, `.card-meta`, `.elev-*` | Agrupar conteúdo |
-| Tag | `.tag` + `.tag-accent` · `.tag-accent-2` · `.tag-neutral` · `.tag-outline` | Situação e filtros |
-| Table | `.table` | Listas com colunas |
-| Dialog | `.dialog-backdrop`, `.dialog` | Confirmações |
-| Nav | `.nav`, `.nav-brand` | Barra superior |
-| Sidebar | `.sidebar`, `.sidebar-brand`, `.sidebar-link` | Menu lateral do professor e da administração |
-| Message | `.msg-student`, `.msg-tutor`, `.cite`, `.source-card`, `.notice` | Conversa com o tutor e citações |
+| Radio | `input[type="radio"]` | Escolha única |
+| Checkbox | `input[type="checkbox"]` | Seleção de opções |
+| Segmented | `.seg`, `.seg-opt` | Seleção de opções em linha |
+| Card | `.card`, `.card-kicker`, `.card-title`, `.card-meta` | Agrupamento de informações |
+| Tag | `.tag`, `.tag-accent`, `.tag-accent-2`, `.tag-neutral` | Situações e indicadores |
+| Table | `.table` | Informações organizadas em colunas |
+| Nav | `.sidebar`, `.sidebar-brand`, `.sidebar-link` | Navegação lateral |
+| Message | `.msg-student`, `.msg-tutor` | Mensagens da conversa |
+| Source | `.source-card`, `.source-where`, `.cite` | Exibição das fontes das respostas |
 
-## Ajustes em relação ao arquivo original
+Os estilos podem ser complementados dentro de cada tela, sem alterar desnecessariamente os arquivos originais da biblioteca.
 
-Feitos para cumprir a acessibilidade da V1, sem mudar o visual:
+## Organização dos estilos
 
-1. Botão primário e segmento ativo: texto `color-text` no lugar do creme (3:1 → 4,5:1).
-2. Links, botão fantasma, etiqueta com contorno e sobretítulos: `color-accent-700` no lugar de `color-accent`.
-3. Textos secundários feitos com transparência viraram `color-neutral-700`.
-4. Borda de campos, rádios e segmentados: `color-neutral-600` no lugar da divisória (3,6:1).
-5. Botões com altura mínima de 44px (alvo de toque).
+Atualmente, as personalizações visuais estão aplicadas nos próprios arquivos da pasta `telas/`, dentro dos blocos `<style>`.
+
+Exemplo da estrutura:
+
+```text
+Tutor/
+├── ds/
+│   └── organic/
+│       └── components/
+│           └── bundle.css
+├── telas/
+│   ├── Inicio.dc.html
+│   ├── Chat.dc.html
+│   ├── ConfigurarTutor.dc.html
+│   ├── Relatorios.dc.html
+│   └── ...
+└── README.md
+```
+
+A biblioteca Organic deve ser preservada como dependência visual do projeto.
+
+**Evolução futura:** quando as telas estiverem estabilizadas, os estilos compartilhados poderão ser centralizados em um arquivo como `telas/iesb-theme.css`. Isso permitirá reutilizar cores, fontes, botões e padrões de componentes sem repetir as mesmas regras em cada tela.
+
+## Boas práticas
+
+1. Manter a identidade visual consistente em todas as telas.
+2. Reutilizar os componentes existentes sempre que possível.
+3. Evitar alterações desnecessárias na biblioteca Organic.
+4. Preservar a lógica JavaScript e os comportamentos dos componentes.
+5. Não criar funcionalidades novas apenas durante ajustes visuais.
+6. Garantir contraste adequado entre texto e fundo.
+7. Manter a responsividade em diferentes resoluções.
+8. Testar cada tela no navegador após modificar seu código.
+9. Utilizar nomes de classes claros e evitar duplicação excessiva de CSS.
+10. Centralizar estilos compartilhados quando a identidade visual estiver consolidada.

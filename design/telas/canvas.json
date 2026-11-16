@@ -1,33 +1,190 @@
+
 {
   "v": 3,
-  "createdOnFiles": {"v": 1, "at": "2026-11-09T19:05:00Z"},
-  "title": "Telas do Tutor",
-  "launch": {"view": "canvas"},
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-09T19:05:00Z"
+  },
+  "title": "Tutor | Projeto de Telas IESB",
+  "launch": {
+    "view": "canvas"
+  },
   "pages": [],
   "boards": {
-    "Main.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 900, "title": "1. Aceite dos termos (primeiro acesso)", "expand": "fill", "is_interactive": true},
-    "Inicio.dc.html": {"x": 1520, "y": 0, "w": 1440, "h": 900, "title": "2. Início: disciplina, objetivo e modo", "expand": "fill", "is_interactive": true},
-    "Chat.dc.html": {"x": 3040, "y": 0, "w": 1440, "h": 960, "title": "3. Chat com o tutor (modo Socrático)", "expand": "fill", "is_interactive": true},
-    "Estados.dc.html": {"x": 4560, "y": 0, "w": 1200, "h": 820, "title": "4. Estados do chat"},
-    "Materiais.dc.html": {"x": 0, "y": 1500, "w": 1440, "h": 900, "title": "5. Professor: materiais da turma", "expand": "fill"},
-    "Aprovacao.dc.html": {"x": 1520, "y": 1500, "w": 1440, "h": 900, "title": "6. Administração: aprovação de materiais", "expand": "fill", "is_interactive": true},
-    "ConfigurarTutor.dc.html": {"x": 3040, "y": 1500, "w": 1440, "h": 1000, "title": "7. Professor: configurar tutor", "expand": "fill", "is_interactive": true},
-    "Relatorios.dc.html": {"x": 4560, "y": 1500, "w": 1440, "h": 1000, "title": "8. Professor: relatórios", "expand": "fill", "is_interactive": true},
-    "Avisos.dc.html": {"x": 6080, "y": 1500, "w": 1440, "h": 900, "title": "9. Professor: avisos", "expand": "fill", "is_interactive": true},
-    "Simulados.dc.html": {"x": 0, "y": 3000, "w": 1440, "h": 900, "title": "10. Aluno: simulados", "expand": "fill", "is_interactive": true},
-    "BancoDeProvas.dc.html": {"x": 1520, "y": 3000, "w": 1440, "h": 900, "title": "11. Aluno: banco de provas", "expand": "fill", "is_interactive": true},
-    "Desempenho.dc.html": {"x": 3040, "y": 3000, "w": 1440, "h": 1000, "title": "12. Aluno: desempenho", "expand": "fill", "is_interactive": true}
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "1. Primeiro acesso: aceite e privacidade",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Inicio.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "2. Aluno: início e escolha de estudos",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Chat.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 960,
+      "title": "3. Aluno: chat com o Tutor",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Estados.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1200,
+      "h": 820,
+      "title": "4. Chat: estados e mensagens do sistema",
+      "is_interactive": true
+    },
+    "Materiais.dc.html": {
+      "x": 0,
+      "y": 1500,
+      "w": 1440,
+      "h": 900,
+      "title": "5. Professor: gestão de materiais",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Aprovacao.dc.html": {
+      "x": 1520,
+      "y": 1500,
+      "w": 1440,
+      "h": 900,
+      "title": "6. Equipe Tutor: aprovação de materiais",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ConfigurarTutor.dc.html": {
+      "x": 3040,
+      "y": 1500,
+      "w": 1440,
+      "h": 1000,
+      "title": "7. Professor: configuração do Tutor",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Relatorios.dc.html": {
+      "x": 4560,
+      "y": 1500,
+      "w": 1440,
+      "h": 1000,
+      "title": "8. Professor: relatórios e acompanhamento",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Avisos.dc.html": {
+      "x": 6080,
+      "y": 1500,
+      "w": 1440,
+      "h": 900,
+      "title": "9. Professor: avisos e comunicados",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Simulados.dc.html": {
+      "x": 0,
+      "y": 3000,
+      "w": 1440,
+      "h": 900,
+      "title": "10. Aluno: simulados e exercícios",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "BancoDeProvas.dc.html": {
+      "x": 1520,
+      "y": 3000,
+      "w": 1440,
+      "h": 900,
+      "title": "11. Aluno: banco de provas",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Desempenho.dc.html": {
+      "x": 3040,
+      "y": 3000,
+      "w": 1440,
+      "h": 1000,
+      "title": "12. Aluno: desempenho e evolução",
+      "expand": "fill",
+      "is_interactive": true
+    }
   },
-  "order": ["Main.dc.html", "Inicio.dc.html", "Chat.dc.html", "Estados.dc.html", "Materiais.dc.html", "Aprovacao.dc.html", "ConfigurarTutor.dc.html", "Relatorios.dc.html", "Avisos.dc.html", "Simulados.dc.html", "BancoDeProvas.dc.html", "Desempenho.dc.html"],
+  "order": [
+    "Main.dc.html",
+    "Inicio.dc.html",
+    "Chat.dc.html",
+    "Estados.dc.html",
+    "Materiais.dc.html",
+    "Aprovacao.dc.html",
+    "ConfigurarTutor.dc.html",
+    "Relatorios.dc.html",
+    "Avisos.dc.html",
+    "Simulados.dc.html",
+    "BancoDeProvas.dc.html",
+    "Desempenho.dc.html"
+  ],
   "notes": {
-    "rowAluno": {"x": 0, "y": -300, "text": "Aluno: fluxo principal", "kind": "title1", "maxW": 5760},
-    "rowGestao": {"x": 0, "y": 1200, "text": "Professor e aprovação", "kind": "title1", "maxW": 7520},
-    "rowEstudo": {"x": 0, "y": 2700, "text": "Aluno: estudar e acompanhar", "kind": "title1", "maxW": 4480},
-    "abertos": {"x": 5840, "y": 0, "w": 520, "size": "m", "fill": "orange", "text": "Pontos em aberto (levar à coordenação)\n\n• Turma ou disciplina: qual é o escopo do material e da conversa?\n• O professor lê o texto das conversas ou só vê a participação?\n• Nome e e-mail do aluno vêm de uma API da TI? O Tutor não guarda dados pessoais.\n• Aceite para refinar o modelo: opcional ou obrigatório? (jurídico)\n• Ranking com nomes de colegas x item 5.b (aluno não vê dados de colegas)."},
-    "visual": {"x": 6440, "y": 0, "w": 520, "size": "m", "fill": "blue", "text": "Visual: design system Organic\n\nCreme, terracota e oliva; títulos em Caprasimo e textos em Figtree, a partir do arquivo Telastuto. O Organic está instalado neste canvas (menu Tema) e as telas 7 a 12 usam as classes dele. Botões terracota com texto escuro (contraste 4,5:1). Provisório até o manual da marca do IESB; o nome \"Tutor\" é configurável (item 60)."},
-    "aprovacao": {"x": 7040, "y": 0, "w": 520, "size": "m", "fill": "green", "text": "Aprovação\n\nFica com a equipe do Tutor (decisão de 09/11): conferir se o material está dentro do padrão. Provas antigas enviadas por alunos entram na mesma fila. Aprovado, o material vai para a indexação e o tutor passa a usá-lo."}
+    "rowAluno": {
+      "x": 0,
+      "y": -300,
+      "text": "FLUXO DO ALUNO | Primeiro acesso e utilização do Tutor",
+      "kind": "title1",
+      "maxW": 5760
+    },
+    "rowGestao": {
+      "x": 0,
+      "y": 1200,
+      "text": "GESTÃO ACADÊMICA | Professor e equipe do Tutor",
+      "kind": "title1",
+      "maxW": 7520
+    },
+    "rowEstudo": {
+      "x": 0,
+      "y": 2700,
+      "text": "JORNADA DE APRENDIZAGEM | Prática e acompanhamento do aluno",
+      "kind": "title1",
+      "maxW": 4480
+    },
+    "abertos": {
+      "x": 5840,
+      "y": 0,
+      "w": 520,
+      "size": "m",
+      "fill": "orange",
+      "text": "PONTOS EM ABERTO | Validações com a coordenação\n\n• Turma ou disciplina: qual é o escopo do material e da conversa?\n\n• O professor pode ler o conteúdo das conversas ou visualizar apenas dados de participação?\n\n• Nome e e-mail do aluno serão obtidos por uma API da TI? O Tutor não deve armazenar dados pessoais desnecessariamente.\n\n• O aceite para refinamento do modelo será opcional ou obrigatório? Validar com o jurídico.\n\n• Ranking com nomes de colegas: verificar compatibilidade com o requisito 5.b, que restringe a visualização de dados de outros alunos."
+    },
+    "visual": {
+      "x": 6440,
+      "y": 0,
+      "w": 520,
+      "size": "m",
+      "fill": "blue",
+      "text": "IDENTIDADE VISUAL | IESB\n\nAs telas adotam uma interface institucional, limpa e consistente com a identidade visual do IESB.\n\nPaleta principal:\n• Vermelho: #D92936\n• Vinho: #66121F\n• Vermelho escuro: #A31A26\n• Branco: #FFFFFF\n• Cinza: #808285\n• Preto: #1D1D1B\n\nTipografia digital: Inter.\n\nDiretrizes: fundos neutros, cartões brancos, hierarquia visual clara, navegação em vinho e ações principais em vermelho.\n\nA identidade deve ser mantida de forma consistente nas telas do aluno, professor e equipe administrativa."
+    },
+    "aprovacao": {
+      "x": 7040,
+      "y": 0,
+      "w": 520,
+      "size": "m",
+      "fill": "green",
+      "text": "FLUXO DE APROVAÇÃO DE MATERIAIS\n\nResponsabilidade da equipe do Tutor: verificar se o material enviado atende aos critérios estabelecidos.\n\nProvas antigas enviadas por alunos também entram na fila de aprovação.\n\nApós a aprovação, o material segue para indexação e poderá ser utilizado como fonte de conhecimento pelo Tutor.\n\nMateriais reprovados devem apresentar justificativa para orientar o responsável pelo envio."
+    }
   },
   "designSystems": [
-    {"title": "Organic", "namespace": "organic", "artifact": "https://claude.ai/artifact/SWECLgKsHjch8Q58xid18N", "version": "1794254659-7578", "copiedAt": "2026-11-09T21:00:00Z"}
+    {
+      "title": "IESB",
+      "namespace": "iesb",
+      "copiedAt": "2026-11-16T00:00:00Z"
+    }
   ]
 }

@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -8,88 +9,273 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
 <style>
-/* Paleta Organic: provisória até o manual da marca do IESB */
-:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--shadow-sm:0 1px 2px rgba(46,43,37,0.14)}
-body{margin:0;background:#f5ead8}
-a{color:#8c491a}a:hover{color:#643312}
-:focus-visible{outline:2px solid #8c491a;outline-offset:2px}
+:root {
+  --color-bg: #F7F7F8;
+  --color-surface: #FFFFFF;
+  --color-text: #1D1D1B;
+  --color-accent: #D92936;
+  --color-divider: #E5E5E7;
+  --color-neutral-100: #F3F3F4;
+  --color-neutral-300: #D8D8DB;
+  --color-neutral-700: #626469;
+  --color-neutral-800: #353539;
+  --color-accent-100: #FCEBED;
+  --color-accent-200: #F7D5D8;
+  --color-accent-300: #EEAEB4;
+  --color-accent-400: #E77983;
+  --color-accent-500: #D92936;
+  --color-accent-700: #A31A26;
+  --color-accent-800: #801521;
+  --color-accent-900: #66121F;
+  --color-accent-2-100: #FCEBED;
+  --color-accent-2-200: #F7D5D8;
+  --color-accent-2-300: #EEAEB4;
+  --color-accent-2-400: #E77983;
+  --color-accent-2-700: #A31A26;
+  --color-accent-2-800: #801521;
+  --color-accent-2-900: #66121F;
+  --font-heading: "Inter", Arial, sans-serif;
+  --font-body: "Inter", Arial, sans-serif;
+  --shadow-sm: 0 2px 8px rgba(29,29,27,0.06);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+h1 {
+  color: #1D1D1B;
+  font-family: var(--font-heading) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.8px;
+}
+
+a {
+  color: #A31A26;
+}
+
+a:hover {
+  color: #66121F;
+}
+
+:focus-visible {
+  outline: 2px solid #D92936;
+  outline-offset: 3px;
+}
+
+button {
+  font-family: var(--font-body);
+}
+
+button:focus-visible {
+  outline: 2px solid #D92936;
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .states-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: auto !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .states-board {
+    width: 100% !important;
+    min-height: 100vh !important;
+    height: auto !important;
+    padding: 24px 16px !important;
+  }
+
+  .states-grid {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: auto !important;
+  }
+
+  .states-grid > div {
+    padding: 18px !important;
+  }
+
+  h1 {
+    font-size: 26px !important;
+  }
+}
 </style>
 </helmet>
-<div style="width: 1200px; height: 820px; box-sizing: border-box; padding: 40px; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text); display: flex; flex-direction: column; gap: 24px;">
-  <div style="display: flex; flex-direction: column; gap: 6px;">
-    <h1 style="margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 32px; line-height: 1.12;">Estados do chat</h1>
-    <p style="margin: 0; font-size: 15px; color: var(--color-neutral-700);">O que o aluno vê quando a resposta não sai do jeito normal. Cada aviso aparece no lugar da resposta ou do campo de mensagem.</p>
+
+<div class="states-board" style="width: 100%; max-width: 1200px; min-height: 820px; box-sizing: border-box; padding: 40px; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text); display: flex; flex-direction: column; gap: 24px;">
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #D92936;">Experiência do aluno</span>
+    <h1 style="margin: 0; font-family: var(--font-heading); font-weight: 800; font-size: 32px; line-height: 1.12;">Estados do chat</h1>
+    <p style="max-width: 760px; margin: 0; font-size: 14px; line-height: 1.6; color: var(--color-neutral-700);">O que o aluno vê quando a resposta não sai do jeito normal. Cada aviso aparece no lugar da resposta ou do campo de mensagem.</p>
   </div>
 
-  <div style="flex-grow: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 20px;">
+  <div class="states-grid" style="flex-grow: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 18px;">
 
-    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 32px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
-      <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent-700);">Resposta passou de 30 s</span>
-      <div style="display: flex; gap: 12px; padding: 14px; border-radius: 16px; background: var(--color-neutral-100);">
-        <span aria-hidden="true" style="flex-shrink: 0; color: var(--color-accent-700);">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+    <!-- Estado 1: resposta demorada -->
+    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--color-divider); border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
+
+      <div style="display: flex; align-items: center; gap: 9px;">
+        <span aria-hidden="true" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--color-accent-100); color: #A31A26;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+        </span>
+        <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A31A26;">Resposta passou de 30 s</span>
+      </div>
+
+      <div style="display: flex; gap: 12px; padding: 14px; border-radius: 10px; background: var(--color-neutral-100);">
+        <span aria-hidden="true" style="flex-shrink: 0; color: #A31A26;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
         </span>
         <p style="margin: 0; font-size: 14px; line-height: 1.55;">O sistema está com muitos acessos. Sua resposta está sendo preparada e aparece aqui assim que ficar pronta.</p>
       </div>
+
       <p style="margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-neutral-700);">A pergunta continua na fila: o aluno pode sair da tela e voltar depois.</p>
     </div>
 
-    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 32px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
-      <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent-700);">Créditos do dia acabaram</span>
-      <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 16px; background: var(--color-neutral-100);">
+    <!-- Estado 2: créditos esgotados -->
+    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--color-divider); border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
+
+      <div style="display: flex; align-items: center; gap: 9px;">
+        <span aria-hidden="true" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--color-accent-100); color: #A31A26;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+        </span>
+        <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A31A26;">Créditos do dia acabaram</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 10px; background: var(--color-neutral-100);">
         <p style="margin: 0; font-size: 14px; line-height: 1.55;">Você usou as 10 interações de hoje. Amanhã você recebe novas.</p>
+
         <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-          <a href="#historico" style="display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--color-divider); color: var(--color-text); font-family: var(--font-heading); font-size: 13px; text-decoration: none;">Ver histórico</a>
-          <a href="#provas" style="display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--color-divider); color: var(--color-text); font-family: var(--font-heading); font-size: 13px; text-decoration: none;">Banco de provas</a>
+          <a href="#historico" style="display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--color-divider); background: #FFFFFF; color: #66121F; font-family: var(--font-heading); font-size: 12px; font-weight: 600; text-decoration: none;">Ver histórico</a>
+
+          <a href="#provas" style="display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--color-divider); background: #FFFFFF; color: #66121F; font-family: var(--font-heading); font-size: 12px; font-weight: 600; text-decoration: none;">Banco de provas</a>
         </div>
       </div>
+
       <p style="margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-neutral-700);">O campo de mensagem fica desativado até o dia seguinte.</p>
     </div>
 
-    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 32px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
-      <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent-700);">Fila virtual</span>
-      <div style="display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: 16px; background: var(--color-neutral-100);">
-        <span style="flex-shrink: 0; font-family: var(--font-heading); font-size: 42px; color: var(--color-accent-700);">4º</span>
+    <!-- Estado 3: fila virtual -->
+    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--color-divider); border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
+
+      <div style="display: flex; align-items: center; gap: 9px;">
+        <span aria-hidden="true" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--color-accent-100); color: #A31A26;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5h16M4 12h16M4 19h16"></path>
+            <circle cx="8" cy="5" r="1"></circle>
+            <circle cx="16" cy="12" r="1"></circle>
+            <circle cx="10" cy="19" r="1"></circle>
+          </svg>
+        </span>
+        <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A31A26;">Fila virtual</span>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: 10px; background: var(--color-neutral-100);">
+        <span style="flex-shrink: 0; font-family: var(--font-heading); font-size: 42px; font-weight: 800; color: #A31A26;">4º</span>
         <p style="margin: 0; font-size: 14px; line-height: 1.55;">Você é o 4º da fila, cerca de 3 minutos. O Tutor está em fase Beta, com capacidade controlada.</p>
       </div>
+
       <p style="margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-neutral-700);">Com fila, cada sessão dura até 10 minutos; depois, o aluno volta para o fim da fila.</p>
     </div>
 
-    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 32px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
-      <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent-700);">Assunto fora do material</span>
-      <div style="padding: 14px 16px; border-radius: 16px 16px 16px 6px; border: 1px solid var(--color-accent-300); background: var(--color-accent-100);">
-        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: var(--color-accent-700);"></span>
-          <span style="font-family: var(--font-heading); font-size: 15px; color: var(--color-accent-900);">Fora do material desta disciplina</span>
-        </div>
-        <p style="margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--color-accent-900);">O material de Física I não trata desse assunto, então não vou responder por conta própria. Avisei a professora sobre a sua dúvida.</p>
+    <!-- Estado 4: assunto fora do material -->
+    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--color-divider); border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
+
+      <div style="display: flex; align-items: center; gap: 9px;">
+        <span aria-hidden="true" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--color-accent-100); color: #A31A26;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4"></path>
+            <path d="M12 17h.01"></path>
+          </svg>
+        </span>
+        <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A31A26;">Assunto fora do material</span>
       </div>
-      <span style="align-self: flex-start; padding: 4px 11px; border-radius: 999px; background: var(--color-accent-2-100); color: var(--color-accent-2-900); font-size: 12px; font-weight: 600;">Aviso enviado à professora</span>
+
+      <div style="padding: 14px 16px; border-radius: 10px; border: 1px solid #EEAEB4; background: #FCEBED;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: #D92936;"></span>
+          <span style="font-family: var(--font-heading); font-size: 14px; font-weight: 700; color: #66121F;">Fora do material desta disciplina</span>
+        </div>
+        <p style="margin: 0; font-size: 13.5px; line-height: 1.55; color: #66121F;">O material de Física I não trata desse assunto, então não vou responder por conta própria. Avisei a professora sobre a sua dúvida.</p>
+      </div>
+
+      <span style="align-self: flex-start; padding: 5px 11px; border-radius: 6px; background: #FCEBED; color: #801521; font-size: 11px; font-weight: 700;">Aviso enviado à professora</span>
     </div>
 
-    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 32px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
-      <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent-700);">Tema sensível</span>
-      <div style="display: flex; gap: 10px;">
-        <span aria-hidden="true" style="flex-shrink: 0; width: 26px; height: 26px; border-radius: 999px; background: var(--color-accent-500);"></span>
-        <p style="margin: 0; padding: 12px 14px; border-radius: 16px 16px 16px 6px; background: var(--color-neutral-100); box-shadow: var(--shadow-sm); font-size: 14px; line-height: 1.55;">Esse tipo de assunto eu não respondo aqui. Se precisar de apoio, procure a professora ou a coordenação do curso.</p>
+    <!-- Estado 5: tema sensível -->
+    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--color-divider); border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
+
+      <div style="display: flex; align-items: center; gap: 9px;">
+        <span aria-hidden="true" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--color-accent-100); color: #A31A26;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path>
+            <path d="M12 8v5"></path>
+            <path d="M12 16h.01"></path>
+          </svg>
+        </span>
+        <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A31A26;">Tema sensível</span>
       </div>
+
+      <div style="display: flex; gap: 10px;">
+        <span aria-hidden="true" style="flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px; background: #66121F; display: flex; align-items: center; justify-content: center; color: #FFFFFF;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-1 2v-5.5A7.5 7.5 0 1 1 20 11.5Z"></path>
+          </svg>
+        </span>
+
+        <p style="margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--color-neutral-100); box-shadow: var(--shadow-sm); font-size: 14px; line-height: 1.55;">Esse tipo de assunto eu não respondo aqui. Se precisar de apoio, procure a professora ou a coordenação do curso.</p>
+      </div>
+
       <p style="margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-neutral-700);">A professora recebe um aviso no painel e por e-mail (itens 18 e 22).</p>
     </div>
 
-    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 32px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
-      <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent-700);">Tutor indisponível</span>
-      <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 16px; background: var(--color-accent-200);">
-        <p style="margin: 0; font-size: 14px; line-height: 1.55; color: var(--color-accent-900);">O tutor está indisponível agora. Sua pergunta não foi gasta: tente de novo em instantes.</p>
-        <button type="button" style="align-self: flex-start; min-height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--color-neutral-100); color: var(--color-accent-900); font-family: var(--font-heading); font-size: 13px; cursor: pointer;">Tentar de novo</button>
+    <!-- Estado 6: Tutor indisponível -->
+    <div style="display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--color-divider); border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
+
+      <div style="display: flex; align-items: center; gap: 9px;">
+        <span aria-hidden="true" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--color-accent-100); color: #A31A26;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path>
+            <path d="m9 9 6 6m0-6-6 6"></path>
+          </svg>
+        </span>
+        <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #A31A26;">Tutor indisponível</span>
       </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 10px; background: #FCEBED; border: 1px solid #F7D5D8;">
+        <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #66121F;">O tutor está indisponível agora. Sua pergunta não foi gasta: tente de novo em instantes.</p>
+
+        <button type="button" style="align-self: flex-start; min-height: 38px; padding: 0 16px; border-radius: 8px; border: 0; background: #D92936; color: #FFFFFF; font-family: var(--font-heading); font-size: 12px; font-weight: 700; cursor: pointer;">Tentar de novo</button>
+      </div>
+
       <p style="margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-neutral-700);">Com o servidor local e a nuvem, um assume quando o outro cai; este aviso é para quando os dois falham.</p>
     </div>
 
   </div>
 </div>
+
 </x-dc>
+
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":820}}'>
 class Component extends DCLogic {
   renderVals() {

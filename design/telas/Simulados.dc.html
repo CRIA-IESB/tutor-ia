@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -9,14 +10,280 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
-/* Paleta Organic: provisória até o manual da marca do IESB */
-:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-600:#82796a;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-600:#b2622d;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--space-1:4.4px;--space-2:8.8px;--space-3:13.2px;--space-4:17.6px;--radius-sm:8px;--radius-md:16px;--radius-lg:28px;--radius-pill:999px;--shadow-sm:0 1px 2px rgba(46,43,37,0.14);--shadow-lg:0 12px 32px rgba(46,43,37,0.22)}
-body{margin:0;background:#f5ead8}
-a{color:#8c491a}a:hover{color:#643312}
+:root {
+  --color-bg: #F7F7F8;
+  --color-surface: #FFFFFF;
+  --color-text: #1D1D1B;
+  --color-accent: #D92936;
+  --color-divider: #E5E5E7;
+
+  --color-neutral-100: #F7F7F8;
+  --color-neutral-300: #E1E1E4;
+  --color-neutral-600: #808285;
+  --color-neutral-700: #626469;
+  --color-neutral-800: #3A3A3D;
+
+  --color-accent-100: #FCEAEC;
+  --color-accent-200: #F8D5D9;
+  --color-accent-300: #F0AEB5;
+  --color-accent-400: #E87580;
+  --color-accent-500: #D92936;
+  --color-accent-600: #BD202D;
+  --color-accent-700: #A31A26;
+  --color-accent-800: #801722;
+  --color-accent-900: #66121F;
+
+  --color-accent-2-100: #FCEAEC;
+  --color-accent-2-200: #F8D5D9;
+  --color-accent-2-300: #F0AEB5;
+  --color-accent-2-400: #E87580;
+  --color-accent-2-500: #D92936;
+  --color-accent-2-700: #A31A26;
+  --color-accent-2-800: #801722;
+  --color-accent-2-900: #66121F;
+
+  --font-heading: "Inter", sans-serif;
+  --font-body: "Inter", sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 2px 8px rgba(29,29,27,0.06);
+  --shadow-lg: 0 12px 30px rgba(29,29,27,0.10);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+a {
+  color: var(--color-accent-700);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--color-accent-900);
+}
+
+.sidebar {
+  background: #66121F;
+  color: #FFFFFF;
+  min-height: 100vh;
+  padding: 28px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.sidebar-brand {
+  font-family: var(--font-heading);
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  color: #FFFFFF;
+  padding: 0 12px;
+}
+
+.sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: rgba(255,255,255,0.82);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.2s ease;
+}
+
+.sidebar-link:hover {
+  color: #FFFFFF;
+  background: rgba(255,255,255,0.10);
+}
+
+.sidebar-link[aria-current="page"] {
+  color: #FFFFFF;
+  background: #D92936;
+  font-weight: 700;
+}
+
+.card {
+  background: #FFFFFF;
+  border: 1px solid #E5E5E7;
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+}
+
+.card-kicker {
+  color: #A31A26;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.card-title {
+  color: #1D1D1B;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.card-meta {
+  color: #626469;
+  font-size: 13px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 7px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tag-accent-2 {
+  color: #801722;
+  background: #FCEAEC;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 17px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-primary {
+  background: #D92936;
+  color: #FFFFFF;
+}
+
+.btn-primary:hover {
+  background: #A31A26;
+  color: #FFFFFF;
+}
+
+.btn-primary:disabled {
+  background: #D6D6D9;
+  color: #77787C;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: #FFFFFF;
+  color: #801722;
+  border-color: #D92936;
+}
+
+.btn-secondary:hover {
+  background: #FCEAEC;
+  color: #66121F;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: #801722;
+  border-color: transparent;
+}
+
+.btn-ghost:hover {
+  background: #FCEAEC;
+}
+
+.notice {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #FCEAEC;
+  color: #801722;
+  border: 1px solid #F0AEB5;
+  line-height: 1.6;
+}
+
+.notice-title {
+  font-size: 14px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.cite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: #FCEAEC;
+  color: #801722;
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: super;
+}
+
+input[type="radio"] {
+  accent-color: #D92936;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid rgba(217,41,54,0.35);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .sidebar {
+    min-height: auto;
+    padding: 18px;
+    gap: 18px;
+  }
+
+  .sidebar-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .sidebar-link {
+    padding: 10px;
+    font-size: 12px;
+  }
+}
 </style>
 </helmet>
+
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
 
   <nav class="sidebar" aria-label="Menu principal" style="flex: 1 1 220px;">
@@ -34,7 +301,7 @@ a{color:#8c491a}a:hover{color:#643312}
     <div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px;">
       <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px;">
         <div style="display: flex; flex-direction: column; gap: 4px;">
-          <h1 style="margin: 0; font-size: 36px;">Simulados</h1>
+          <h1 style="margin: 0; font-size: 36px; font-weight: 800; letter-spacing: -1px;">Simulados</h1>
           <p style="margin: 0; font-size: 14px; color: var(--color-neutral-700);">Física I · no formato das provas da Profa. Marina. Cada simulado concluído vale pontos de participação.</p>
         </div>
         <span class="tag tag-accent-2">7 de 10 interações hoje</span>
@@ -44,13 +311,17 @@ a{color:#8c491a}a:hover{color:#643312}
         <section aria-labelledby="questao" class="card elev-sm" style="flex: 2 1 480px; min-width: 0; gap: 16px; padding: 26px;">
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <span class="card-kicker">Leis de Newton · questão 3 de 10</span>
-            <div role="img" aria-label="2 de 10 respondidas" style="height: 8px; border-radius: 999px; background: var(--color-neutral-300); overflow: hidden;"><div style="width: 20%; height: 8px; border-radius: 999px; background: var(--color-accent-2-700);"></div></div>
+            <div role="img" aria-label="2 de 10 respondidas" style="height: 8px; border-radius: 999px; background: var(--color-neutral-300); overflow: hidden;">
+              <div style="width: 20%; height: 8px; border-radius: 999px; background: var(--color-accent-500);"></div>
+            </div>
           </div>
-          <h2 id="questao" style="margin: 0; font-size: 22px; line-height: 1.3;">Uma caixa de 500 g recebe uma força resultante de 4 N. Qual é a aceleração da caixa?</h2>
+
+          <h2 id="questao" style="margin: 0; font-size: 22px; line-height: 1.4; font-weight: 700;">Uma caixa de 500 g recebe uma força resultante de 4 N. Qual é a aceleração da caixa?</h2>
+
           <div role="radiogroup" aria-labelledby="questao" style="display: flex; flex-direction: column; gap: 10px;">
             <sc-for list="{{options}}" as="o" hint-placeholder-count="4">
-              <label style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; border: 2px solid {{o.border}}; background: {{o.bg}}; cursor: pointer;">
-                <input type="radio" name="resposta" checked="{{o.checked}}" onChange="{{o.pick}}" disabled="{{o.locked}}" style="width: 20px; height: 20px; margin: 0; accent-color: #56633f;">
+              <label style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 2px solid {{o.border}}; background: {{o.bg}}; cursor: pointer;">
+                <input type="radio" name="resposta" checked="{{o.checked}}" onChange="{{o.pick}}" disabled="{{o.locked}}" style="width: 20px; height: 20px; margin: 0; accent-color: #D92936;">
                 <span style="font-weight: 700; width: 18px;">{{o.letter}}</span>
                 <span style="font-size: 15px;">{{o.text}}</span>
               </label>
@@ -58,10 +329,11 @@ a{color:#8c491a}a:hover{color:#643312}
           </div>
 
           <sc-if value="{{isRight}}" hint-placeholder-val="{{ false }}">
-            <div role="status" style="padding: 16px 18px; border-radius: 16px; background: var(--color-accent-2-100); color: var(--color-accent-2-900); font-size: 14.5px; line-height: 1.6;">
+            <div role="status" style="padding: 16px 18px; border-radius: 12px; background: var(--color-accent-2-100); color: var(--color-accent-2-900); font-size: 14.5px; line-height: 1.6; border: 1px solid #F0AEB5;">
               <strong style="font-weight: 700;">Isso mesmo: 8 m/s².</strong> Primeiro, 500 g = 0,5 kg. Depois, a = F ÷ m = 4 ÷ 0,5.<span class="cite">1</span> Você ganhou 10 pontos.
             </div>
           </sc-if>
+
           <sc-if value="{{isWrong}}" hint-placeholder-val="{{ false }}">
             <div role="status" class="notice" style="font-size: 14.5px;">
               <div class="notice-title">Ainda não</div>
@@ -84,21 +356,28 @@ a{color:#8c491a}a:hover{color:#643312}
             </sc-if>
             <a class="btn btn-ghost" href="Chat.dc.html">Estudar com o tutor</a>
           </div>
+
           <span style="font-size: 12.5px; color: var(--color-neutral-700);">Fonte <span class="cite">1</span>: Aula 3 – Leis de Newton · slide 3 e "Erros comuns" (slide 5).</span>
         </section>
 
         <aside aria-labelledby="lista-simulados" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px;">
-          <h2 id="lista-simulados" style="margin: 0; font-size: 20px;">Seus simulados</h2>
+          <h2 id="lista-simulados" style="margin: 0; font-size: 20px; font-weight: 800;">Seus simulados</h2>
+
           <div class="card elev-sm" style="gap: 6px; border: 2px solid var(--color-accent);">
             <span class="card-kicker">Em andamento</span>
             <span class="card-title">Leis de Newton</span>
             <span class="card-meta">10 questões · 2 respondidas</span>
           </div>
+
           <div class="card elev-sm" style="gap: 6px;">
             <span class="card-kicker">Concluído</span>
             <span class="card-title">Cinemática</span>
-            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;"><span class="tag tag-accent-2">7 de 8 certas</span><a href="#revisar" style="font-size: 13px; font-weight: 700;">Revisar erros</a></div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+              <span class="tag tag-accent-2">7 de 8 certas</span>
+              <a href="#revisar" style="font-size: 13px; font-weight: 700;">Revisar erros</a>
+            </div>
           </div>
+
           <div class="card elev-sm" style="gap: 6px; background: var(--color-neutral-100);">
             <span class="card-kicker" style="color: var(--color-neutral-700);">Em breve</span>
             <span class="card-title">Trabalho e energia</span>
@@ -110,6 +389,7 @@ a{color:#8c491a}a:hover{color:#643312}
   </main>
 </div>
 </x-dc>
+
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   constructor(props) {
@@ -124,16 +404,21 @@ class Component extends DCLogic {
       { id: 'c', letter: 'C', text: '0,125 m/s²' },
       { id: 'd', letter: 'D', text: '2.000 m/s²' },
     ];
+
     const answered = this.state.result !== null;
+
     return {
       options: options.map((o) => {
         const on = o.id === this.state.picked;
+
         let border = on ? 'var(--color-accent-2-700)' : 'var(--color-divider)';
         let bg = on ? 'var(--color-accent-2-100)' : 'var(--color-neutral-100)';
+
         if (answered && on && this.state.result === 'wrong') {
           border = 'var(--color-accent-700)';
           bg = 'var(--color-accent-100)';
         }
+
         return {
           letter: o.letter,
           text: o.text,
@@ -144,12 +429,21 @@ class Component extends DCLogic {
           pick: () => this.setState({ picked: o.id }),
         };
       }),
+
       isRight: this.state.result === 'right',
       isWrong: this.state.result === 'wrong',
+
       canConfirm: !answered && this.state.picked !== null,
       cannotConfirm: !answered && this.state.picked === null,
-      confirm: () => this.setState({ result: this.state.picked === 'b' ? 'right' : 'wrong' }),
-      retry: () => this.setState({ picked: null, result: null }),
+
+      confirm: () => this.setState({
+        result: this.state.picked === 'b' ? 'right' : 'wrong'
+      }),
+
+      retry: () => this.setState({
+        picked: null,
+        result: null
+      }),
     };
   }
 }

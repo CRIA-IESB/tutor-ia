@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -8,41 +9,246 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
 <style>
-/* Paleta Organic: provisória até o manual da marca do IESB */
-:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--shadow-sm:0 1px 2px rgba(46,43,37,0.14)}
-body{margin:0;background:#f5ead8}
-a{color:#8c491a}a:hover{color:#643312}
-:focus-visible{outline:2px solid #8c491a;outline-offset:2px}
+:root {
+  --color-bg: #F7F7F8;
+  --color-surface: #FFFFFF;
+  --color-text: #1D1D1B;
+  --color-accent: #D92936;
+  --color-divider: #E5E5E7;
+  --color-neutral-100: #F3F3F4;
+  --color-neutral-300: #D8D8DB;
+  --color-neutral-600: #808285;
+  --color-neutral-700: #626469;
+  --color-neutral-800: #353539;
+  --color-accent-100: #FCEBED;
+  --color-accent-200: #F7D5D8;
+  --color-accent-300: #EEAEB4;
+  --color-accent-400: #E77983;
+  --color-accent-500: #D92936;
+  --color-accent-600: #B8202C;
+  --color-accent-700: #A31A26;
+  --color-accent-800: #801521;
+  --color-accent-900: #66121F;
+  --color-accent-2-100: #FCEBED;
+  --color-accent-2-200: #F7D5D8;
+  --color-accent-2-300: #EEAEB4;
+  --color-accent-2-400: #E77983;
+  --color-accent-2-700: #A31A26;
+  --color-accent-2-800: #801521;
+  --color-accent-2-900: #66121F;
+  --font-heading: "Inter", Arial, sans-serif;
+  --font-body: "Inter", Arial, sans-serif;
+  --shadow-sm: 0 2px 8px rgba(29,29,27,0.06);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+a {
+  color: #A31A26;
+}
+
+a:hover {
+  color: #66121F;
+}
+
+:focus-visible {
+  outline: 2px solid #D92936;
+  outline-offset: 3px;
+}
+
+nav[aria-label="Menu da administração"] {
+  flex: 0 0 240px !important;
+  min-height: 100vh;
+  background: #66121F !important;
+}
+
+nav[aria-label="Menu da administração"] > div:first-child {
+  padding: 4px 8px;
+}
+
+nav[aria-label="Menu da administração"] > div:first-child span:first-child {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 9px !important;
+  background: #D92936 !important;
+}
+
+nav[aria-label="Menu da administração"] > div:first-child span:last-child {
+  color: #FFFFFF !important;
+  font-family: var(--font-heading) !important;
+  font-size: 22px !important;
+  font-weight: 800;
+}
+
+nav[aria-label="Menu da administração"] a {
+  border-radius: 9px !important;
+  color: rgba(255,255,255,0.82) !important;
+  transition: background 0.2s ease;
+}
+
+nav[aria-label="Menu da administração"] a:hover {
+  background: rgba(255,255,255,0.10) !important;
+  color: #FFFFFF !important;
+}
+
+nav[aria-label="Menu da administração"] a[aria-current="page"] {
+  background: #D92936 !important;
+  color: #FFFFFF !important;
+}
+
+nav[aria-label="Menu da administração"] a[aria-current="page"] span {
+  background: #FFFFFF !important;
+  color: #A31A26 !important;
+}
+
+nav[aria-label="Menu da administração"] > div:last-child {
+  padding: 12px 8px;
+}
+
+nav[aria-label="Menu da administração"] > div:last-child span:first-child {
+  background: #D92936 !important;
+  color: #FFFFFF !important;
+}
+
+nav[aria-label="Menu da administração"] > div:last-child span:last-child {
+  color: #FFFFFF !important;
+}
+
+nav[aria-label="Menu da administração"] > div:last-child span:last-child span {
+  color: #F7D5D8 !important;
+}
+
+main {
+  background: var(--color-bg);
+}
+
+h1, h2, legend {
+  color: #1D1D1B;
+  font-family: var(--font-heading) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.6px;
+}
+
+h1 {
+  font-size: 31px !important;
+}
+
+h2 {
+  font-size: 22px !important;
+}
+
+button {
+  font-family: var(--font-body);
+}
+
+button:focus-visible {
+  outline: 2px solid #D92936;
+  outline-offset: 3px;
+}
+
+button[type="button"] {
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+section[aria-label="Fila de aprovação"] button {
+  border-radius: 12px !important;
+  padding: 16px !important;
+}
+
+section[aria-labelledby="detalhe"] {
+  border: 1px solid #E8E8EA;
+  border-radius: 14px !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(29,29,27,0.045);
+}
+
+section[aria-labelledby="detalhe"] > div[role="img"] {
+  border-radius: 12px !important;
+  background: #F7F7F8 !important;
+}
+
+input[type="checkbox"] {
+  accent-color: #D92936 !important;
+  cursor: pointer;
+}
+
+textarea {
+  border-radius: 9px !important;
+  border-color: #D8D8DB !important;
+  background: #FFFFFF !important;
+  font-family: var(--font-body) !important;
+}
+
+textarea:focus {
+  border-color: #D92936 !important;
+  outline: 2px solid rgba(217,41,54,0.12);
+}
+
+@media (max-width: 760px) {
+  nav[aria-label="Menu da administração"] {
+    flex: 1 1 100% !important;
+    min-height: auto;
+  }
+
+  main {
+    flex: 1 1 100% !important;
+    padding: 22px 16px 32px !important;
+  }
+
+  h1 {
+    font-size: 26px !important;
+  }
+
+  section[aria-labelledby="detalhe"] {
+    padding: 18px !important;
+  }
+}
 </style>
 </helmet>
+
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
 
   <nav aria-label="Menu da administração" style="flex: 1 1 220px; box-sizing: border-box; padding: 24px 18px; background: var(--color-accent-2-800); display: flex; flex-direction: column; gap: 26px;">
+
     <div style="display: flex; align-items: center; gap: 10px;">
       <span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: var(--color-accent-400);"></span>
       <span style="font-family: var(--font-heading); font-size: 19px; color: var(--color-accent-2-100);">Tutor</span>
     </div>
+
     <div style="display: flex; flex-direction: column; gap: 4px;">
       <a href="Aprovacao.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--color-accent-2-700); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>
         Aprovação
         <span style="margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--color-accent-400); color: var(--color-text); font-size: 12px; font-weight: 700;">{{pendingCount}}</span>
       </a>
+
       <a href="#indexacoes" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
         Indexações
       </a>
+
       <a href="#disciplinas" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"></path><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"></path></svg>
         Disciplinas
       </a>
+
       <a href="#aceites" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--color-accent-2-200); font-size: 14px; text-decoration: none;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m8 12 3 3 5-6"></path></svg>
         Aceites dos termos
       </a>
     </div>
+
     <div style="margin-top: auto; display: flex; align-items: center; gap: 10px;">
       <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: var(--color-accent-2-400); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--color-accent-2-900);">G</span>
       <span style="display: flex; flex-direction: column; font-size: 13px; line-height: 1.3; color: var(--color-accent-2-100);">Gabriel<span style="font-size: 11.5px; color: var(--color-accent-2-300);">Administração</span></span>
@@ -51,13 +257,22 @@ a{color:#8c491a}a:hover{color:#643312}
 
   <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 30px 30px 44px;">
     <div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px;">
+
       <div style="display: flex; flex-direction: column; gap: 6px;">
-        <h1 style="margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 34px; line-height: 1.12;">Aprovação de materiais</h1>
-        <p style="margin: 0; font-size: 14px; color: var(--color-neutral-700);">Confira se cada arquivo está dentro do padrão. Aprovado, ele entra na indexação e o tutor passa a usá-lo nas respostas.</p>
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #D92936;">Área administrativa</span>
+        <h1 style="margin: 0; font-family: var(--font-heading); font-weight: 800; font-size: 34px; line-height: 1.12;">Aprovação de materiais</h1>
+        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: var(--color-neutral-700);">Confira se cada arquivo está dentro do padrão. Aprovado, ele entra na indexação e o tutor passa a usá-lo nas respostas.</p>
       </div>
 
       <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px;">
+
         <section aria-label="Fila de aprovação" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
+
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px 4px;">
+            <h2 style="margin: 0; font-size: 17px; font-weight: 700;">Materiais recebidos</h2>
+            <span style="font-size: 12px; color: #626469;">{{pendingCount}} pendentes</span>
+          </div>
+
           <sc-for list="{{items}}" as="item" hint-placeholder-count="3">
             <button type="button" onClick="{{item.pick}}" aria-pressed="{{item.pressed}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 14px 18px; border-radius: 24px; border: 2px solid {{item.border}}; background: {{item.bg}}; box-shadow: var(--shadow-sm); text-align: left; font: inherit; color: var(--color-text); cursor: pointer;">
               <span style="font-size: 15px; font-weight: 700;">{{item.title}}</span>
@@ -69,20 +284,25 @@ a{color:#8c491a}a:hover{color:#643312}
         </section>
 
         <section aria-labelledby="detalhe" style="flex: 2 1 480px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; padding: 26px; border-radius: 32px; background: var(--color-surface); box-shadow: var(--shadow-sm);">
+
           <div style="display: flex; flex-direction: column; gap: 4px;">
-            <h2 id="detalhe" style="margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 24px; line-height: 1.15;">{{cur.title}}</h2>
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #D92936;">Detalhes do material</span>
+            <h2 id="detalhe" style="margin: 0; font-family: var(--font-heading); font-weight: 800; font-size: 24px; line-height: 1.15;">{{cur.title}}</h2>
             <span style="font-size: 14px; color: var(--color-neutral-700);">{{cur.where}}</span>
           </div>
 
           <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px;">
+
             <div style="display: flex; flex-direction: column; gap: 2px;">
               <dt style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-700);">Enviado por</dt>
               <dd style="margin: 0; font-size: 14px; font-weight: 600;">{{cur.who}}</dd>
             </div>
+
             <div style="display: flex; flex-direction: column; gap: 2px;">
               <dt style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-700);">Tipo</dt>
               <dd style="margin: 0; font-size: 14px; font-weight: 600;">{{cur.kind}}</dd>
             </div>
+
             <div style="display: flex; flex-direction: column; gap: 2px;">
               <dt style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-neutral-700);">Arquivo</dt>
               <dd style="margin: 0; font-size: 14px; font-weight: 600;">{{cur.file}}</dd>
@@ -96,38 +316,62 @@ a{color:#8c491a}a:hover{color:#643312}
 
           <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px;">
             <legend style="margin-bottom: 10px; font-family: var(--font-heading); font-size: 17px;">Dentro do padrão?</legend>
-            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5;"><input type="checkbox" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #56633f;"> O texto é legível (não é só imagem escaneada)</label>
-            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5;"><input type="checkbox" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #56633f;"> O conteúdo é da disciplina e da turma indicadas</label>
-            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5;"><input type="checkbox" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #56633f;"> Não há dados pessoais de alunos</label>
-            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5;"><input type="checkbox" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #56633f;"> O professor aceitou o termo de uso do material</label>
+
+            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5;">
+              <input type="checkbox" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #D92936;">
+              O texto é legível (não é só imagem escaneada)
+            </label>
+
+            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5;">
+              <input type="checkbox" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #D92936;">
+              O conteúdo é da disciplina e da turma indicadas
+            </label>
+
+            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5;">
+              <input type="checkbox" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #D92936;">
+              Não há dados pessoais de alunos
+            </label>
+
+            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5;">
+              <input type="checkbox" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #D92936;">
+              O professor aceitou o termo de uso do material
+            </label>
           </fieldset>
 
           <sc-if value="{{isApproved}}" hint-placeholder-val="{{ false }}">
-            <p role="status" style="margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--color-accent-2-100); color: var(--color-accent-2-900); font-size: 14px; line-height: 1.5;">Aprovado. O material entrou na fila de indexação e logo aparece nas respostas do tutor.</p>
+            <p role="status" style="margin: 0; padding: 14px 16px; border-radius: 12px; background: #FCEBED; color: #66121F; font-size: 14px; line-height: 1.5;">Aprovado. O material entrou na fila de indexação e logo aparece nas respostas do tutor.</p>
           </sc-if>
+
           <sc-if value="{{isRejected}}" hint-placeholder-val="{{ false }}">
-            <p role="status" style="margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--color-accent-100); color: var(--color-accent-900); font-size: 14px; line-height: 1.5;">Recusado. O professor vê o motivo na tela de materiais: “{{cur.reason}}”</p>
+            <p role="status" style="margin: 0; padding: 14px 16px; border-radius: 12px; background: #FCEBED; color: #66121F; font-size: 14px; line-height: 1.5;">Recusado. O professor vê o motivo na tela de materiais: “{{cur.reason}}”</p>
           </sc-if>
 
           <sc-if value="{{showActions}}" hint-placeholder-val="{{ true }}">
             <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-              <button type="button" onClick="{{approve}}" style="min-height: 46px; padding: 0 26px; border-radius: 999px; border: 0; background: var(--color-accent); color: var(--color-text); font-family: var(--font-heading); font-size: 15px; cursor: pointer;">Aprovar</button>
-              <button type="button" onClick="{{openReject}}" style="min-height: 46px; padding: 0 26px; border-radius: 999px; border: 1px solid var(--color-divider); background: transparent; color: var(--color-text); font-family: var(--font-heading); font-size: 15px; cursor: pointer;">Recusar</button>
+              <button type="button" onClick="{{approve}}" style="min-height: 46px; padding: 0 26px; border-radius: 8px; border: 0; background: #D92936; color: #FFFFFF; font-family: var(--font-heading); font-size: 14px; font-weight: 700; cursor: pointer;">Aprovar</button>
+
+              <button type="button" onClick="{{openReject}}" style="min-height: 46px; padding: 0 26px; border-radius: 8px; border: 1px solid #D8D8DB; background: #FFFFFF; color: #66121F; font-family: var(--font-heading); font-size: 14px; font-weight: 700; cursor: pointer;">Recusar</button>
             </div>
           </sc-if>
 
           <sc-if value="{{showRejectForm}}" hint-placeholder-val="{{ false }}">
             <div style="display: flex; flex-direction: column; gap: 10px;">
+
               <label for="motivo" style="font-size: 14px; font-weight: 700;">Motivo da recusa (o professor vai ver)</label>
+
               <textarea id="motivo" rows="3" value="{{reason}}" onChange="{{setReason}}" placeholder="Ex.: arquivo escaneado, sem texto. Envie o PDF original." style="box-sizing: border-box; width: 100%; padding: 12px 16px; border: 1px solid var(--color-divider); border-radius: 16px; background: var(--color-neutral-100); font: inherit; font-size: 14px; line-height: 1.5; color: var(--color-text); resize: vertical;"></textarea>
+
               <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+
                 <sc-if value="{{canConfirm}}" hint-placeholder-val="{{ false }}">
-                  <button type="button" onClick="{{reject}}" style="min-height: 46px; padding: 0 24px; border-radius: 999px; border: 0; background: var(--color-accent-700); color: var(--color-bg); font-family: var(--font-heading); font-size: 15px; cursor: pointer;">Confirmar recusa</button>
+                  <button type="button" onClick="{{reject}}" style="min-height: 46px; padding: 0 24px; border-radius: 8px; border: 0; background: #A31A26; color: #FFFFFF; font-family: var(--font-heading); font-size: 14px; font-weight: 700; cursor: pointer;">Confirmar recusa</button>
                 </sc-if>
+
                 <sc-if value="{{cannotConfirm}}" hint-placeholder-val="{{ true }}">
-                  <span aria-disabled="true" style="display: inline-flex; align-items: center; min-height: 46px; padding: 0 24px; border-radius: 999px; background: var(--color-neutral-300); color: var(--color-neutral-700); font-family: var(--font-heading); font-size: 15px;">Confirmar recusa</span>
+                  <span aria-disabled="true" style="display: inline-flex; align-items: center; min-height: 46px; padding: 0 24px; border-radius: 8px; background: var(--color-neutral-300); color: var(--color-neutral-700); font-family: var(--font-heading); font-size: 14px; font-weight: 700;">Confirmar recusa</span>
                 </sc-if>
-                <button type="button" onClick="{{cancelReject}}" style="min-height: 46px; padding: 0 18px; border-radius: 999px; border: 0; background: transparent; color: var(--color-accent-700); font-family: var(--font-heading); font-size: 15px; cursor: pointer;">Cancelar</button>
+
+                <button type="button" onClick="{{cancelReject}}" style="min-height: 46px; padding: 0 18px; border-radius: 8px; border: 0; background: transparent; color: #A31A26; font-family: var(--font-heading); font-size: 14px; font-weight: 700; cursor: pointer;">Cancelar</button>
               </div>
             </div>
           </sc-if>
@@ -136,7 +380,9 @@ a{color:#8c491a}a:hover{color:#643312}
     </div>
   </main>
 </div>
+
 </x-dc>
+
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   constructor(props) {
@@ -158,20 +404,26 @@ class Component extends DCLogic {
       { id: 'm2', title: 'Prova 2024.1', where: 'Física I · Turma A', who: 'Enviado por aluno', when: 'ontem', kind: 'Prova antiga', file: 'prova-2024-1.pdf' },
       { id: 'm3', title: 'Notas de aula – Derivadas', where: 'Cálculo I · Turma C', who: 'Prof. Rafael Lima', when: '07/11', kind: 'Anotações de aula', file: 'derivadas-notas.docx' },
     ];
+
     const decisions = this.state.decisions;
+
     const chip = {
       pending: { text: 'Aguardando', bg: 'var(--color-accent-100)', color: 'var(--color-accent-800)' },
       approved: { text: 'Aprovado', bg: 'var(--color-accent-2-100)', color: 'var(--color-accent-2-900)' },
       rejected: { text: 'Recusado', bg: 'var(--color-accent-200)', color: 'var(--color-accent-900)' },
     };
+
     const current = items.find((i) => i.id === this.state.selected) || items[0];
     const decision = decisions[current.id] || 'pending';
     const canConfirm = this.state.reason.trim().length > 0;
+
     return {
       pendingCount: items.filter((i) => !decisions[i.id]).length,
+
       items: items.map((i) => {
         const on = i.id === current.id;
         const status = chip[decisions[i.id] || 'pending'];
+
         return {
           title: i.title,
           where: i.where,
@@ -186,7 +438,9 @@ class Component extends DCLogic {
           pick: () => this.setState({ selected: i.id, rejecting: false, reason: '' }),
         };
       }),
+
       cur: Object.assign({}, current, { reason: this.state.reasons[current.id] || '' }),
+
       isApproved: decision === 'approved',
       isRejected: decision === 'rejected',
       showActions: decision === 'pending' && !this.state.rejecting,
@@ -194,6 +448,7 @@ class Component extends DCLogic {
       reason: this.state.reason,
       canConfirm: canConfirm,
       cannotConfirm: !canConfirm,
+
       approve: () => this.decide('approved'),
       openReject: () => this.setState({ rejecting: true }),
       cancelReject: () => this.setState({ rejecting: false, reason: '' }),

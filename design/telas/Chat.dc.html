@@ -8,15 +8,297 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
-<style>
-/* Paleta Organic: provisória até o manual da marca do IESB */
-:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--shadow-sm:0 1px 2px rgba(46,43,37,0.14)}
-body{margin:0;background:#f5ead8}
-a{color:#8c491a}a:hover{color:#643312}
-:focus-visible{outline:2px solid #8c491a;outline-offset:2px}
-</style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+  <style>
+    /* Identidade visual institucional IESB */
+    :root {
+      --color-bg: #F7F7F8;
+      --color-surface: #FFFFFF;
+      --color-text: #1D1D1B;
+      --color-accent: #D92936;
+      --color-divider: rgba(29, 29, 27, 0.12);
+
+      --color-neutral-100: #F5F5F6;
+      --color-neutral-300: #D9DADD;
+      --color-neutral-700: #66666B;
+      --color-neutral-800: #333338;
+
+      --color-accent-100: #FCEBED;
+      --color-accent-200: #F7D5D8;
+      --color-accent-300: #EFAEB4;
+      --color-accent-400: #E77E87;
+      --color-accent-500: #D92936;
+      --color-accent-700: #A31A26;
+      --color-accent-800: #66121F;
+      --color-accent-900: #460D16;
+
+      --color-accent-2-100: #FCEBED;
+      --color-accent-2-200: #F7D5D8;
+      --color-accent-2-300: #EFAEB4;
+      --color-accent-2-400: #E77E87;
+      --color-accent-2-700: #D92936;
+      --color-accent-2-800: #66121F;
+      --color-accent-2-900: #460D16;
+
+      --font-heading: "Inter", Arial, sans-serif;
+      --font-body: "Inter", Arial, sans-serif;
+
+      --shadow-sm: 0 2px 8px rgba(29, 29, 27, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-body);
+    }
+
+    button,
+    input,
+    textarea {
+      font-family: var(--font-body);
+    }
+
+    a {
+      color: var(--color-accent-700);
+    }
+
+    a:hover {
+      color: var(--color-accent-800);
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--color-accent);
+      outline-offset: 3px;
+    }
+
+    /* Cabeçalho da conversa */
+    header {
+      background: var(--color-surface) !important;
+      border-bottom: 1px solid var(--color-divider);
+      box-shadow: var(--shadow-sm);
+    }
+
+    header h1 {
+      font-family: var(--font-heading) !important;
+      font-weight: 700 !important;
+      color: var(--color-text);
+      letter-spacing: -0.4px;
+    }
+
+    header a {
+      color: var(--color-accent-800) !important;
+      background: var(--color-neutral-100);
+    }
+
+    header a:hover {
+      background: var(--color-accent-100);
+    }
+
+    /* Indicador do tutor */
+    header > span[aria-hidden="true"] {
+      background: var(--color-accent) !important;
+    }
+
+    /* Indicador de materiais */
+    header span[style*="accent-2-100"] {
+      background: var(--color-accent-100) !important;
+      color: var(--color-accent-800) !important;
+    }
+
+    /* Botões do cabeçalho */
+    header button {
+      border-radius: 8px !important;
+      border-color: var(--color-neutral-300) !important;
+      color: var(--color-accent-800) !important;
+      font-family: var(--font-body) !important;
+      font-weight: 600;
+    }
+
+    header button:hover {
+      background: var(--color-accent-100) !important;
+    }
+
+    /* Barra de seleção dos modos */
+    body > x-dc > div > div:nth-child(2) {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--color-divider) !important;
+    }
+
+    [role="group"][aria-label="Modo do tutor"] {
+      border-color: var(--color-neutral-300) !important;
+      border-radius: 10px !important;
+      background: #FFFFFF;
+    }
+
+    [role="group"][aria-label="Modo do tutor"] button {
+      font-family: var(--font-body) !important;
+      font-weight: 600 !important;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    [role="group"][aria-label="Modo do tutor"] button[aria-pressed="true"] {
+      background: var(--color-accent) !important;
+      color: #FFFFFF !important;
+    }
+
+    /* Área de conversa */
+    main {
+      background: var(--color-bg);
+    }
+
+    /* Mensagens do aluno */
+    main section > div[style*="align-self: flex-end"] {
+      background: var(--color-accent-100) !important;
+      color: var(--color-accent-900);
+      border: 1px solid var(--color-accent-200);
+      border-radius: 16px 16px 5px 16px !important;
+    }
+
+    /* Mensagens do tutor */
+    main section > div[style*="align-self: flex-start"] {
+      background: #FFFFFF !important;
+      color: var(--color-text);
+      border: 1px solid var(--color-divider);
+      border-radius: 16px 16px 16px 5px !important;
+      box-shadow: var(--shadow-sm);
+    }
+
+    main section p {
+      line-height: 1.7;
+    }
+
+    /* Referências nas mensagens */
+    main section span[style*="accent-200"] {
+      background: var(--color-accent-200) !important;
+      color: var(--color-accent-900);
+    }
+
+    /* Avaliação das respostas */
+    main section button {
+      font-family: var(--font-body) !important;
+      font-weight: 600;
+      border-radius: 8px !important;
+    }
+
+    main section button:hover {
+      background: var(--color-accent-100) !important;
+    }
+
+    /* Sugestões de perguntas */
+    main > div[style*="flex-wrap: wrap"] button {
+      background: #FFFFFF !important;
+      border: 1px solid var(--color-accent-300) !important;
+      border-radius: 8px !important;
+      color: var(--color-accent-800) !important;
+      font-weight: 600;
+      transition: background 0.2s ease;
+    }
+
+    main > div[style*="flex-wrap: wrap"] button:hover {
+      background: var(--color-accent-100) !important;
+      border-color: var(--color-accent) !important;
+    }
+
+    /* Campo de mensagem */
+    main form input {
+      background: #FFFFFF !important;
+      border: 1px solid var(--color-neutral-300) !important;
+      border-radius: 10px !important;
+      color: var(--color-text);
+    }
+
+    main form input::placeholder {
+      color: var(--color-neutral-700);
+    }
+
+    main form input:focus {
+      outline: 2px solid var(--color-accent);
+      border-color: var(--color-accent) !important;
+    }
+
+    main form button {
+      border-radius: 10px !important;
+      font-family: var(--font-body) !important;
+      font-weight: 700;
+    }
+
+    main form button:last-child {
+      background: var(--color-accent) !important;
+      color: #FFFFFF !important;
+    }
+
+    main form button:last-child:hover {
+      background: var(--color-accent-700) !important;
+    }
+
+    /* Painel lateral de fontes */
+    aside[aria-label="Fontes desta resposta"] {
+      background: #FFFFFF !important;
+      border-left: 1px solid var(--color-divider);
+    }
+
+    aside > div {
+      background: var(--color-neutral-100) !important;
+      border: 1px solid var(--color-divider);
+      border-radius: 12px !important;
+    }
+
+    aside p {
+      color: var(--color-neutral-800) !important;
+      line-height: 1.6;
+    }
+
+    aside span[style*="accent-200"] {
+      background: var(--color-accent-200) !important;
+      color: var(--color-accent-900);
+    }
+
+    aside a {
+      border-radius: 8px !important;
+      border-color: var(--color-neutral-300) !important;
+      color: var(--color-accent-800) !important;
+      font-family: var(--font-body) !important;
+      font-weight: 600;
+    }
+
+    aside a:hover {
+      background: var(--color-accent-100);
+      border-color: var(--color-accent) !important;
+    }
+
+    /* Responsividade */
+    @media (max-width: 760px) {
+      header {
+        padding: 14px 16px !important;
+      }
+
+      main {
+        padding: 20px 16px !important;
+      }
+
+      main section {
+        height: 420px !important;
+      }
+
+      main section > div {
+        max-width: 92% !important;
+      }
+
+      aside {
+        flex-basis: 100% !important;
+        border-left: 0 !important;
+        border-top: 1px solid var(--color-divider);
+      }
+    }
+  </style>
 </helmet>
+
 <div style="min-height: 100vh; display: flex; flex-direction: column; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
 
   <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 26px; background: var(--color-surface);">
@@ -39,8 +321,8 @@ a{color:#8c491a}a:hover{color:#643312}
   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 26px; border-bottom: 1px solid var(--color-divider);">
     <div role="group" aria-label="Modo do tutor" style="display: inline-flex; flex-wrap: wrap; border: 1px solid var(--color-divider); border-radius: 999px; overflow: hidden;">
       <sc-for list="{{modes}}" as="m" hint-placeholder-count="4">
-        <button type="button" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="min-height: 38px; padding: 0 16px; border: 0; background: {{m.bg}}; color: var(--color-text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;">{{m.title}}</button>
-      </sc-for>
+      <button type="button" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="min-height: 38px; padding: 0 16px; border: 0; background: {m.bg}; color: var(--color-text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;">{{m.title}}</button>      
+    </sc-for>
     </div>
     <span style="flex: 1 1 260px; font-size: 13px; color: var(--color-neutral-700);">{{modeHint}}</span>
   </div>
@@ -57,8 +339,8 @@ a{color:#8c491a}a:hover{color:#643312}
               <p style="margin: 0;">{{msg.text}} <sc-for list="{{msg.cites}}" as="c" hint-placeholder-count="1"><span style="display: inline-block; margin-left: 2px; padding: 1px 6px; border-radius: 5px; background: var(--color-accent-200); font-size: 11px; font-weight: 700; line-height: 1.5;">{{c.n}}</span></sc-for></p>
               <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--color-divider);">
                 <span style="font-size: 12.5px; color: var(--color-neutral-700);">Isso ajudou?</span>
-                <button type="button" onClick="{{msg.up}}" aria-pressed="{{msg.upPressed}}" style="min-height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: {{msg.upBg}}; color: {{msg.upColor}}; font-family: var(--font-heading); font-size: 13px; cursor: pointer;">Sim</button>
-                <button type="button" onClick="{{msg.down}}" aria-pressed="{{msg.downPressed}}" style="min-height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: {{msg.downBg}}; color: {{msg.downColor}}; font-family: var(--font-heading); font-size: 13px; cursor: pointer;">Não entendi</button>
+                <button type="button" onClick="{{msg.up}}" aria-pressed="{{msg.upPressed}}" style="min-height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: {msg.upBg}; color: {msg.upColor}; font-family:var(--font-heading); font-size: 13px; cursor: pointer;">Sim</button>
+                <button type="button" onClick="{{msg.down}}" aria-pressed="{{msg.downPressed}}" style="min-height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: {msg.downBg}; color: {msg.downColor}; font-family: var(--font-heading); font-size: 13px; cursor: pointer;">Não entendi</button>
                 <button type="button" style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--color-accent-700); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"></path><path d="M4 4h13l-2 4 2 4H4"></path></svg>
                   Avisar a professora
@@ -84,7 +366,16 @@ a{color:#8c491a}a:hover{color:#643312}
         <button type="button" aria-label="Gravar pergunta por voz" style="width: 46px; height: 46px; flex-shrink: 0; border: 0; border-radius: 999px; background: var(--color-surface); color: var(--color-neutral-800); display: flex; align-items: center; justify-content: center; cursor: pointer;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v4"></path></svg>
         </button>
-        <button type="button" style="min-height: 46px; flex-shrink: 0; padding: 0 22px; border: 0; border-radius: 999px; background: var(--color-accent); color: var(--color-text); font-family: var(--font-heading); font-size: 15px; cursor: pointer;">Enviar</button>
+        <button
+          type="button"
+          style="min-height: 46px; flex-shrink: 0; padding: 0 22px;
+          border: 0; border-radius: 10px;
+          background: #D92936; color: #FFFFFF;
+          font-family: var(--font-body); font-size: 15px;
+          font-weight: 700; cursor: pointer;"
+        >
+          Enviar
+        </button>
       </form>
       <span style="font-size: 12.5px; color: var(--color-neutral-700);">O Tutor responde só com o material da disciplina e pode errar. Avalie as respostas para ajudar a melhorá-lo.</span>
     </main>

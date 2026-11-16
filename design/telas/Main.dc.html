@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -8,81 +9,172 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
 <style>
-/* Paleta Organic: provisória até o manual da marca do IESB */
-:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--shadow-sm:0 1px 2px rgba(46,43,37,0.14)}
-body{margin:0;background:#f5ead8}
-a{color:#8c491a}a:hover{color:#643312}
-:focus-visible{outline:2px solid #8c491a;outline-offset:2px}
+:root {
+  --color-bg: #F7F7F8;
+  --color-surface: #FFFFFF;
+  --color-text: #1D1D1B;
+  --color-accent: #D92936;
+  --color-divider: #E5E5E7;
+  --color-neutral-100: #F3F3F4;
+  --color-neutral-300: #D8D8DB;
+  --color-neutral-600: #808285;
+  --color-neutral-700: #626469;
+  --color-neutral-800: #353539;
+  --color-accent-100: #FCEBED;
+  --color-accent-200: #F7D5D8;
+  --color-accent-300: #EEAEB4;
+  --color-accent-400: #E77983;
+  --color-accent-500: #D92936;
+  --color-accent-600: #B8202C;
+  --color-accent-700: #A31A26;
+  --color-accent-800: #801521;
+  --color-accent-900: #66121F;
+  --color-accent-2-100: #FCEBED;
+  --color-accent-2-200: #F7D5D8;
+  --color-accent-2-300: #EEAEB4;
+  --color-accent-2-400: #E77983;
+  --color-accent-2-500: #D92936;
+  --color-accent-2-700: #A31A26;
+  --color-accent-2-800: #801521;
+  --color-accent-2-900: #66121F;
+  --font-heading: "Inter", Arial, sans-serif;
+  --font-body: "Inter", Arial, sans-serif;
+  --shadow-sm: 0 2px 8px rgba(29,29,27,0.06);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+a {
+  color: #A31A26;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: #66121F;
+}
+
+:focus-visible {
+  outline: 2px solid #D92936;
+  outline-offset: 3px;
+}
+
+input[type="checkbox"] {
+  accent-color: #D92936 !important;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  body > x-dc > div {
+    flex-direction: column;
+  }
+}
 </style>
 </helmet>
+
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
-  <section style="flex: 1 1 420px; box-sizing: border-box; padding: 56px 48px; background: var(--color-accent-2-200); display: flex; flex-direction: column; justify-content: space-between; gap: 40px;">
+
+  <section style="flex: 1 1 420px; box-sizing: border-box; padding: 56px 48px; background: #66121F; color: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between; gap: 40px;">
+
     <div style="display: flex; align-items: center; gap: 12px;">
-      <span aria-hidden="true" style="width: 38px; height: 38px; border-radius: 999px; background: var(--color-accent-500);"></span>
-      <span style="font-family: var(--font-heading); font-size: 22px;">Tutor</span>
+      <span aria-hidden="true" style="width: 38px; height: 38px; border-radius: 10px; background: #D92936; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-size: 20px; font-weight: 800;">T</span>
+      <span style="font-family: var(--font-heading); font-size: 22px; font-weight: 800; letter-spacing: -0.6px;">Tutor</span>
     </div>
+
     <div style="display: flex; flex-direction: column; gap: 16px; max-width: 30em;">
-      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent-2-800);">Primeiro acesso</span>
-      <h1 style="margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 42px; line-height: 1.12;">Antes de começar</h1>
-      <p style="margin: 0; font-size: 16px; line-height: 1.65; color: var(--color-accent-2-900);">O Tutor ajuda você a estudar com o material que os seus professores enviaram para a disciplina. Ele não busca respostas na internet e avisa quando o material não cobre a sua dúvida.</p>
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #F7D5D8;">Primeiro acesso</span>
+
+      <h1 style="margin: 0; font-family: var(--font-heading); font-weight: 800; font-size: 42px; line-height: 1.12; letter-spacing: -1.5px; color: #FFFFFF;">Antes de começar</h1>
+
+      <p style="margin: 0; font-size: 16px; line-height: 1.75; color: rgba(255,255,255,0.88);">O Tutor ajuda você a estudar com o material que os seus professores enviaram para a disciplina. Ele não busca respostas na internet e avisa quando o material não cobre a sua dúvida.</p>
     </div>
-    <p style="margin: 0; font-size: 13px; color: var(--color-accent-2-800);">Leva menos de um minuto, e você só precisa aceitar uma vez.</p>
+
+    <p style="margin: 0; font-size: 13px; line-height: 1.6; color: rgba(255,255,255,0.72);">Leva menos de um minuto, e você só precisa aceitar uma vez.</p>
   </section>
 
-  <section style="flex: 1 1 480px; box-sizing: border-box; padding: 56px 48px; display: flex; flex-direction: column; justify-content: center; gap: 24px;">
-    <h2 style="margin: 0; font-family: var(--font-heading); font-weight: 400; font-size: 26px; line-height: 1.15;">Como usamos os seus dados</h2>
-    <div style="display: flex; flex-direction: column; gap: 14px;">
+  <section style="flex: 1 1 480px; box-sizing: border-box; padding: 56px 48px; display: flex; flex-direction: column; justify-content: center; gap: 24px; background: #F7F7F8;">
+
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #D92936;">Privacidade e transparência</span>
+      <h2 style="margin: 0; font-family: var(--font-heading); font-weight: 800; font-size: 26px; line-height: 1.2; color: #1D1D1B;">Como usamos os seus dados</h2>
+      <p style="margin: 0; color: #626469; font-size: 13px; line-height: 1.6;">Confira as informações abaixo antes de continuar.</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 18px;">
+
       <div style="display: flex; gap: 14px; align-items: flex-start;">
-        <span aria-hidden="true" style="flex-shrink: 0; width: 36px; height: 36px; border-radius: 999px; background: var(--color-accent-2-100); color: var(--color-accent-2-800); display: flex; align-items: center; justify-content: center;">
+        <span aria-hidden="true" style="flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; background: #FCEBED; color: #A31A26; display: flex; align-items: center; justify-content: center;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
         </span>
-        <p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--color-neutral-800);">Suas conversas ficam guardadas por 5 anos, e você vê o seu histórico a qualquer momento.</p>
+        <p style="margin: 0; font-size: 14px; line-height: 1.7; color: #353539;">Suas conversas ficam guardadas por 5 anos, e você vê o seu histórico a qualquer momento.</p>
       </div>
+
       <div style="display: flex; gap: 14px; align-items: flex-start;">
-        <span aria-hidden="true" style="flex-shrink: 0; width: 36px; height: 36px; border-radius: 999px; background: var(--color-accent-2-100); color: var(--color-accent-2-800); display: flex; align-items: center; justify-content: center;">
+        <span aria-hidden="true" style="flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; background: #FCEBED; color: #A31A26; display: flex; align-items: center; justify-content: center;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20H2"></path></svg>
         </span>
-        <p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--color-neutral-800);">O professor e a coordenação da disciplina acompanham o uso do Tutor para apoiar o seu estudo.</p>
+        <p style="margin: 0; font-size: 14px; line-height: 1.7; color: #353539;">O professor e a coordenação da disciplina acompanham o uso do Tutor para apoiar o seu estudo.</p>
       </div>
+
       <div style="display: flex; gap: 14px; align-items: flex-start;">
-        <span aria-hidden="true" style="flex-shrink: 0; width: 36px; height: 36px; border-radius: 999px; background: var(--color-accent-2-100); color: var(--color-accent-2-800); display: flex; align-items: center; justify-content: center;">
+        <span aria-hidden="true" style="flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; background: #FCEBED; color: #A31A26; display: flex; align-items: center; justify-content: center;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>
         </span>
-        <p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--color-neutral-800);">O Tutor não guarda os seus dados pessoais: você é identificado pelo login da instituição.</p>
+        <p style="margin: 0; font-size: 14px; line-height: 1.7; color: #353539;">O Tutor não guarda os seus dados pessoais: você é identificado pelo login da instituição.</p>
       </div>
+
       <div style="display: flex; gap: 14px; align-items: flex-start;">
-        <span aria-hidden="true" style="flex-shrink: 0; width: 36px; height: 36px; border-radius: 999px; background: var(--color-accent-2-100); color: var(--color-accent-2-800); display: flex; align-items: center; justify-content: center;">
+        <span aria-hidden="true" style="flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; background: #FCEBED; color: #A31A26; display: flex; align-items: center; justify-content: center;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6 6 18"></path></svg>
         </span>
-        <p style="margin: 0; font-size: 15px; line-height: 1.6; color: var(--color-neutral-800);">Se pedir a exclusão, a conversa some do seu histórico, mas continua guardada até completar 5 anos.</p>
+        <p style="margin: 0; font-size: 14px; line-height: 1.7; color: #353539;">Se pedir a exclusão, a conversa some do seu histórico, mas continua guardada até completar 5 anos.</p>
       </div>
     </div>
 
-    <div style="display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border-radius: 28px; background: var(--color-surface);">
-      <label style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.5; cursor: pointer;">
-        <input type="checkbox" checked="{{useOk}}" onChange="{{toggleUse}}" style="width: 20px; height: 20px; margin: 2px 0 0; accent-color: #8c491a;">
-        <span>Li e aceito os <a href="#termos">termos de uso do Tutor</a> (versão 1.0). <strong style="font-weight: 700;">Obrigatório.</strong></span>
+    <div style="display: flex; flex-direction: column; gap: 16px; padding: 22px; border: 1px solid #E5E5E7; border-radius: 14px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(29,29,27,0.04);">
+
+      <label style="display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.6; cursor: pointer;">
+        <input type="checkbox" checked="{{useOk}}" onChange="{{toggleUse}}" style="flex-shrink: 0; width: 19px; height: 19px; margin: 2px 0 0; accent-color: #D92936;">
+        <span>Li e aceito os <a href="#termos">termos de uso do Tutor</a> (versão 1.0). <strong style="font-weight: 700; color: #1D1D1B;">Obrigatório.</strong></span>
       </label>
-      <label style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.5; cursor: pointer;">
-        <input type="checkbox" checked="{{training}}" onChange="{{toggleTraining}}" style="width: 20px; height: 20px; margin: 2px 0 0; accent-color: #8c491a;">
+
+      <div style="height: 1px; background: #E5E5E7;"></div>
+
+      <label style="display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.6; cursor: pointer;">
+        <input type="checkbox" checked="{{training}}" onChange="{{toggleTraining}}" style="flex-shrink: 0; width: 19px; height: 19px; margin: 2px 0 0; accent-color: #D92936;">
         <span>Autorizo o uso das minhas conversas para melhorar as respostas do Tutor.</span>
       </label>
     </div>
 
     <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px;">
+
       <sc-if value="{{useOk}}" hint-placeholder-val="{{ true }}">
-        <a href="Inicio.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 28px; border-radius: 999px; background: var(--color-accent); color: var(--color-text); font-family: var(--font-heading); font-size: 16px; text-decoration: none;">Aceitar e continuar</a>
+        <a href="Inicio.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 26px; border-radius: 8px; background: #D92936; color: #FFFFFF; font-family: var(--font-heading); font-size: 14px; font-weight: 700; text-decoration: none;">Aceitar e continuar</a>
       </sc-if>
+
       <sc-if value="{{useNotOk}}" hint-placeholder-val="{{ false }}">
-        <span aria-disabled="true" style="display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 28px; border-radius: 999px; background: var(--color-neutral-300); color: var(--color-neutral-700); font-family: var(--font-heading); font-size: 16px;">Aceitar e continuar</span>
+        <span aria-disabled="true" style="display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 26px; border-radius: 8px; background: #E5E5E7; color: #808285; font-family: var(--font-heading); font-size: 14px; font-weight: 700;">Aceitar e continuar</span>
       </sc-if>
-      <span style="font-size: 13px; color: var(--color-neutral-700);">Depois do aceite, um tutorial rápido mostra como usar o Tutor.</span>
+
+      <span style="font-size: 12px; line-height: 1.5; color: #626469;">Depois do aceite, um tutorial rápido mostra como usar o Tutor.</span>
     </div>
   </section>
 </div>
+
 </x-dc>
+
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   constructor(props) {

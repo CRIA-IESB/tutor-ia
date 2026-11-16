@@ -7,16 +7,198 @@
 </head>
 <body>
 <x-dc>
+
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* Paleta Organic: provisória até o manual da marca do IESB */
-:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--shadow-sm:0 1px 2px rgba(46,43,37,0.14)}
-body{margin:0;background:#f5ead8}
-a{color:#8c491a}a:hover{color:#643312}
-:focus-visible{outline:2px solid #8c491a;outline-offset:2px}
+:root {
+  --color-bg: #F7F7F8;
+  --color-surface: #FFFFFF;
+  --color-text: #1D1D1B;
+  --color-accent: #D92936;
+  --color-divider: #E5E5E7;
+  --color-neutral-100: #F3F3F4;
+  --color-neutral-300: #D5D5D8;
+  --color-neutral-700: #66666B;
+  --color-neutral-800: #3F3F43;
+  --color-accent-100: #FCEBED;
+  --color-accent-200: #F7D5D8;
+  --color-accent-300: #EFAEB4;
+  --color-accent-400: #E77983;
+  --color-accent-500: #D92936;
+  --color-accent-700: #A31A26;
+  --color-accent-800: #66121F;
+  --color-accent-900: #460D16;
+  --color-accent-2-100: #FCEBED;
+  --color-accent-2-200: #F7D5D8;
+  --color-accent-2-300: #EFAEB4;
+  --color-accent-2-400: #D95A65;
+  --color-accent-2-700: #A31A26;
+  --color-accent-2-800: #66121F;
+  --color-accent-2-900: #460D16;
+  --font-heading: "Inter", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --shadow-sm: 0 1px 3px rgba(29,29,27,0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  font-family: var(--font-body);
+  color: var(--color-text);
+}
+
+a {
+  color: var(--color-accent-700);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--color-accent-800);
+  text-decoration: underline;
+}
+
+button, select {
+  font-family: var(--font-body);
+}
+
+button {
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+nav[aria-label="Menu do professor"] {
+  background: var(--color-accent-800) !important;
+}
+
+nav[aria-label="Menu do professor"] > div:first-child span:last-child {
+  font-weight: 700 !important;
+  letter-spacing: -0.5px;
+}
+
+nav[aria-label="Menu do professor"] a[aria-current="page"] {
+  background: var(--color-accent-700) !important;
+  color: #FFFFFF !important;
+}
+
+nav[aria-label="Menu do professor"] a:not([aria-current="page"]):hover {
+  background: rgba(255,255,255,0.10);
+  text-decoration: none;
+}
+
+main {
+  background: var(--color-bg);
+}
+
+aside[aria-label="Prévia do texto extraído"] {
+  background: #FFFFFF !important;
+  border-left: 1px solid var(--color-divider);
+}
+
+section[aria-label="Enviar materiais"] {
+  background: #FFFFFF !important;
+  border: 1.5px dashed var(--color-accent-300) !important;
+}
+
+section[aria-label="Enviar materiais"] button:first-of-type {
+  background: var(--color-accent) !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+}
+
+section[aria-label="Enviar materiais"] button:first-of-type:hover {
+  background: var(--color-accent-700) !important;
+}
+
+section[aria-label="Enviar materiais"] button:last-of-type {
+  background: #FFFFFF !important;
+  border-color: var(--color-divider) !important;
+  color: var(--color-text) !important;
+}
+
+section[aria-label="Enviar materiais"] button:last-of-type:hover {
+  border-color: var(--color-accent) !important;
+  color: var(--color-accent-700) !important;
+}
+
+[role="tablist"] button[aria-selected="true"] {
+  background: var(--color-accent-100) !important;
+  border-color: var(--color-accent) !important;
+  color: var(--color-accent-800) !important;
+}
+
+[role="tablist"] button[aria-selected="false"] {
+  background: #FFFFFF !important;
+}
+
+[role="tablist"] button:hover {
+  border-color: var(--color-accent) !important;
+}
+
+table {
+  background: #FFFFFF;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+thead {
+  background: #F3F3F4;
+}
+
+tbody tr:hover {
+  background: #FCEBED !important;
+}
+
+aside[aria-label="Prévia do texto extraído"] > div:nth-child(2) {
+  border: 1px solid var(--color-divider);
+}
+
+aside[aria-label="Prévia do texto extraído"] button:first-child {
+  background: #FFFFFF !important;
+  border-color: var(--color-divider) !important;
+  color: var(--color-text) !important;
+}
+
+aside[aria-label="Prévia do texto extraído"] button:first-child:hover {
+  border-color: var(--color-accent) !important;
+}
+
+aside[aria-label="Prévia do texto extraído"] button:last-child {
+  color: var(--color-accent-700) !important;
+}
+
+aside[aria-label="Prévia do texto extraído"] button:last-child:hover {
+  background: var(--color-accent-100) !important;
+}
+
+@media (max-width: 760px) {
+  nav[aria-label="Menu do professor"] {
+    flex-basis: 100% !important;
+  }
+
+  main {
+    padding: 22px 16px 30px !important;
+  }
+
+  aside[aria-label="Prévia do texto extraído"] {
+    flex-basis: 100% !important;
+    border-left: 0;
+    border-top: 1px solid var(--color-divider);
+  }
+}
 </style>
 </helmet>
+
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
 
   <nav aria-label="Menu do professor" style="flex: 1 1 220px; box-sizing: border-box; padding: 24px 18px; background: var(--color-accent-2-800); display: flex; flex-direction: column; gap: 26px;">

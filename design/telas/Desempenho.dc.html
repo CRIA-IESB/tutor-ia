@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -9,14 +10,263 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
 <style>
-/* Paleta Organic: provisória até o manual da marca do IESB */
-:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-600:#82796a;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-600:#b2622d;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-500:#8fa073;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--space-1:4.4px;--space-2:8.8px;--space-3:13.2px;--space-4:17.6px;--radius-sm:8px;--radius-md:16px;--radius-lg:28px;--radius-pill:999px;--shadow-sm:0 1px 2px rgba(46,43,37,0.14);--shadow-lg:0 12px 32px rgba(46,43,37,0.22)}
-body{margin:0;background:#f5ead8}
-a{color:#8c491a}a:hover{color:#643312}
+:root {
+  --color-bg: #F7F7F8;
+  --color-surface: #FFFFFF;
+  --color-text: #1D1D1B;
+  --color-accent: #D92936;
+  --color-divider: #E5E5E7;
+
+  --color-neutral-100: #F3F3F4;
+  --color-neutral-300: #D8D8DB;
+  --color-neutral-600: #808285;
+  --color-neutral-700: #626469;
+  --color-neutral-800: #353539;
+
+  --color-accent-100: #FCEBED;
+  --color-accent-200: #F7D5D8;
+  --color-accent-300: #EEAEB4;
+  --color-accent-400: #E77983;
+  --color-accent-500: #D92936;
+  --color-accent-600: #B8202C;
+  --color-accent-700: #A31A26;
+  --color-accent-800: #801521;
+  --color-accent-900: #66121F;
+
+  --color-accent-2-100: #FCEBED;
+  --color-accent-2-200: #F7D5D8;
+  --color-accent-2-300: #EEAEB4;
+  --color-accent-2-400: #E77983;
+  --color-accent-2-500: #D92936;
+  --color-accent-2-700: #A31A26;
+  --color-accent-2-800: #801521;
+  --color-accent-2-900: #66121F;
+
+  --font-heading: "Inter", Arial, sans-serif;
+  --font-body: "Inter", Arial, sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 2px 8px rgba(29,29,27,0.06);
+  --shadow-lg: 0 12px 32px rgba(29,29,27,0.10);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+a {
+  color: var(--color-accent-700);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--color-accent-900);
+}
+
+.sidebar {
+  min-height: 100vh;
+  padding: 28px 18px;
+  background: #66121F;
+  color: #FFFFFF;
+  flex: 0 0 240px !important;
+}
+
+.sidebar-brand {
+  display: block;
+  margin: 0 0 34px;
+  padding: 0 14px;
+  color: #FFFFFF;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  color: rgba(255,255,255,0.82);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sidebar-link:hover {
+  background: rgba(255,255,255,0.10);
+  color: #FFFFFF;
+}
+
+.sidebar-link[aria-current="page"] {
+  background: #D92936;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+main {
+  background: var(--color-bg);
+}
+
+main > div {
+  width: 100%;
+}
+
+h1 {
+  color: #1D1D1B;
+  font-size: 32px !important;
+  font-weight: 800;
+  letter-spacing: -1.2px;
+}
+
+h2 {
+  color: #1D1D1B;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
+.card {
+  padding: 22px;
+  border: 1px solid #E8E8EA;
+  border-radius: 14px;
+  background: #FFFFFF;
+}
+
+.card.elev-sm {
+  box-shadow: 0 2px 8px rgba(29,29,27,0.045);
+}
+
+.card-kicker {
+  color: #808285;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.card-meta {
+  color: #626469;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.card-title {
+  font-size: 19px !important;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 0.2s ease;
+}
+
+.btn-primary {
+  background: #D92936;
+  color: #FFFFFF;
+}
+
+.btn-primary:hover {
+  background: #A31A26;
+  color: #FFFFFF;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 29px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tag-accent-2 {
+  background: #FCEBED;
+  color: #A31A26;
+}
+
+.tag-outline {
+  border: 1px solid #D8D8DB;
+  background: #FFFFFF;
+  color: #626469;
+}
+
+ol li {
+  font-size: 13.5px;
+}
+
+[role="img"] {
+  border-radius: 999px;
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    flex: 1 1 100% !important;
+    min-height: auto;
+    padding: 18px;
+  }
+
+  .sidebar-brand {
+    margin-bottom: 16px;
+  }
+
+  .sidebar-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sidebar-link {
+    font-size: 12px;
+    padding: 9px;
+  }
+
+  main {
+    flex: 1 1 100% !important;
+    padding: 22px 16px 32px !important;
+  }
+
+  h1 {
+    font-size: 27px !important;
+  }
+
+  .card {
+    padding: 18px;
+  }
+}
 </style>
 </helmet>
+
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
 
   <nav class="sidebar" aria-label="Menu principal" style="flex: 1 1 220px;">
@@ -32,40 +282,50 @@ a{color:#8c491a}a:hover{color:#643312}
 
   <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 30px 30px 44px;">
     <div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px;">
+
       <div style="display: flex; flex-direction: column; gap: 4px;">
         <h1 style="margin: 0; font-size: 36px;">Seu desempenho</h1>
         <p style="margin: 0; font-size: 14px; color: var(--color-neutral-700);">Física I · Turma A. Os pontos entram na nota de participação que a professora define.</p>
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px;">
+
         <div class="card elev-sm" style="gap: 8px;">
           <span class="card-kicker">Pontos</span>
-          <span style="font-family: var(--font-heading); font-size: 34px;">360</span>
-          <div role="img" aria-label="Nível 3: faltam 40 pontos para o nível 4" style="height: 8px; border-radius: 999px; background: var(--color-neutral-300); overflow: hidden;"><div style="width: 80%; height: 8px; border-radius: 999px; background: var(--color-accent);"></div></div>
+          <span style="font-family: var(--font-heading); font-size: 34px; font-weight: 800; color: #D92936;">360</span>
+          <div role="img" aria-label="Nível 3: faltam 40 pontos para o nível 4" style="height: 8px; border-radius: 999px; background: var(--color-neutral-300); overflow: hidden;">
+            <div style="width: 80%; height: 8px; border-radius: 999px; background: var(--color-accent);"></div>
+          </div>
           <span class="card-meta">Nível 3 · faltam 40 para o nível 4</span>
         </div>
+
         <div class="card elev-sm" style="gap: 8px;">
           <span class="card-kicker">Sequência</span>
-          <span style="font-family: var(--font-heading); font-size: 34px;">5 dias</span>
+          <span style="font-family: var(--font-heading); font-size: 34px; font-weight: 800;">5 dias</span>
           <span class="card-meta">Seu recorde: 9 dias</span>
         </div>
+
         <div class="card elev-sm" style="gap: 8px;">
           <span class="card-kicker">Simulados</span>
-          <span style="font-family: var(--font-heading); font-size: 34px;">1 de 2</span>
+          <span style="font-family: var(--font-heading); font-size: 34px; font-weight: 800;">1 de 2</span>
           <span class="card-meta">Cinemática: 7 de 8 certas</span>
         </div>
+
         <div class="card elev-sm" style="gap: 8px;">
           <span class="card-kicker">Colaboração</span>
-          <span style="font-family: var(--font-heading); font-size: 34px;">1 prova</span>
+          <span style="font-family: var(--font-heading); font-size: 34px; font-weight: 800;">1 prova</span>
           <span class="card-meta">Aguardando aprovação</span>
         </div>
       </div>
 
       <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+
         <section aria-labelledby="desafio" class="card elev-sm" style="flex: 1 1 320px; gap: 12px;">
           <span class="card-kicker">Desafio da semana</span>
           <h2 id="desafio" class="card-title" style="margin: 0; font-size: 20px;">Responda 5 perguntas no modo Avaliador</h2>
-          <div role="img" aria-label="3 de 5 concluídas" style="height: 10px; border-radius: 999px; background: var(--color-neutral-300); overflow: hidden;"><div style="width: 60%; height: 10px; border-radius: 999px; background: var(--color-accent-2-700);"></div></div>
+          <div role="img" aria-label="3 de 5 concluídas" style="height: 10px; border-radius: 999px; background: var(--color-neutral-300); overflow: hidden;">
+            <div style="width: 60%; height: 10px; border-radius: 999px; background: var(--color-accent-2-700);"></div>
+          </div>
           <span style="font-size: 13.5px; color: var(--color-neutral-800);">3 de 5 · termina domingo · vale 30 pontos</span>
           <a class="btn btn-primary" href="Inicio.dc.html" style="align-self: flex-start;">Continuar desafio</a>
         </section>
@@ -73,29 +333,77 @@ a{color:#8c491a}a:hover{color:#643312}
         <section aria-labelledby="ranking" class="card elev-sm" style="flex: 1 1 320px; gap: 10px;">
           <h2 id="ranking" class="card-title" style="margin: 0; font-size: 20px;">Ranking da turma</h2>
           <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px;">
-            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-neutral-100);"><span style="font-family: var(--font-heading); width: 28px;">1º</span><span style="flex-grow: 1;">Bruno L.</span><span style="font-weight: 700;">520</span></li>
-            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-neutral-100);"><span style="font-family: var(--font-heading); width: 28px;">2º</span><span style="flex-grow: 1;">Júlia P.</span><span style="font-weight: 700;">455</span></li>
-            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-accent-100); border: 2px solid var(--color-accent);"><span style="font-family: var(--font-heading); width: 28px;">3º</span><span style="flex-grow: 1; font-weight: 700;">Você</span><span style="font-weight: 700;">360</span></li>
-            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-neutral-100);"><span style="font-family: var(--font-heading); width: 28px;">4º</span><span style="flex-grow: 1;">Rafael M.</span><span style="font-weight: 700;">310</span></li>
+            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-neutral-100);">
+              <span style="font-family: var(--font-heading); width: 28px; font-weight: 700;">1º</span>
+              <span style="flex-grow: 1;">Bruno L.</span>
+              <span style="font-weight: 700;">520</span>
+            </li>
+            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-neutral-100);">
+              <span style="font-family: var(--font-heading); width: 28px; font-weight: 700;">2º</span>
+              <span style="flex-grow: 1;">Júlia P.</span>
+              <span style="font-weight: 700;">455</span>
+            </li>
+            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-accent-100); border: 2px solid var(--color-accent);">
+              <span style="font-family: var(--font-heading); width: 28px; font-weight: 700;">3º</span>
+              <span style="flex-grow: 1; font-weight: 700;">Você</span>
+              <span style="font-weight: 700;">360</span>
+            </li>
+            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-neutral-100);">
+              <span style="font-family: var(--font-heading); width: 28px; font-weight: 700;">4º</span>
+              <span style="flex-grow: 1;">Rafael M.</span>
+              <span style="font-weight: 700;">310</span>
+            </li>
           </ol>
           <span style="font-size: 12px; color: var(--color-neutral-700);">Mostra só o primeiro nome. Ponto a confirmar: o item 5.b diz que o aluno não vê dados de colegas.</span>
         </section>
       </div>
 
       <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+
         <section aria-labelledby="semana" class="card elev-sm" style="flex: 2 1 420px; gap: 12px;">
           <h2 id="semana" class="card-title" style="margin: 0; font-size: 20px;">Sua semana</h2>
+
           <div role="img" aria-label="Interações por dia: segunda 4, terça 7, quarta 2, quinta 6, sexta 3, sábado 0, domingo 1" style="display: flex; align-items: flex-end; gap: 12px; height: 120px;">
-            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 57px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">seg</span></div>
-            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 100px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">ter</span></div>
-            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 29px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">qua</span></div>
-            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 86px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">qui</span></div>
-            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 43px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">sex</span></div>
-            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 4px; border-radius: 4px; background: var(--color-neutral-300);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">sáb</span></div>
-            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 14px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">dom</span></div>
+
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+              <div style="width: 100%; height: 57px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div>
+              <span style="font-size: 12px; color: var(--color-neutral-700);">seg</span>
+            </div>
+
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+              <div style="width: 100%; height: 100px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div>
+              <span style="font-size: 12px; color: var(--color-neutral-700);">ter</span>
+            </div>
+
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+              <div style="width: 100%; height: 29px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div>
+              <span style="font-size: 12px; color: var(--color-neutral-700);">qua</span>
+            </div>
+
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+              <div style="width: 100%; height: 86px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div>
+              <span style="font-size: 12px; color: var(--color-neutral-700);">qui</span>
+            </div>
+
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+              <div style="width: 100%; height: 43px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div>
+              <span style="font-size: 12px; color: var(--color-neutral-700);">sex</span>
+            </div>
+
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+              <div style="width: 100%; height: 4px; border-radius: 4px; background: var(--color-neutral-300);"></div>
+              <span style="font-size: 12px; color: var(--color-neutral-700);">sáb</span>
+            </div>
+
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+              <div style="width: 100%; height: 14px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div>
+              <span style="font-size: 12px; color: var(--color-neutral-700);">dom</span>
+            </div>
           </div>
+
           <span style="font-size: 13px; color: var(--color-neutral-800);">23 interações nesta semana, 6 a mais que na anterior.</span>
         </section>
+
         <section aria-labelledby="conquistas" class="card elev-sm" style="flex: 1 1 260px; gap: 10px;">
           <h2 id="conquistas" class="card-title" style="margin: 0; font-size: 20px;">Conquistas</h2>
           <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -110,6 +418,7 @@ a{color:#8c491a}a:hover{color:#643312}
   </main>
 </div>
 </x-dc>
+
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
 class Component extends DCLogic {
   renderVals() {
