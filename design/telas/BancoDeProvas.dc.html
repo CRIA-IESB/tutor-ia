@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Banco de provas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/organic/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<style>
+/* Paleta Organic: provisória até o manual da marca do IESB */
+:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-600:#82796a;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-600:#b2622d;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--space-1:4.4px;--space-2:8.8px;--space-3:13.2px;--space-4:17.6px;--radius-sm:8px;--radius-md:16px;--radius-lg:28px;--radius-pill:999px;--shadow-sm:0 1px 2px rgba(46,43,37,0.14);--shadow-lg:0 12px 32px rgba(46,43,37,0.22)}
+body{margin:0;background:#f5ead8}
+a{color:#8c491a}a:hover{color:#643312}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
+
+  <nav class="sidebar" aria-label="Menu principal" style="flex: 1 1 220px;">
+    <span class="sidebar-brand">Tutor</span>
+    <div class="sidebar-links">
+      <a class="sidebar-link" href="Inicio.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path></svg>Início</a>
+      <a class="sidebar-link" href="Simulados.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m8 12 3 3 5-6"></path></svg>Simulados</a>
+      <a class="sidebar-link" href="BancoDeProvas.dc.html" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v12h14V8"></path><path d="M10 12h4"></path></svg>Banco de provas</a>
+      <a class="sidebar-link" href="#historico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Histórico</a>
+      <a class="sidebar-link" href="Desempenho.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20H2"></path></svg>Desempenho</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 30px 30px 44px;">
+    <div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px;">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px;">
+        <div style="display: flex; flex-direction: column; gap: 4px; max-width: 46em;">
+          <h1 style="margin: 0; font-size: 36px;">Banco de provas</h1>
+          <p style="margin: 0; font-size: 14px; color: var(--color-neutral-700);">Física I · provas antigas enviadas pela professora e pelos colegas. Tudo passa por aprovação antes de aparecer aqui, sem precisar de grupo no WhatsApp.</p>
+        </div>
+        <button type="button" class="btn btn-primary">Enviar uma prova antiga</button>
+      </div>
+
+      <div class="seg" role="radiogroup" aria-label="Filtrar provas" style="align-self: flex-start;">
+        <label class="seg-opt"><input type="radio" name="filtro" checked>Todas</label>
+        <label class="seg-opt"><input type="radio" name="filtro">P1</label>
+        <label class="seg-opt"><input type="radio" name="filtro">P2</label>
+        <label class="seg-opt"><input type="radio" name="filtro">Exame</label>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
+        <article class="card elev-sm" style="gap: 10px;">
+          <span class="card-kicker">2025.2 · P1</span>
+          <h2 class="card-title" style="margin: 0; font-size: 19px;">Leis de Newton</h2>
+          <span class="card-meta">Enviada pela professora · 6 questões</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;"><span class="tag tag-accent-2">com gabarito</span></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto;">
+            <a class="btn btn-primary" href="Chat.dc.html" style="min-height: 40px;">Estudar com o tutor</a>
+            <a class="btn btn-ghost" href="#pdf" style="min-height: 40px;">Abrir PDF</a>
+          </div>
+        </article>
+        <article class="card elev-sm" style="gap: 10px;">
+          <span class="card-kicker">2025.1 · P2</span>
+          <h2 class="card-title" style="margin: 0; font-size: 19px;">Trabalho e energia</h2>
+          <span class="card-meta">Enviada pela professora · 5 questões</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;"><span class="tag tag-accent-2">com gabarito</span></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto;">
+            <a class="btn btn-primary" href="Chat.dc.html" style="min-height: 40px;">Estudar com o tutor</a>
+            <a class="btn btn-ghost" href="#pdf" style="min-height: 40px;">Abrir PDF</a>
+          </div>
+        </article>
+        <article class="card elev-sm" style="gap: 10px;">
+          <span class="card-kicker">2024.2 · P1</span>
+          <h2 class="card-title" style="margin: 0; font-size: 19px;">Cinemática e leis de Newton</h2>
+          <span class="card-meta">Enviada por um colega · 8 questões</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;"><span class="tag tag-neutral">sem gabarito</span></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto;">
+            <a class="btn btn-primary" href="Chat.dc.html" style="min-height: 40px;">Estudar com o tutor</a>
+            <a class="btn btn-ghost" href="#pdf" style="min-height: 40px;">Abrir PDF</a>
+          </div>
+        </article>
+        <article class="card elev-sm" style="gap: 10px;">
+          <span class="card-kicker">2024.1 · Exame</span>
+          <h2 class="card-title" style="margin: 0; font-size: 19px;">Exame final</h2>
+          <span class="card-meta">Enviada por um colega · 10 questões</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;"><span class="tag tag-accent-2">com gabarito</span></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto;">
+            <a class="btn btn-primary" href="Chat.dc.html" style="min-height: 40px;">Estudar com o tutor</a>
+            <a class="btn btn-ghost" href="#pdf" style="min-height: 40px;">Abrir PDF</a>
+          </div>
+        </article>
+        <article class="card" style="gap: 10px; background: var(--color-accent-100); border: 1.5px dashed var(--color-accent-400);">
+          <span class="card-kicker">2024.1 · P1</span>
+          <h2 class="card-title" style="margin: 0; font-size: 19px;">Prova 2024.1</h2>
+          <span class="card-meta">Enviada por você · ontem</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;"><span class="tag tag-accent">aguardando aprovação</span></div>
+          <p style="margin: 0; font-size: 13px; color: var(--color-accent-900);">Ela aparece para a turma depois de aprovada. Você ganha pontos de colaboração.</p>
+        </article>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

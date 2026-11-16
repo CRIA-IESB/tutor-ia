@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Desempenho do aluno</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/organic/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<style>
+/* Paleta Organic: provisória até o manual da marca do IESB */
+:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-600:#82796a;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-600:#b2622d;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-500:#8fa073;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--space-1:4.4px;--space-2:8.8px;--space-3:13.2px;--space-4:17.6px;--radius-sm:8px;--radius-md:16px;--radius-lg:28px;--radius-pill:999px;--shadow-sm:0 1px 2px rgba(46,43,37,0.14);--shadow-lg:0 12px 32px rgba(46,43,37,0.22)}
+body{margin:0;background:#f5ead8}
+a{color:#8c491a}a:hover{color:#643312}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
+
+  <nav class="sidebar" aria-label="Menu principal" style="flex: 1 1 220px;">
+    <span class="sidebar-brand">Tutor</span>
+    <div class="sidebar-links">
+      <a class="sidebar-link" href="Inicio.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path></svg>Início</a>
+      <a class="sidebar-link" href="Simulados.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m8 12 3 3 5-6"></path></svg>Simulados</a>
+      <a class="sidebar-link" href="BancoDeProvas.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v12h14V8"></path><path d="M10 12h4"></path></svg>Banco de provas</a>
+      <a class="sidebar-link" href="#historico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Histórico</a>
+      <a class="sidebar-link" href="Desempenho.dc.html" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20H2"></path></svg>Desempenho</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 30px 30px 44px;">
+    <div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <h1 style="margin: 0; font-size: 36px;">Seu desempenho</h1>
+        <p style="margin: 0; font-size: 14px; color: var(--color-neutral-700);">Física I · Turma A. Os pontos entram na nota de participação que a professora define.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px;">
+        <div class="card elev-sm" style="gap: 8px;">
+          <span class="card-kicker">Pontos</span>
+          <span style="font-family: var(--font-heading); font-size: 34px;">360</span>
+          <div role="img" aria-label="Nível 3: faltam 40 pontos para o nível 4" style="height: 8px; border-radius: 999px; background: var(--color-neutral-300); overflow: hidden;"><div style="width: 80%; height: 8px; border-radius: 999px; background: var(--color-accent);"></div></div>
+          <span class="card-meta">Nível 3 · faltam 40 para o nível 4</span>
+        </div>
+        <div class="card elev-sm" style="gap: 8px;">
+          <span class="card-kicker">Sequência</span>
+          <span style="font-family: var(--font-heading); font-size: 34px;">5 dias</span>
+          <span class="card-meta">Seu recorde: 9 dias</span>
+        </div>
+        <div class="card elev-sm" style="gap: 8px;">
+          <span class="card-kicker">Simulados</span>
+          <span style="font-family: var(--font-heading); font-size: 34px;">1 de 2</span>
+          <span class="card-meta">Cinemática: 7 de 8 certas</span>
+        </div>
+        <div class="card elev-sm" style="gap: 8px;">
+          <span class="card-kicker">Colaboração</span>
+          <span style="font-family: var(--font-heading); font-size: 34px;">1 prova</span>
+          <span class="card-meta">Aguardando aprovação</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+        <section aria-labelledby="desafio" class="card elev-sm" style="flex: 1 1 320px; gap: 12px;">
+          <span class="card-kicker">Desafio da semana</span>
+          <h2 id="desafio" class="card-title" style="margin: 0; font-size: 20px;">Responda 5 perguntas no modo Avaliador</h2>
+          <div role="img" aria-label="3 de 5 concluídas" style="height: 10px; border-radius: 999px; background: var(--color-neutral-300); overflow: hidden;"><div style="width: 60%; height: 10px; border-radius: 999px; background: var(--color-accent-2-700);"></div></div>
+          <span style="font-size: 13.5px; color: var(--color-neutral-800);">3 de 5 · termina domingo · vale 30 pontos</span>
+          <a class="btn btn-primary" href="Inicio.dc.html" style="align-self: flex-start;">Continuar desafio</a>
+        </section>
+
+        <section aria-labelledby="ranking" class="card elev-sm" style="flex: 1 1 320px; gap: 10px;">
+          <h2 id="ranking" class="card-title" style="margin: 0; font-size: 20px;">Ranking da turma</h2>
+          <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px;">
+            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-neutral-100);"><span style="font-family: var(--font-heading); width: 28px;">1º</span><span style="flex-grow: 1;">Bruno L.</span><span style="font-weight: 700;">520</span></li>
+            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-neutral-100);"><span style="font-family: var(--font-heading); width: 28px;">2º</span><span style="flex-grow: 1;">Júlia P.</span><span style="font-weight: 700;">455</span></li>
+            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-accent-100); border: 2px solid var(--color-accent);"><span style="font-family: var(--font-heading); width: 28px;">3º</span><span style="flex-grow: 1; font-weight: 700;">Você</span><span style="font-weight: 700;">360</span></li>
+            <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: var(--color-neutral-100);"><span style="font-family: var(--font-heading); width: 28px;">4º</span><span style="flex-grow: 1;">Rafael M.</span><span style="font-weight: 700;">310</span></li>
+          </ol>
+          <span style="font-size: 12px; color: var(--color-neutral-700);">Mostra só o primeiro nome. Ponto a confirmar: o item 5.b diz que o aluno não vê dados de colegas.</span>
+        </section>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+        <section aria-labelledby="semana" class="card elev-sm" style="flex: 2 1 420px; gap: 12px;">
+          <h2 id="semana" class="card-title" style="margin: 0; font-size: 20px;">Sua semana</h2>
+          <div role="img" aria-label="Interações por dia: segunda 4, terça 7, quarta 2, quinta 6, sexta 3, sábado 0, domingo 1" style="display: flex; align-items: flex-end; gap: 12px; height: 120px;">
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 57px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">seg</span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 100px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">ter</span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 29px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">qua</span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 86px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">qui</span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 43px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">sex</span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 4px; border-radius: 4px; background: var(--color-neutral-300);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">sáb</span></div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;"><div style="width: 100%; height: 14px; border-radius: 10px 10px 4px 4px; background: var(--color-accent-2-500);"></div><span style="font-size: 12px; color: var(--color-neutral-700);">dom</span></div>
+          </div>
+          <span style="font-size: 13px; color: var(--color-neutral-800);">23 interações nesta semana, 6 a mais que na anterior.</span>
+        </section>
+        <section aria-labelledby="conquistas" class="card elev-sm" style="flex: 1 1 260px; gap: 10px;">
+          <h2 id="conquistas" class="card-title" style="margin: 0; font-size: 20px;">Conquistas</h2>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <span class="tag tag-accent-2">Primeira pergunta</span>
+            <span class="tag tag-accent-2">5 dias seguidos</span>
+            <span class="tag tag-accent-2">Simulado completo</span>
+            <span class="tag tag-outline">Colaborador: 1 prova aprovada</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
