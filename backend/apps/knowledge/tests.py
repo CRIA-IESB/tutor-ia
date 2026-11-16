@@ -202,6 +202,9 @@ class VectorStoreTests(MaterialTestMixin, TestCase):
         delete_material_chunks(material.pk)
         self.assertEqual(search_chunks(material.subject_id, [1.0, 0.0]), [])
 
+    def test_search_without_collection_finds_nothing(self):
+        self.assertEqual(search_chunks(1, [1.0, 0.0]), [])
+
     def test_changing_vector_size_is_refused(self):
         material = self.create_material()
         replace_material_chunks(material, ['um'], [[1.0, 0.0]])

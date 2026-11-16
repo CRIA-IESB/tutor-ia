@@ -104,7 +104,11 @@ def delete_material_chunks(material_id):
 
 def search_chunks(subject_id, vector, limit=5):
     """Busca os trechos mais parecidos com o vetor, só na matéria indicada."""
-    response = get_client().query_points(
+    client = get_client()
+    # Sem coleção, nenhum material foi indexado ainda
+    if not client.collection_exists(settings.QDRANT_COLLECTION):
+        return []
+    response = client.query_points(
         settings.QDRANT_COLLECTION,
         query=vector,
         query_filter=models.Filter(

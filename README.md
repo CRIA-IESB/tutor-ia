@@ -69,7 +69,7 @@ A cada pull request e a cada push na `main`, o GitHub Actions (`.github/workflow
 |---|---|---|---|
 | Django 5.2 LTS (`backend`) | Aplicação do Tutor | `http://127.0.0.1:8000` | `DJANGO_SECRET_KEY` |
 | Celery (`worker`) | Trabalhos em segundo plano: indexar materiais | sem porta | os mesmos do backend |
-| Ollama 0.40 | Modelos de IA locais (embeddings `bge-m3`) | `http://127.0.0.1:11434` | sem senha |
+| Ollama 0.40 | Modelos de IA locais: embeddings (`bge-m3`) e conversa do tutor (`qwen2.5:3b`) | `http://127.0.0.1:11434` | sem senha |
 | SQL Server 2022 | Banco relacional (compatibilidade 2016) | `127.0.0.1:1433` | usuário `sa` / `SQLSERVER_SA_PASSWORD` |
 | MongoDB 9.0 | Logs de conversa | `127.0.0.1:27017` | `MONGO_ROOT_USERNAME` / `MONGO_ROOT_PASSWORD` |
 | Redis 8.10 | Filas e limites de uso | `127.0.0.1:6379` | `REDIS_PASSWORD` |
@@ -88,7 +88,11 @@ COMPOSE_FILE=compose.yaml;compose.gpu.yaml   # Windows (separador ;)
 COMPOSE_FILE=compose.yaml:compose.gpu.yaml   # Linux e macOS (separador :)
 ```
 
-Na primeira subida, o job `ollama-init` baixa o modelo de embeddings `bge-m3` (cerca de 1,2 GB).
+Na primeira subida, o job `ollama-init` baixa o modelo de embeddings `bge-m3` (cerca de 1,2 GB) e o modelo de conversa `qwen2.5:3b` (cerca de 1,9 GB). Ele também cria o `bge-m3-cpu`, uma cópia do `bge-m3` que roda só na CPU: numa GPU de 4 GB os dois modelos não cabem juntos, e trocar um pelo outro leva quase 1 minuto. Assim a GPU fica com o modelo de conversa.
+
+### Modelo de conversa
+
+Sem configuração, o tutor usa o `qwen2.5:3b` do Ollama local, escolhido por caber inteiro numa GPU de 4 GB. Ele serve para testar o fluxo, mas não segue bem as regras de ensino. Com uma GPU maior ou com o servidor do piloto, preencha `LLM_BASE_URL`, `LLM_API_KEY` e `LLM_MODEL` no `.env` (qualquer API compatível com OpenAI).
 
 ### Embeddings no piloto
 

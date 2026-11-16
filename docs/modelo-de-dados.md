@@ -40,6 +40,15 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 | `ConversationAccessLog` | conversa, acessado por, acessado em | Criado sempre que alguém abre uma conversa no painel (rastro da LGPD). Ninguém altera nem apaga |
 | Mensagens (MongoDB, coleção `chat_messages`) | conversa, aluno, matéria, autor (aluno / tutor), texto, entrada (texto / áudio), data | Gravadas e lidas por `message_store.py`. Pergunta por áudio guarda só o texto. Índice TTL apaga as mensagens após `MESSAGE_RETENTION_DAYS` (padrão: 1825 dias) |
 
+**Pergunta ao tutor** (`answer_question()` em `chat/tutor.py`):
+
+1. Confere se o aluno tem aceite ativo dos termos de uso; sem aceite, a pergunta é recusada.
+2. Busca no Qdrant os 5 trechos mais parecidos com a pergunta, só na matéria da conversa.
+3. Monta o prompt: regras de ensino, as 6 últimas mensagens da conversa e, junto da pergunta, os trechos e um lembrete das regras.
+4. Pede a resposta ao modelo de conversa (`chat/llm.py`, API compatível com OpenAI: Ollama no desenvolvimento).
+
+Pergunta e resposta só são gravadas se o tutor conseguir responder. Falha do modelo, dos embeddings ou do Qdrant vira `TutorUnavailableError`, para a tela pedir que o aluno tente de novo.
+
 ### knowledge: base de conhecimento
 
 | Modelo | Campos principais | Regras |
@@ -69,5 +78,7 @@ Se o material for recusado depois de indexado, a tarefa `remove_material_from_in
 - **Número da página:** o MarkItDown não informa a página de cada trecho, então o tutor ainda não consegue citar "livro, página X".
 - **PDF escaneado:** o MarkItDown não faz OCR. Para esses casos, o Docling pode entrar como segundo extrator.
 - **Provedor de embeddings do piloto:** ainda não escolhido. Até lá, o Ollama local cobre o desenvolvimento.
+- **Qualidade das respostas:** o modelo de desenvolvimento (`qwen2.5:3b`, o que cabe numa GPU de 4 GB) não segue bem as regras de ensino: em testes, entregou resultados de exercícios e fugiu de perguntas fora do material. A avaliação de verdade precisa ser feita com o modelo do piloto.
+- **Requisitos oficiais ainda fora do tutor:** modos de atuação (hoje há um único prompt, o socrático), fontes com link, avaliação 👍/👎, avisos ao professor, resposta assíncrona com limite de 30 s e créditos por dia. Dependem do documento de arquitetura.
 - **Banco de testes:** o banco que o Django cria para os testes usa a compatibilidade padrão do SQL Server 2022, não a 130 (2016).
 - **Usuário do MongoDB:** o ambiente local usa o usuário root; produção precisa de um usuário só da aplicação.

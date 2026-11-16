@@ -197,6 +197,15 @@ EMBEDDING_API_KEY = os.environ.get('EMBEDDING_API_KEY', '')
 EMBEDDING_MODEL = os.environ['EMBEDDING_MODEL']
 EMBEDDING_BATCH_SIZE = int(os.environ.get('EMBEDDING_BATCH_SIZE', '32'))
 
+# Modelo de conversa do tutor em API compatível com OpenAI: Ollama no
+# desenvolvimento e no servidor com GPU do piloto, ou vLLM
+LLM_BASE_URL = os.environ['LLM_BASE_URL']
+LLM_API_KEY = os.environ.get('LLM_API_KEY', '')
+LLM_MODEL = os.environ['LLM_MODEL']
+# Tempo máximo de espera por uma resposta, em segundos (a primeira carga do
+# modelo na GPU de desenvolvimento passa de 1 minuto)
+LLM_TIMEOUT = int(os.environ.get('LLM_TIMEOUT', '180'))
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
