@@ -8,13 +8,195 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 /* Paleta Organic: provisória até o manual da marca do IESB */
-:root{--color-bg:#f5ead8;--color-surface:#ebddc5;--color-text:#201e1d;--color-accent:#c67139;--color-divider:rgba(32,30,29,0.16);--color-neutral-100:#f9f4ed;--color-neutral-300:#dcd3c4;--color-neutral-700:#645c50;--color-neutral-800:#474238;--color-accent-100:#fff2eb;--color-accent-200:#ffe1d0;--color-accent-300:#ffc6a5;--color-accent-400:#f6a06b;--color-accent-500:#d67f48;--color-accent-700:#8c491a;--color-accent-800:#643312;--color-accent-900:#402310;--color-accent-2-100:#f0fae1;--color-accent-2-200:#e1eecc;--color-accent-2-300:#ccdbb2;--color-accent-2-400:#aebf92;--color-accent-2-700:#56633f;--color-accent-2-800:#3d472b;--color-accent-2-900:#272e1b;--font-heading:"Caprasimo",Georgia,serif;--font-body:"Figtree",system-ui,sans-serif;--shadow-sm:0 1px 2px rgba(46,43,37,0.14)}
-body{margin:0;background:#f5ead8}
-a{color:#8c491a}a:hover{color:#643312}
-:focus-visible{outline:2px solid #8c491a;outline-offset:2px}
+
+/* Identidade visual institucional IESB */
+:root {
+  --color-bg: #F7F7F8;
+  --color-surface: #FFFFFF;
+  --color-text: #1D1D1B;
+  --color-accent: #D92936;
+  --color-divider: rgba(29, 29, 27, 0.12);
+
+  --color-neutral-100: #F5F5F6;
+  --color-neutral-300: #D9DADD;
+  --color-neutral-700: #66666B;
+  --color-neutral-800: #333338;
+
+  --color-accent-100: #FCEBED;
+  --color-accent-200: #F7D5D8;
+  --color-accent-300: #EFAEB4;
+  --color-accent-400: #E77E87;
+  --color-accent-500: #D92936;
+  --color-accent-700: #A31A26;
+  --color-accent-800: #66121F;
+  --color-accent-900: #460D16;
+
+  --color-accent-2-100: #FCEBED;
+  --color-accent-2-200: #F7D5D8;
+  --color-accent-2-300: #EFAEB4;
+  --color-accent-2-400: #E77E87;
+  --color-accent-2-700: #D92936;
+  --color-accent-2-800: #66121F;
+  --color-accent-2-900: #460D16;
+
+  --font-heading: "Inter", Arial, sans-serif;
+  --font-body: "Inter", Arial, sans-serif;
+
+  --shadow-sm: 0 2px 8px rgba(29, 29, 27, 0.07);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  font-family: var(--font-body);
+  color: var(--color-text);
+}
+
+a {
+  color: #A31A26;
+}
+
+a:hover {
+  color: #66121F;
+}
+
+:focus-visible {
+  outline: 3px solid #D92936;
+  outline-offset: 3px;
+}
+
+/* Menu lateral */
+nav[aria-label="Menu principal"] {
+  background: #66121F !important;
+  flex: 0 0 248px !important;
+  min-height: 100vh;
+}
+
+nav[aria-label="Menu principal"] a {
+  border-radius: 10px !important;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+nav[aria-label="Menu principal"] a[aria-current="page"] {
+  background: #D92936 !important;
+  color: #FFFFFF !important;
+}
+
+nav[aria-label="Menu principal"] a:not([aria-current="page"]) {
+  color: #F7D5D8 !important;
+}
+
+nav[aria-label="Menu principal"] a:not([aria-current="page"]):hover {
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: #FFFFFF !important;
+}
+
+nav[aria-label="Menu principal"] > div:first-child span:last-child {
+  font-weight: 800 !important;
+  letter-spacing: -0.03em;
+}
+
+/* Área principal */
+main {
+  background: #F7F7F8;
+}
+
+main h1,
+main h2 {
+  font-family: var(--font-heading) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.035em;
+}
+
+main h1 {
+  font-size: clamp(30px, 3vw, 40px) !important;
+  color: #1D1D1B;
+}
+
+main h2 {
+  color: #66121F;
+}
+
+/* Cartão de conversas anteriores */
+main section[aria-labelledby="anteriores"] {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(29, 29, 27, 0.10);
+  border-radius: 16px !important;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Cartões de objetivos */
+main button {
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+
+main button:hover {
+  transform: translateY(-1px);
+}
+
+/* Botão começar */
+main a[href="Chat.dc.html"] {
+  background: #D92936 !important;
+  color: #FFFFFF !important;
+  font-family: var(--font-body) !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 3px 8px rgba(217, 41, 54, 0.18);
+}
+
+main a[href="Chat.dc.html"]:hover {
+  background: #A31A26 !important;
+}
+
+/* Seletor de disciplina */
+main select {
+  background: #FFFFFF !important;
+  border-color: #D9DADD !important;
+  border-radius: 8px !important;
+}
+
+/* Seleção dos modos */
+main input[type="radio"] {
+  accent-color: #D92936 !important;
+}
+
+/* Links */
+main a:not([href="Chat.dc.html"]) {
+  color: #A31A26;
+}
+
+main a:not([href="Chat.dc.html"]):hover {
+  color: #66121F;
+}
+
+/* Responsividade */
+@media (max-width: 760px) {
+  nav[aria-label="Menu principal"] {
+    flex: 1 1 100% !important;
+    min-height: auto !important;
+    padding: 18px !important;
+    gap: 16px !important;
+  }
+
+  nav[aria-label="Menu principal"] > div:last-child {
+    display: none !important;
+  }
+
+  main {
+    padding: 24px 18px 36px !important;
+  }
+}
+
 </style>
 </helmet>
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: var(--color-bg); font-family: var(--font-body); color: var(--color-text);">
@@ -118,7 +300,7 @@ a{color:#8c491a}a:hover{color:#643312}
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;">
           <sc-for list="{{modes}}" as="m" hint-placeholder-count="4">
             <label style="display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border-radius: 24px; border: 2px solid {{m.border}}; background: {{m.bg}}; cursor: pointer;">
-              <input type="radio" name="modo" checked="{{m.checked}}" onChange="{{m.pick}}" style="width: 20px; height: 20px; margin: 2px 0 0; accent-color: #56633f;">
+              <input type="radio" name="modo" checked="{{m.checked}}" onChange="{{m.pick}}" style="width: 20px; height: 20px; margin: 2px 0 0; accent-color: #D92936;">
               <span style="display: flex; flex-direction: column; gap: 4px;">
                 <span style="font-size: 15px; font-weight: 700;">{{m.title}}</span>
                 <span style="font-size: 14px; line-height: 1.5; color: var(--color-neutral-800);">{{m.text}}</span>
