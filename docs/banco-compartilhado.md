@@ -97,8 +97,10 @@ Teste na aba **Actions > Banco compartilhado > Run workflow**. A primeira execu�
 
 ## 4. Como o time acessa
 
-1. Mande seu IP público a quem administra. Ele entra em **Servidor SQL > Rede > Regras de firewall** e adiciona o IP com o seu nome. Se o IP mudar, peça de novo.
-2. Para ver e editar dados, use um cliente SQL: a extensão SQL Server (mssql) do VS Code, ou o SSMS no Windows. Servidor `tutoriesb.database.windows.net`, banco `tutor_iesb`, autenticação SQL com o seu usuário. Feche a conexão ao terminar.
+Quem administra cria os usuários do time, libera os IPs e carrega os dados fictícios com os scripts de [docker/sqlserver/dados-ficticios](../docker/sqlserver/dados-ficticios/README.md).
+
+1. Mande seu IP público (veja em https://ifconfig.me) a quem administra. Ele roda o `04_firewall_do_time.sql` ou adiciona o IP em **Servidor SQL > Rede > Regras de firewall**. Se o IP mudar, peça de novo.
+2. Para ver e editar dados, use um cliente SQL: o DBeaver, a extensão SQL Server (mssql) do VS Code ou o SSMS no Windows. Servidor `tutoriesb.database.windows.net`, banco `tutor_iesb`, autenticação SQL com o seu usuário. Feche a conexão ao terminar.
 3. Para rodar o backend local contra o banco compartilhado, descomente o bloco `DB_*` do `.env` (ver [.env.example](../.env.example)) e suba com `docker compose up -d`. Ao terminar, rode `docker compose stop backend worker` e comente o bloco de novo.
 
 Se a primeira conexão do dia falhar, espere um minuto e tente de novo: o banco estava pausado e está voltando.
