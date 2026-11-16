@@ -13,11 +13,14 @@ x-backend: &backend
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?defina DJANGO_SECRET_KEY no .env}
     DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
     DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
-    DB_NAME: ${SQLSERVER_DATABASE:-tutor}
-    DB_USER: sa
-    DB_PASSWORD: ${SQLSERVER_SA_PASSWORD}
-    DB_HOST: sqlserver
+    # Por padrão, o SQL Server local. Para usar o banco compartilhado na Azure,
+    # preencha o bloco DB_* do .env (ver docs/banco-compartilhado.md).
+    DB_NAME: ${DB_NAME:-${SQLSERVER_DATABASE:-tutor}}
+    DB_USER: ${DB_USER:-sa}
+    DB_PASSWORD: ${DB_PASSWORD:-${SQLSERVER_SA_PASSWORD}}
+    DB_HOST: ${DB_HOST:-sqlserver}
     DB_PORT: "1433"
+    DB_EXTRA_PARAMS: ${DB_EXTRA_PARAMS:-TrustServerCertificate=yes}
     STORAGE_ENDPOINT_URL: http://rustfs:9000
     STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
     STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY}
