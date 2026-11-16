@@ -25,19 +25,19 @@ Use a conta institucional (`@iesb.edu.br`), como pede o termo com o IESB.
 No [portal da Azure](https://portal.azure.com):
 
 1. **Azure SQL > Criar > Banco de dados SQL**. Aceite a oferta gratuita no aviso do topo ("Aplicar oferta").
-2. **Grupo de recursos:** novo, `rg-tutor-dev`.
-3. **Banco:** `tutor`.
-4. **Servidor:** novo, com nome único (sugestão: `tutor-cria-dev`), região **Brazil South**, autenticação **SQL**. Guarde o login e a senha de administrador no cofre de senhas do time, não no repositório.
+2. **Grupo de recursos:** novo, `Tutor-IESB`.
+3. **Banco:** `tutor_iesb`.
+4. **Servidor:** novo, `tutoriesb`, região **Brazil South**, autenticação **SQL e Microsoft Entra** (o Django e o time entram pelo login SQL). Guarde o login e a senha de administrador no cofre de senhas do time, não no repositório.
 5. **Quando o limite gratuito acabar:** "Pausar automaticamente o banco até o próximo mês". Não escolha continuar com cobrança: segundo a documentação, essa escolha não tem volta.
 6. **Rede:** ponto de extremidade público; "Permitir serviços do Azure" **desligado**; "Adicionar o IP do cliente atual" **ligado**. TLS mínimo 1.2.
 
 ## 2. Ajustar o banco e criar os usuários
 
-No portal, abra o banco `tutor` > **Editor de consultas**, entre com o administrador e rode:
+No portal, abra o banco `tutor_iesb` > **Editor de consultas**, entre com o administrador e rode:
 
 ```sql
 -- Mesmo nível do ambiente local e da TI (SQL Server 2016)
-ALTER DATABASE tutor SET COMPATIBILITY_LEVEL = 130;
+ALTER DATABASE tutor_iesb SET COMPATIBILITY_LEVEL = 130;
 
 -- Usuário do GitHub Actions: o único que cria e altera tabelas
 CREATE USER tutor_migracoes WITH PASSWORD = '<senha longa>';
@@ -69,7 +69,7 @@ az ad app federated-credential create --id "$APP_ID" --parameters '{
 }'
 
 # Permissão só para mexer no firewall deste servidor
-SERVIDOR_ID=$(az sql server show -g rg-tutor-dev -n tutor-cria-dev --query id -o tsv)
+SERVIDOR_ID=$(az sql server show -g Tutor-IESB -n tutoriesb --query id -o tsv)
 az role assignment create --assignee "$APP_ID" --role "SQL Server Contributor" --scope "$SERVIDOR_ID"
 ```
 
@@ -82,9 +82,9 @@ gh api -X PUT repos/CRIA-IESB/tutor-ia/environments/banco-dev
 gh variable set AZURE_CLIENT_ID       --env banco-dev --body "$APP_ID"
 gh variable set AZURE_TENANT_ID       --env banco-dev --body "$(az account show --query tenantId -o tsv)"
 gh variable set AZURE_SUBSCRIPTION_ID --env banco-dev --body "$(az account show --query id -o tsv)"
-gh variable set AZURE_RESOURCE_GROUP  --env banco-dev --body rg-tutor-dev
-gh variable set AZURE_SQL_SERVER      --env banco-dev --body tutor-cria-dev
-gh variable set DB_NAME               --env banco-dev --body tutor
+gh variable set AZURE_RESOURCE_GROUP  --env banco-dev --body Tutor-IESB
+gh variable set AZURE_SQL_SERVER      --env banco-dev --body tutoriesb
+gh variable set DB_NAME               --env banco-dev --body tutor_iesb
 gh variable set DB_USER               --env banco-dev --body tutor_migracoes
 gh secret set DB_PASSWORD             --env banco-dev   # pede a senha sem mostrar
 ```
@@ -94,7 +94,7 @@ Teste na aba **Actions > Banco compartilhado > Run workflow**. A primeira execu�
 ## 4. Como o time acessa
 
 1. Mande seu IP público a quem administra. Ele entra em **Servidor SQL > Rede > Regras de firewall** e adiciona o IP com o seu nome. Se o IP mudar, peça de novo.
-2. Para ver e editar dados, use um cliente SQL: a extensão SQL Server (mssql) do VS Code, ou o SSMS no Windows. Servidor `tutor-cria-dev.database.windows.net`, banco `tutor`, autenticação SQL com o seu usuário. Feche a conexão ao terminar.
+2. Para ver e editar dados, use um cliente SQL: a extensão SQL Server (mssql) do VS Code, ou o SSMS no Windows. Servidor `tutoriesb.database.windows.net`, banco `tutor_iesb`, autenticação SQL com o seu usuário. Feche a conexão ao terminar.
 3. Para rodar o backend local contra o banco compartilhado, descomente o bloco `DB_*` do `.env` (ver [.env.example](../.env.example)) e suba com `docker compose up -d`. Ao terminar, rode `docker compose stop backend worker` e comente o bloco de novo.
 
 Se a primeira conexão do dia falhar, espere um minuto e tente de novo: o banco estava pausado e está voltando.
@@ -103,4 +103,4 @@ Se a primeira conexão do dia falhar, espere um minuto e tente de novo: o banco 
 
 1. Apontar o workflow (ou o pipeline do GitLab, se for o caso) para o servidor da TI.
 2. Rodar as migrations lá. Como os dados são fictícios, não há o que migrar.
-3. Apagar o grupo de recursos `rg-tutor-dev`, o aplicativo `tutor-ia-github` e o ambiente `banco-dev` do GitHub.
+3. Apagar o grupo de recursos `Tutor-IESB`, o aplicativo `tutor-ia-github` e o ambiente `banco-dev` do GitHub.
