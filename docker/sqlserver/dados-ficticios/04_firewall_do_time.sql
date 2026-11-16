@@ -10,19 +10,19 @@
 -- Funciona só na Azure (sp_set_firewall_rule não existe no SQL Server local).
 
 EXECUTE sp_set_firewall_rule
-    @name = N'ghostopw',
-    @start_ip_address = '<IP_GHOSTOPW>',
-    @end_ip_address = '<IP_GHOSTOPW>';
+    @name = N'gabriel_dev_back',
+    @start_ip_address = '<IP_GABRIEL>',
+    @end_ip_address = '<IP_GABRIEL>';
 
 EXECUTE sp_set_firewall_rule
-    @name = N'tempestagui',
-    @start_ip_address = '<IP_TEMPESTAGUI>',
-    @end_ip_address = '<IP_TEMPESTAGUI>';
+    @name = N'sofia_dev_front',
+    @start_ip_address = '<IP_SOFIA>',
+    @end_ip_address = '<IP_SOFIA>';
 
 EXECUTE sp_set_firewall_rule
-    @name = N'ljuliaads',
-    @start_ip_address = '<IP_LJULIAADS>',
-    @end_ip_address = '<IP_LJULIAADS>';
+    @name = N'lara_pmo',
+    @start_ip_address = '<IP_LARA>',
+    @end_ip_address = '<IP_LARA>';
 
 -- Para tirar a liberação de alguém:
 -- EXECUTE sp_delete_firewall_rule @name = N'<nome>';
