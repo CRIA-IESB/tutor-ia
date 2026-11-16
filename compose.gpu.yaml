@@ -1,0 +1,12 @@
+# Liga a GPU NVIDIA no Ollama. Use só em máquinas com placa NVIDIA:
+#   no .env, COMPOSE_FILE=compose.yaml;compose.gpu.yaml   (Windows: separador ;)
+#   ou    COMPOSE_FILE=compose.yaml:compose.gpu.yaml   (Linux e macOS: separador :)
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

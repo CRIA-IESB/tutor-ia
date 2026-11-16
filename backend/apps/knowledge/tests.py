@@ -1,0 +1,297 @@
+import io
+import json
+from unittest.mock import patch
+
+import httpx
+from django.contrib.auth.models import Group
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import SimpleTestCase, TestCase, override_settings
+
+from apps.accounts.models import User
+from apps.accounts.profiles import TEACHER_GROUP
+from apps.materials.models import Material, Subject
+from apps.materials.services import review_material
+from apps.speech.models import Transcription
+
+from .chunking import split_into_chunks
+from .embeddings import embed_texts
+from .extraction import ExtractionError, extract_text
+from .models import IngestionJob
+from .tasks import ingest_material, remove_material_from_index
+from .vector_store import (
+    delete_material_chunks,
+    get_client,
+    replace_material_chunks,
+    search_chunks,
+)
+
+# Nos testes os arquivos ficam em memória, sem gravar no RustFS
+IN_MEMORY_STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
+TEST_COLLECTION = 'tutor_chunks_test'
+
+
+def make_pptx(title, body):
+    """Gera um PPTX de um slide, para testar a extração de verdade."""
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    presentation = Presentation()
+    slide = presentation.slides.add_slide(presentation.slide_layouts[5])
+    slide.shapes.title.text = title
+    box = slide.shapes.add_textbox(Inches(1), Inches(2), Inches(8), Inches(2))
+    box.text_frame.text = body
+    buffer = io.BytesIO()
+    presentation.save(buffer)
+    return buffer.getvalue()
+
+
+class MaterialTestMixin:
+    """Cria matéria, professor, revisor e um material de slides."""
+
+    def create_material(self, kind=Material.Kind.SLIDES, content=None):
+        teacher = User.objects.create(
+            username=f'prof{Material.objects.count()}'
+        )
+        teacher.groups.add(Group.objects.get(name=TEACHER_GROUP))
+        subject, _ = Subject.objects.get_or_create(
+            code='FIS101', defaults={'name': 'Física I'}
+        )
+        content = content or make_pptx('Leis de Newton', 'Inércia.')
+        return Material.objects.create(
+            subject=subject,
+            teacher=teacher,
+            title='Aula 1',
+            kind=kind,
+            file=SimpleUploadedFile('aula.pptx', content),
+        )
+
+
+class ChunkingTests(SimpleTestCase):
+    def test_empty_text_has_no_chunks(self):
+        self.assertEqual(split_into_chunks('   '), [])
+
+    def test_short_text_is_one_chunk(self):
+        self.assertEqual(split_into_chunks('Um parágrafo.'), ['Um parágrafo.'])
+
+    def test_chunks_respect_size_and_overlap(self):
+        paragraphs = [f'Parágrafo {n} ' + 'palavra ' * 30 for n in range(20)]
+        chunks = split_into_chunks(
+            '\n\n'.join(paragraphs), size=500, overlap=80
+        )
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(len(chunk) <= 500 for chunk in chunks))
+        # O começo de cada trecho repete o fim do anterior
+        for previous, current in zip(chunks, chunks[1:]):
+            self.assertIn(current.split('\n\n')[0], previous)
+
+    def test_long_paragraph_is_split_between_words(self):
+        chunks = split_into_chunks('palavra ' * 200, size=300, overlap=0)
+        self.assertTrue(all(len(chunk) <= 300 for chunk in chunks))
+        self.assertTrue(all(not chunk.endswith('palav') for chunk in chunks))
+
+    def test_overlap_must_be_smaller_than_size(self):
+        with self.assertRaises(ValueError):
+            split_into_chunks('texto', size=100, overlap=100)
+
+
+@override_settings(STORAGES=IN_MEMORY_STORAGES)
+class ExtractionTests(MaterialTestMixin, TestCase):
+    def test_slides_are_read_by_markitdown(self):
+        material = self.create_material(
+            content=make_pptx('Leis de Newton', 'Todo corpo tende à inércia.')
+        )
+        text = extract_text(material)
+        self.assertIn('Leis de Newton', text)
+        self.assertIn('Todo corpo tende à inércia.', text)
+
+    def test_recording_waits_for_transcription(self):
+        material = self.create_material(kind=Material.Kind.LECTURE_RECORDING)
+        with self.assertRaises(ExtractionError):
+            extract_text(material)
+
+    def test_recording_uses_finished_transcription(self):
+        material = self.create_material(kind=Material.Kind.LECTURE_RECORDING)
+        Transcription.objects.create(
+            material=material,
+            status=Transcription.Status.DONE,
+            text='Hoje vamos falar de inércia.',
+        )
+        self.assertEqual(
+            extract_text(material), 'Hoje vamos falar de inércia.'
+        )
+
+
+@override_settings(EMBEDDING_BATCH_SIZE=2, EMBEDDING_API_KEY='chave-teste')
+class EmbeddingsTests(SimpleTestCase):
+    def test_vectors_keep_text_order_across_batches(self):
+        """A API pode responder fora de ordem; o vetor volta ao seu texto."""
+        requests = []
+
+        def handler(request):
+            requests.append(request)
+            texts = json.loads(request.content)['input']
+            data = [
+                {'index': i, 'embedding': [float(len(t))]}
+                for i, t in enumerate(texts)
+            ]
+            return httpx.Response(200, json={'data': list(reversed(data))})
+
+        real_client = httpx.Client
+
+        def client_with_fake_api(**kwargs):
+            return real_client(
+                transport=httpx.MockTransport(handler), **kwargs
+            )
+
+        with patch(
+            'apps.knowledge.embeddings.httpx.Client',
+            side_effect=client_with_fake_api,
+        ):
+            vectors = embed_texts(['a', 'bb', 'ccc'])
+
+        self.assertEqual(vectors, [[1.0], [2.0], [3.0]])
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(
+            requests[0].headers['Authorization'], 'Bearer chave-teste'
+        )
+
+
+@override_settings(
+    STORAGES=IN_MEMORY_STORAGES, QDRANT_COLLECTION=TEST_COLLECTION
+)
+class VectorStoreTests(MaterialTestMixin, TestCase):
+    """Usa o Qdrant de verdade, numa coleção só de testes."""
+
+    @classmethod
+    def tearDownClass(cls):
+        get_client().delete_collection(TEST_COLLECTION)
+        super().tearDownClass()
+
+    def setUp(self):
+        get_client().delete_collection(TEST_COLLECTION)
+
+    def test_search_stays_inside_the_subject(self):
+        physics = self.create_material()
+        chemistry = self.create_material()
+        chemistry.subject = Subject.objects.create(
+            code='QUI101', name='Química'
+        )
+        chemistry.save()
+        replace_material_chunks(physics, ['inércia'], [[1.0, 0.0, 0.0]])
+        replace_material_chunks(chemistry, ['átomos'], [[1.0, 0.0, 0.0]])
+
+        results = search_chunks(physics.subject_id, [1.0, 0.0, 0.0])
+
+        self.assertEqual([r['text'] for r in results], ['inércia'])
+        self.assertEqual(results[0]['material_id'], physics.pk)
+
+    def test_replacing_does_not_duplicate_and_delete_removes(self):
+        material = self.create_material()
+        vectors = [[1.0, 0.0], [0.0, 1.0]]
+        replace_material_chunks(material, ['um', 'dois'], vectors)
+        replace_material_chunks(material, ['um', 'dois'], vectors)
+        self.assertEqual(
+            len(search_chunks(material.subject_id, [1.0, 0.0])), 2
+        )
+
+        delete_material_chunks(material.pk)
+        self.assertEqual(search_chunks(material.subject_id, [1.0, 0.0]), [])
+
+    def test_changing_vector_size_is_refused(self):
+        material = self.create_material()
+        replace_material_chunks(material, ['um'], [[1.0, 0.0]])
+        with self.assertRaises(ValueError):
+            replace_material_chunks(material, ['um'], [[1.0, 0.0, 0.0]])
+
+
+@override_settings(STORAGES=IN_MEMORY_STORAGES)
+class IngestionFlowTests(MaterialTestMixin, TestCase):
+    """Fluxo da aprovação até o índice, com embeddings e Qdrant simulados."""
+
+    def setUp(self):
+        self.reviewer = User.objects.create(username='administrador')
+        self.material = self.create_material(
+            content=make_pptx('Leis de Newton', 'Todo corpo tende à inércia.')
+        )
+
+    def approve(self):
+        with (
+            patch.object(ingest_material, 'delay') as delay,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            review_material(
+                self.material, self.reviewer, Material.Status.APPROVED
+            )
+        return delay
+
+    def test_approval_sends_material_to_the_queue(self):
+        delay = self.approve()
+        job = IngestionJob.objects.get(material=self.material)
+        delay.assert_called_once_with(job.pk)
+
+    @patch('apps.knowledge.tasks.replace_material_chunks')
+    @patch(
+        'apps.knowledge.tasks.embed_texts',
+        side_effect=lambda chunks: [[0.1, 0.2]] * len(chunks),
+    )
+    def test_task_indexes_the_material(self, embed, replace):
+        self.approve()
+        job = IngestionJob.objects.get(material=self.material)
+        ingest_material(job.pk)
+
+        job.refresh_from_db()
+        self.assertEqual(job.status, IngestionJob.Status.INDEXED)
+        self.assertEqual(job.chunk_count, 1)
+        self.assertIsNotNone(job.finished_at)
+        chunks = replace.call_args.args[1]
+        self.assertIn('Todo corpo tende à inércia.', chunks[0])
+
+    @patch(
+        'apps.knowledge.tasks.embed_texts',
+        side_effect=httpx.HTTPStatusError(
+            'erro', request=None, response=httpx.Response(500)
+        ),
+    )
+    def test_failure_is_recorded_on_the_job(self, embed):
+        self.approve()
+        job = IngestionJob.objects.get(material=self.material)
+        with self.assertRaises(httpx.HTTPStatusError):
+            ingest_material(job.pk)
+        job.refresh_from_db()
+        self.assertEqual(job.status, IngestionJob.Status.FAILED)
+        self.assertEqual(job.error, 'erro')
+
+    @patch('apps.knowledge.tasks.extract_text')
+    def test_rejected_material_is_not_indexed(self, extract):
+        self.approve()
+        job = IngestionJob.objects.get(material=self.material)
+        Material.objects.filter(pk=self.material.pk).update(
+            status=Material.Status.REJECTED, rejection_reason='Erro.'
+        )
+        ingest_material(job.pk)
+        extract.assert_not_called()
+
+    @patch('apps.knowledge.tasks.delete_material_chunks')
+    def test_rejection_after_approval_removes_from_index(self, delete):
+        self.approve()
+        with (
+            patch.object(remove_material_from_index, 'delay') as delay,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            review_material(
+                self.material,
+                self.reviewer,
+                Material.Status.REJECTED,
+                'Conteúdo desatualizado.',
+            )
+        delay.assert_called_once_with(self.material.pk)
+
+        remove_material_from_index(self.material.pk)
+        delete.assert_called_once_with(self.material.pk)
+        job = IngestionJob.objects.get(material=self.material)
+        self.assertEqual(job.status, IngestionJob.Status.REMOVED)

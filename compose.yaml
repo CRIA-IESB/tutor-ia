@@ -1,9 +1,54 @@
 # Ambiente local de desenvolvimento do Tutor IA (IESB / CRIA).
-# Por enquanto sobe apenas os serviços de apoio; a aplicação Django entra numa próxima etapa.
+# Sobe a aplicação Django, o worker do Celery, os bancos, o Ollama e os serviços de apoio.
 # Uso: copie .env.example para .env, troque as senhas e rode `docker compose up -d`.
 # Todas as portas ficam presas em 127.0.0.1 para não expor os serviços na rede.
+# Com placa NVIDIA, o Ollama usa a GPU via compose.gpu.yaml (ver README).
 
 name: tutor
+
+# Configuração comum ao backend (web) e ao worker do Celery: mesma imagem e mesmas variáveis
+x-backend: &backend
+  build: ./backend
+  environment:
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?defina DJANGO_SECRET_KEY no .env}
+    DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    DB_NAME: ${SQLSERVER_DATABASE:-tutor}
+    DB_USER: sa
+    DB_PASSWORD: ${SQLSERVER_SA_PASSWORD}
+    DB_HOST: sqlserver
+    DB_PORT: "1433"
+    STORAGE_ENDPOINT_URL: http://rustfs:9000
+    STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
+    STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY}
+    STORAGE_BUCKET: ${STORAGE_BUCKET:-tutor-materials}
+    # Local usa o usuário root do MongoDB; produção precisa de um usuário só da aplicação
+    MONGO_HOST: mongodb
+    MONGO_PORT: "27017"
+    MONGO_USER: ${MONGO_ROOT_USERNAME:-tutor}
+    MONGO_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    MONGO_DATABASE: tutor
+    CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    QDRANT_URL: http://qdrant:6333
+    QDRANT_API_KEY: ${QDRANT_API_KEY}
+    # Embeddings: por padrão o Ollama local; no piloto, o provedor em nuvem (ver .env)
+    EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-http://ollama:11434/v1}
+    EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
+  volumes:
+    - ./backend:/app
+  depends_on:
+    sqlserver-init:
+      condition: service_completed_successfully
+    mongodb:
+      condition: service_healthy
+    rustfs-init:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+    qdrant:
+      condition: service_healthy
+  restart: unless-stopped
 
 services:
   # Banco relacional. Em produção a TI do IESB usa SQL Server 2016, que não tem imagem
@@ -138,9 +183,50 @@ services:
       rustfs:
         condition: service_healthy
 
+  # Modelos de IA locais para o desenvolvimento (embeddings e, depois, o chat).
+  # Roda em CPU; com placa NVIDIA, compose.gpu.yaml liga a GPU.
+  ollama:
+    image: ollama/ollama:0.40.14
+    environment:
+      # Mantém o modelo carregado: a primeira carga na GPU leva quase 1 minuto
+      OLLAMA_KEEP_ALIVE: 24h
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Baixa os modelos usados no desenvolvimento quando o Ollama fica pronto e depois encerra.
+  ollama-init:
+    image: ollama/ollama:0.40.14
+    entrypoint: ["ollama", "pull", "bge-m3"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  # Aplicação Django. O código é montado como volume para recarregar a cada alteração.
+  backend:
+    <<: *backend
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+
+  # Worker do Celery: indexa os materiais aprovados (e, depois, transcreve as aulas).
+  # Não recarrega sozinho: depois de mudar o código, rode `docker compose restart worker`.
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "--loglevel=info", "--concurrency=2"]
+
 volumes:
   sqlserver-data:
   mongodb-data:
   redis-data:
   qdrant-data:
   rustfs-data:
+  ollama-data:

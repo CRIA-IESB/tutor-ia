@@ -1,0 +1,73 @@
+# Modelo de dados: Tutor IA
+
+> O que cada app guarda, onde guarda e por quê. Complementa a [visão do produto](visao-do-produto.md).
+> Última atualização: 03/11/2026.
+
+## Onde cada dado fica
+
+| Dado | Onde | Por quê |
+|---|---|---|
+| Usuários, aceites, matérias, materiais, conversas, filas | SQL Server | Banco corporativo da TI do IESB, entra no backup dos DBAs |
+| Mensagens das conversas | MongoDB | Decisão do kick-off: logs em banco não relacional, com descarte após 5 anos |
+| Arquivos dos professores (PDF, slides, gravações) | RustFS local / Amazon S3 em produção | Arquivos grandes fora do banco |
+| Trechos dos materiais e vetores (RAG) | Qdrant | Busca por significado e por termo exato |
+
+## Modelos por app
+
+### accounts: contas
+
+| Modelo | Campos principais | Regras |
+|---|---|---|
+| `User` | os do usuário padrão do Django | Modelo próprio, pronto para receber os dados do SSO do IESB |
+| Grupos `Aluno`, `Professor`, `Administrador` | grupos do Django | Uma pessoa pode acumular perfis. Criados pela migration `0002`. O Administrador recebe as permissões do painel na `0004`: cuidar das matérias, revisar materiais e consultar conversas, aceites e filas. Usuários e grupos ficam de fora, porque são da TI (D-08) |
+| `Consent` | usuário, finalidade (uso do tutor / refinamento do modelo), versão dos termos, aceito em, revogado em | No máximo um aceite ativo por pessoa e finalidade. Usuário com aceite não pode ser apagado (é a prova da LGPD). O painel só consulta |
+
+### materials: materiais
+
+| Modelo | Campos principais | Regras |
+|---|---|---|
+| `Subject` | código, nome | Código único |
+| `Material` | matéria, professor, título, tipo, arquivo, status, revisado por, revisado em, motivo da recusa | Começa como pendente. Revisado sempre tem revisor e data; recusado sempre tem motivo. As duas regras valem no próprio banco |
+| `TeachingGuidance` | material, habilidades, personalidade | Um por material; preenchido pelo professor depois da aprovação |
+
+Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.py`). Material aprovado entra na fila de indexação.
+
+### chat: conversas
+
+| Modelo | Campos principais | Regras |
+|---|---|---|
+| `Conversation` | aluno, matéria, título, iniciada em, última mensagem em | Não pode ser criada pelo painel |
+| `ConversationAccessLog` | conversa, acessado por, acessado em | Criado sempre que alguém abre uma conversa no painel (rastro da LGPD). Ninguém altera nem apaga |
+| Mensagens (MongoDB, coleção `chat_messages`) | conversa, aluno, matéria, autor (aluno / tutor), texto, entrada (texto / áudio), data | Gravadas e lidas por `message_store.py`. Pergunta por áudio guarda só o texto. Índice TTL apaga as mensagens após `MESSAGE_RETENTION_DAYS` (padrão: 1825 dias) |
+
+### knowledge: base de conhecimento
+
+| Modelo | Campos principais | Regras |
+|---|---|---|
+| `IngestionJob` | material, status (na fila / extraindo / indexado / erro / removido do índice), nº de trechos, erro | Criado na aprovação do material. O administrador pode reindexar pelo painel |
+
+**Pipeline de indexação** (tarefa `ingest_material` do Celery, disparada quando o material é aprovado):
+
+1. **Extração** (`extraction.py`): o MarkItDown lê PDF, slides e documentos. Gravações de aula usam o texto da transcrição.
+2. **Trechos** (`chunking.py`): pedaços de até 2.000 caracteres (cerca de 500 tokens), cortados entre parágrafos, com 200 caracteres de sobreposição.
+3. **Embeddings** (`embeddings.py`): API compatível com OpenAI (Ollama no desenvolvimento, provedor em nuvem no piloto, vLLM no servidor próprio).
+4. **Qdrant** (`vector_store.py`): coleção `tutor_chunks`, com o texto, o material e a matéria de cada trecho. A busca sempre filtra pela matéria.
+
+Se o material for recusado depois de indexado, a tarefa `remove_material_from_index` tira os trechos do Qdrant. Falhas de rede são tentadas de novo sozinhas; outros erros ficam registrados na indexação.
+
+### speech: voz
+
+| Modelo | Campos principais | Regras |
+|---|---|---|
+| `Transcription` | gravação de aula, status, texto, modelo do Whisper, duração, erro | Só para gravações dos professores; o worker com Whisper ainda vai ser escrito |
+
+## Pendências conhecidas
+
+- **Acesso ao painel:** além de estar no grupo Administrador, a pessoa precisa ter "Membro da equipe" (`is_staff`) marcado. Quando o SSO do IESB chegar, isso deve ser automático.
+- **Anonimização:** o fluxo de exclusão de dados a pedido do aluno ainda não existe. Ele precisa anonimizar o usuário, as conversas e as mensagens, mantendo a prova do consentimento.
+- **Busca híbrida:** por enquanto a busca é só por significado (vetor). A busca por termo exato (BM25), prevista na proposta, entra depois.
+- **Número da página:** o MarkItDown não informa a página de cada trecho, então o tutor ainda não consegue citar "livro, página X".
+- **PDF escaneado:** o MarkItDown não faz OCR. Para esses casos, o Docling pode entrar como segundo extrator.
+- **Provedor de embeddings do piloto:** ainda não escolhido. Até lá, o Ollama local cobre o desenvolvimento.
+- **Banco de testes:** o banco que o Django cria para os testes usa a compatibilidade padrão do SQL Server 2022, não a 130 (2016).
+- **Usuário do MongoDB:** o ambiente local usa o usuário root; produção precisa de um usuário só da aplicação.

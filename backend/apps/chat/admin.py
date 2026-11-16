@@ -1,0 +1,83 @@
+from django.contrib import admin
+from django.utils import timezone
+from django.utils.html import format_html, format_html_join
+
+from .message_store import Author, list_messages
+from .models import Conversation, ConversationAccessLog
+
+
+@admin.register(Conversation)
+class ConversationAdmin(admin.ModelAdmin):
+    """Administrador consulta as conversas para refinar o modelo (LGPD)."""
+
+    list_display = ['__str__', 'student', 'subject', 'updated_at']
+    list_filter = ['subject']
+    search_fields = ['title', 'student__username']
+    readonly_fields = [
+        'student',
+        'subject',
+        'title',
+        'created_at',
+        'updated_at',
+        'conversation_messages',
+    ]
+
+    # Conversas são criadas pelo aluno, nunca pelo painel
+    def has_add_permission(self, request):
+        return False
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        """Registra quem abriu a conversa antes de mostrá-la (LGPD)."""
+        conversation = self.get_object(request, object_id)
+        if (
+            request.method == 'GET'
+            and conversation is not None
+            and self.has_view_permission(request, conversation)
+        ):
+            ConversationAccessLog.objects.create(
+                conversation=conversation, viewer=request.user
+            )
+        return super().change_view(request, object_id, form_url, extra_context)
+
+    @admin.display(description='mensagens')
+    def conversation_messages(self, obj):
+        """Mostra as mensagens da conversa, lidas do MongoDB."""
+        rows = list_messages(obj, limit=200)
+        if not rows:
+            return 'Nenhuma mensagem.'
+        items = format_html_join(
+            '',
+            '<li style="white-space: pre-wrap">'
+            '<strong>{}</strong> ({}): {}</li>',
+            (
+                (
+                    Author(row['author']).label,
+                    timezone.localtime(row['created_at']).strftime(
+                        '%d/%m/%Y %H:%M'
+                    ),
+                    row['content'],
+                )
+                for row in rows
+            ),
+        )
+        return format_html('<ol>{}</ol>', items)
+
+
+@admin.register(ConversationAccessLog)
+class ConversationAccessLogAdmin(admin.ModelAdmin):
+    """Rastro de acesso: só consulta, ninguém cria, altera ou apaga."""
+
+    list_display = ['viewed_at', 'viewer', 'conversation']
+    # Filtro por data em vez de date_hierarchy: este depende de conversão de
+    # fuso horário no SQL Server, que usa nomes de fuso diferentes do Django
+    list_filter = ['viewer', 'viewed_at']
+    search_fields = ['viewer__username', 'conversation__student__username']
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
