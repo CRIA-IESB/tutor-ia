@@ -1,0 +1,118 @@
+# Aplica as migrations no banco compartilhado de desenvolvimento (Azure SQL).
+# Roda sozinho depois que o CI passa na main, ou à mão pela aba Actions.
+# Só este workflow muda o esquema do banco compartilhado: ninguém roda
+# migrate de casa nele. Configuração em docs/banco-compartilhado.md.
+name: Banco compartilhado
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Login na Azure sem senha guardada no GitHub (OIDC)
+  id-token: write
+
+# Duas execuções ao mesmo tempo disputariam a tabela de migrations
+concurrency:
+  group: banco-compartilhado
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Aplicar migrations
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    environment: banco-dev
+    env:
+      REGRA_FIREWALL: github-actions-${{ github.run_id }}
+      GRUPO: ${{ vars.AZURE_RESOURCE_GROUP }}
+      SERVIDOR: ${{ vars.AZURE_SQL_SERVER }}
+    steps:
+      # Mesmo commit que passou no CI
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Entrar na Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # O firewall do banco só aceita IPs liberados; o do runner muda a cada execução
+      - name: Liberar o IP do runner no firewall
+        run: |
+          ip=$(curl -fsS https://api.ipify.org)
+          az sql server firewall-rule create \
+            --resource-group "$GRUPO" --server "$SERVIDOR" \
+            --name "$REGRA_FIREWALL" \
+            --start-ip-address "$ip" --end-ip-address "$ip" \
+            --output none
+
+      - name: Construir a imagem do backend
+        run: docker build -t tutor-backend ./backend
+
+      # O settings exige estas variáveis, mas o migrate só usa as do banco.
+      # Os outros serviços (MongoDB, Qdrant, S3) recebem valores de enfeite.
+      - name: Preparar as variáveis do Django
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_NAME: ${{ vars.DB_NAME }}
+          DB_USER: ${{ vars.DB_USER }}
+        run: |
+          {
+            echo "DJANGO_SECRET_KEY=$(openssl rand -hex 32)"
+            echo "DB_HOST=$SERVIDOR.database.windows.net"
+            echo "DB_PORT=1433"
+            echo "DB_NAME=$DB_NAME"
+            echo "DB_USER=$DB_USER"
+            echo "DB_PASSWORD=$DB_PASSWORD"
+            echo "DB_EXTRA_PARAMS=Encrypt=yes;TrustServerCertificate=no"
+            echo "STORAGE_BUCKET=nao-usado"
+            echo "STORAGE_ACCESS_KEY=nao-usado"
+            echo "STORAGE_SECRET_KEY=nao-usado"
+            echo "MONGO_HOST=nao-usado"
+            echo "MONGO_USER=nao-usado"
+            echo "MONGO_PASSWORD=nao-usado"
+            echo "CELERY_BROKER_URL=redis://nao-usado:6379/0"
+            echo "QDRANT_URL=http://nao-usado:6333"
+            echo "EMBEDDING_BASE_URL=http://nao-usado"
+            echo "EMBEDDING_MODEL=nao-usado"
+            echo "LLM_BASE_URL=http://nao-usado"
+            echo "LLM_MODEL=nao-usado"
+          } > "$RUNNER_TEMP/django.env"
+
+      # No plano gratuito o banco pausa quando fica parado; a primeira conexão
+      # o acorda e costuma falhar enquanto ele volta (cerca de 1 minuto).
+      - name: Acordar o banco e listar o que vai mudar
+        run: |
+          for tentativa in 1 2 3 4 5; do
+            if docker run --rm --env-file "$RUNNER_TEMP/django.env" \
+                tutor-backend python manage.py migrate --plan; then
+              exit 0
+            fi
+            echo "Banco ainda acordando (tentativa $tentativa de 5)"
+            sleep 30
+          done
+          exit 1
+
+      - name: Aplicar migrations
+        run: |
+          docker run --rm --env-file "$RUNNER_TEMP/django.env" \
+            tutor-backend python manage.py migrate --noinput
+
+      - name: Fechar o firewall
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/django.env"
+          az sql server firewall-rule delete \
+            --resource-group "$GRUPO" --server "$SERVIDOR" \
+            --name "$REGRA_FIREWALL" || true

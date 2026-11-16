@@ -79,6 +79,8 @@ A cada pull request e a cada push na `main`, o GitHub Actions (`.github/workflow
 
 Todas as portas ficam presas em `127.0.0.1`, ou seja, só a sua máquina acessa.
 
+Além do ambiente local, há um **banco compartilhado** (SQL Server na Azure, só com dados fictícios) para o time ver os mesmos dados enquanto a TI do IESB não entrega o servidor. As migrations chegam nele sozinhas depois que o CI passa na `main`. Como acessar e as regras de uso estão em [docs/banco-compartilhado.md](docs/banco-compartilhado.md).
+
 ### Ollama com GPU
 
 O Ollama roda em CPU por padrão. Em máquinas com placa NVIDIA, adicione ao `.env`:
