@@ -10,13 +10,14 @@ from .models import Conversation, ConversationAccessLog
 class ConversationAdmin(admin.ModelAdmin):
     """Administrador consulta as conversas para refinar o modelo (LGPD)."""
 
-    list_display = ['__str__', 'student', 'subject', 'updated_at']
-    list_filter = ['subject']
+    list_display = ['__str__', 'student', 'subject', 'mode', 'updated_at']
+    list_filter = ['subject', 'mode']
     search_fields = ['title', 'student__username']
     readonly_fields = [
         'student',
         'subject',
         'title',
+        'mode',
         'created_at',
         'updated_at',
         'conversation_messages',
