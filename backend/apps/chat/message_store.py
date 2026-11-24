@@ -45,6 +45,14 @@ def get_collection():
     collection.create_index(
         [('conversation_id', ASCENDING), ('created_at', ASCENDING)]
     )
+    # Contagem das perguntas do aluno no dia (limite diário do tutor)
+    collection.create_index(
+        [
+            ('student_id', ASCENDING),
+            ('author', ASCENDING),
+            ('created_at', ASCENDING),
+        ]
+    )
     # Índice TTL: o MongoDB apaga sozinho as mensagens mais antigas que o prazo
     retention = timedelta(days=settings.MESSAGE_RETENTION_DAYS)
     collection.create_index(
@@ -99,6 +107,17 @@ def list_messages(conversation, limit=100):
         .limit(limit)
     )
     return [with_text_id(message) for message in reversed(list(cursor))]
+
+
+def count_student_questions(student_id, since):
+    """Conta as perguntas do aluno, em todas as conversas, desde a data."""
+    return get_collection().count_documents(
+        {
+            'student_id': student_id,
+            'author': Author.STUDENT,
+            'created_at': {'$gte': since},
+        }
+    )
 
 
 def get_message(conversation, message_id):

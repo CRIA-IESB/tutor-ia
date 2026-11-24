@@ -44,10 +44,11 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 **Pergunta ao tutor** (`answer_question()` em `chat/tutor.py`):
 
 1. Confere se o aluno tem aceite ativo dos termos de uso; sem aceite, a pergunta é recusada.
-2. Busca no Qdrant os 5 trechos mais parecidos com a pergunta, só na matéria da conversa.
-3. Monta o prompt: as regras do modo de estudo da conversa, as 6 últimas mensagens e, junto da pergunta, os trechos e um lembrete das regras do modo.
-4. Pede a resposta ao modelo de conversa (`chat/llm.py`, API compatível com OpenAI: Ollama no desenvolvimento).
-5. Devolve um `TutorReply` com o texto e as fontes: uma por material, com título e link do arquivo (`cite_sources()`). O link é gerado na hora, porque o do S3 expira; material que deixou de estar aprovado aparece sem link. Para as respostas do histórico, `cite_sources()` refaz as fontes a partir dos trechos gravados.
+2. Confere o limite do dia: com `TUTOR_DAILY_INTERACTIONS` perguntas (padrão: 10) desde a meia-noite, em todas as conversas do aluno, a pergunta é recusada com `DailyLimitReachedError`. Pergunta sem resposta não é gravada e não gasta o limite.
+3. Busca no Qdrant os 5 trechos mais parecidos com a pergunta, só na matéria da conversa.
+4. Monta o prompt: as regras do modo de estudo da conversa, as 6 últimas mensagens e, junto da pergunta, os trechos e um lembrete das regras do modo.
+5. Pede a resposta ao modelo de conversa (`chat/llm.py`, API compatível com OpenAI: Ollama no desenvolvimento).
+6. Devolve um `TutorReply` com o texto e as fontes: uma por material, com título e link do arquivo (`cite_sources()`). O link é gerado na hora, porque o do S3 expira; material que deixou de estar aprovado aparece sem link. Para as respostas do histórico, `cite_sources()` refaz as fontes a partir dos trechos gravados.
 
 Pergunta e resposta só são gravadas se o tutor conseguir responder. Falha do modelo, dos embeddings ou do Qdrant vira `TutorUnavailableError`, para a tela pedir que o aluno tente de novo.
 
@@ -81,6 +82,6 @@ Se o material for recusado depois de indexado, a tarefa `remove_material_from_in
 - **PDF escaneado:** o MarkItDown não faz OCR. Para esses casos, o Docling pode entrar como segundo extrator.
 - **Provedor de embeddings do piloto:** ainda não escolhido. Até lá, o Ollama local cobre o desenvolvimento.
 - **Qualidade das respostas:** o modelo de desenvolvimento (`qwen2.5:3b`, o que cabe numa GPU de 4 GB) não segue bem as regras de ensino: em testes, entregou resultados de exercícios e fugiu de perguntas fora do material. A avaliação de verdade precisa ser feita com o modelo do piloto.
-- **Requisitos oficiais ainda fora do tutor:** os outros modos de atuação (hoje só existe o Socrático), avisos ao professor (os pedidos de ajuda já ficam em `ReplyFeedback`), resposta assíncrona com limite de 30 s e créditos por dia. Dependem do documento de arquitetura.
+- **Requisitos oficiais ainda fora do tutor:** os outros modos de atuação (hoje só existe o Socrático), avisos ao professor (os pedidos de ajuda já ficam em `ReplyFeedback`), resposta assíncrona com limite de 30 s e créditos mensais (o limite diário do beta já existe). Dependem do documento de arquitetura.
 - **Banco de testes:** o banco que o Django cria para os testes usa a compatibilidade padrão do SQL Server 2022, não a 130 (2016).
 - **Usuário do MongoDB:** o ambiente local usa o usuário root; produção precisa de um usuário só da aplicação.

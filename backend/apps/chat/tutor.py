@@ -10,7 +10,9 @@ o link do material.
 from dataclasses import dataclass
 
 import httpx
+from django.conf import settings
 from django.core.exceptions import PermissionDenied
+from django.utils import timezone
 from qdrant_client.http.exceptions import (
     ResponseHandlingException,
     UnexpectedResponse,
@@ -22,7 +24,13 @@ from apps.knowledge.vector_store import search_chunks
 from apps.materials.models import Material
 
 from .llm import complete_chat
-from .message_store import Author, InputType, add_message, list_messages
+from .message_store import (
+    Author,
+    InputType,
+    add_message,
+    count_student_questions,
+    list_messages,
+)
 from .models import Conversation
 
 # Trechos e mensagens anteriores que entram em cada pergunta. Somados às
@@ -110,6 +118,10 @@ class TutorUnavailableError(Exception):
     """O tutor não conseguiu responder agora; o aluno pode tentar de novo."""
 
 
+class DailyLimitReachedError(Exception):
+    """O aluno já fez todas as perguntas do dia; volta a perguntar amanhã."""
+
+
 @dataclass(frozen=True)
 class TutorReply:
     """Resposta do tutor, o ID dela (para a avaliação) e as fontes citadas."""
@@ -141,6 +153,7 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
         raise PermissionDenied(
             'O aluno precisa aceitar os termos de uso do tutor.'
         )
+    check_daily_limit(conversation.student_id)
 
     history = list_messages(conversation, limit=HISTORY_MESSAGES)
     try:
@@ -180,6 +193,24 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
         message_id=str(message_id),
         sources=cite_sources(used_chunks),
     )
+
+
+def check_daily_limit(student_id):
+    """Recusa a pergunta se o aluno já usou as interações do dia.
+
+    Conta as perguntas gravadas desde a meia-noite, em todas as conversas.
+    Pergunta que o tutor não conseguiu responder não é gravada e, por
+    isso, não gasta interação.
+    """
+    limit = settings.TUTOR_DAILY_INTERACTIONS
+    midnight = timezone.localtime().replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    if count_student_questions(student_id, since=midnight) >= limit:
+        raise DailyLimitReachedError(
+            f'Você já usou as {limit} perguntas de hoje. Amanhã você pode '
+            'perguntar de novo.'
+        )
 
 
 def cite_sources(chunks):
