@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+from decimal import Decimal
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -205,6 +206,15 @@ LLM_MODEL = os.environ['LLM_MODEL']
 # Tempo máximo de espera por uma resposta, em segundos (a primeira carga do
 # modelo na GPU de desenvolvimento passa de 1 minuto)
 LLM_TIMEOUT = int(os.environ.get('LLM_TIMEOUT', '180'))
+
+# Preço do modelo de conversa em dólares por milhão de tokens, para o
+# custo de cada interação (InteractionUsage). Zero no Ollama local
+LLM_PRICE_INPUT_PER_MTOK = Decimal(
+    os.environ.get('LLM_PRICE_INPUT_PER_MTOK') or '0'
+)
+LLM_PRICE_OUTPUT_PER_MTOK = Decimal(
+    os.environ.get('LLM_PRICE_OUTPUT_PER_MTOK') or '0'
+)
 
 # Perguntas ao tutor por aluno a cada dia (créditos do beta: 10). O dia
 # vira à meia-noite de Brasília (TIME_ZONE)

@@ -3,7 +3,13 @@ from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
 from .message_store import Author, list_messages
-from .models import Conversation, ConversationAccessLog, ReplyFeedback
+from .models import (
+    Conversation,
+    ConversationAccessLog,
+    InteractionUsage,
+    ReplyFeedback,
+)
+from .usage import usage_summary
 
 
 @admin.register(Conversation)
@@ -105,3 +111,38 @@ class ReplyFeedbackAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(InteractionUsage)
+class InteractionUsageAdmin(admin.ModelAdmin):
+    """Tokens e custo por interação: só consulta, com os totais no topo."""
+
+    list_display = [
+        'created_at',
+        'conversation',
+        'model',
+        'input_tokens',
+        'output_tokens',
+        'cost_usd',
+    ]
+    list_filter = ['model', 'conversation__subject', 'created_at']
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        """Mostra os totais de todas as interações acima da lista."""
+        summary = usage_summary()
+        self.message_user(
+            request,
+            f'{summary["interactions"]} interações, '
+            f'US$ {summary["total_cost_usd"]:.4f} no total, '
+            f'US$ {summary["avg_cost_usd"]:.6f} em média por interação.',
+        )
+        return super().changelist_view(request, extra_context)

@@ -3,8 +3,8 @@
 A cada pergunta: confere o aceite dos termos, busca no Qdrant os trechos
 dos materiais da matéria, monta o prompt com as regras do modo de estudo
 escolhido pelo aluno e o histórico da conversa e pede a resposta ao
-modelo de conversa. A resposta volta com as fontes usadas, cada uma com
-o link do material.
+modelo de conversa, registrando os tokens e o custo. A resposta volta
+com as fontes usadas, cada uma com o link do material.
 """
 
 from dataclasses import dataclass
@@ -32,6 +32,7 @@ from .message_store import (
     list_messages,
 )
 from .models import Conversation
+from .usage import record_usage
 
 # Trechos e mensagens anteriores que entram em cada pergunta. Somados às
 # regras e à resposta, cabem nos 8.192 tokens do modelo de desenvolvimento.
@@ -164,7 +165,7 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
         messages = build_messages(
             conversation.subject, conversation.mode, history, chunks, question
         )
-        reply = complete_chat(
+        completion = complete_chat(
             messages,
             temperature=TEMPERATURE,
             max_tokens=MAX_REPLY_TOKENS,
@@ -186,10 +187,11 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
     ]
     add_message(conversation, Author.STUDENT, question, input_type)
     message_id = add_message(
-        conversation, Author.TUTOR, reply, sources=used_chunks
+        conversation, Author.TUTOR, completion.text, sources=used_chunks
     )
+    record_usage(conversation, message_id, completion)
     return TutorReply(
-        text=reply,
+        text=completion.text,
         message_id=str(message_id),
         sources=cite_sources(used_chunks),
     )
