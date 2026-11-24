@@ -37,6 +37,39 @@ class ReviewMaterialTests(TestCase):
 
     def test_new_material_starts_pending(self):
         self.assertEqual(self.material.status, Material.Status.PENDING)
+        self.assertTrue(self.material.active)
+        self.assertEqual(
+            self.material.availability, Material.Availability.AWAITING_REVIEW
+        )
+
+    def test_availability_follows_review_ingestion_and_active(self):
+        review_material(self.material, self.reviewer, Material.Status.APPROVED)
+        job = IngestionJob.objects.get(material=self.material)
+        cases = [
+            (IngestionJob.Status.QUEUED, 'Na fila'),
+            (IngestionJob.Status.EXTRACTING, 'Processando'),
+            (IngestionJob.Status.INDEXED, 'Disponível'),
+            (IngestionJob.Status.FAILED, 'Erro'),
+        ]
+        for job_status, label in cases:
+            with self.subTest(job_status=job_status):
+                IngestionJob.objects.filter(pk=job.pk).update(
+                    status=job_status
+                )
+                material = Material.objects.get(pk=self.material.pk)
+                self.assertEqual(material.availability.label, label)
+
+        Material.objects.filter(pk=self.material.pk).update(active=False)
+        material = Material.objects.get(pk=self.material.pk)
+        self.assertEqual(material.availability.label, 'Desativado')
+
+    def test_rejected_material_shows_rejected(self):
+        review_material(
+            self.material, self.reviewer, Material.Status.REJECTED, 'Ilegível.'
+        )
+        self.assertEqual(
+            self.material.availability, Material.Availability.REJECTED
+        )
 
     def test_approval_records_review_and_queues_ingestion(self):
         """Aprovar registra quem revisou e coloca o material na fila do RAG."""
@@ -135,6 +168,27 @@ class MaterialAdminTests(TestCase):
         self.assertTrue(
             IngestionJob.objects.filter(material=self.material).exists()
         )
+
+    def test_deactivate_and_reactivate_actions(self):
+        url = reverse('admin:materials_material_changelist')
+        for action, active in [
+            ('deactivate_selected', False),
+            ('reactivate_selected', True),
+        ]:
+            with self.subTest(action=action):
+                response = self.client.post(
+                    url,
+                    {'action': action, '_selected_action': [self.material.pk]},
+                )
+                self.assertEqual(response.status_code, 302)
+                self.material.refresh_from_db()
+                self.assertEqual(self.material.active, active)
+
+    def test_changelist_shows_availability(self):
+        response = self.client.get(
+            reverse('admin:materials_material_changelist')
+        )
+        self.assertContains(response, 'Aguardando revisão')
 
     def test_rejection_without_reason_is_blocked(self):
         response = self.client.post(

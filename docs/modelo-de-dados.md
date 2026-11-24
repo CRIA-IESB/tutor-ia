@@ -27,7 +27,7 @@
 | Modelo | Campos principais | Regras |
 |---|---|---|
 | `Subject` | código, nome | Código único |
-| `Material` | matéria, professor, título, tipo, arquivo, status, revisado por, revisado em, motivo da recusa | Começa como pendente. Revisado sempre tem revisor e data; recusado sempre tem motivo. As duas regras valem no próprio banco |
+| `Material` | matéria, professor, título, tipo, arquivo, status, revisado por, revisado em, motivo da recusa, ativo | Começa como pendente e ativo. Revisado sempre tem revisor e data; recusado sempre tem motivo. As duas regras valem no próprio banco. A **situação** mostrada nas telas (`availability`) junta revisão, indexação e ativo: aguardando revisão, recusado, na fila, processando, disponível, erro ou desativado |
 | `TeachingGuidance` | material, habilidades, personalidade | Um por material; preenchido pelo professor depois da aprovação |
 
 Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.py`). Material aprovado entra na fila de indexação.
@@ -62,7 +62,7 @@ Pergunta e resposta só são gravadas se o tutor conseguir responder. Falha do m
 3. **Embeddings** (`embeddings.py`): API compatível com OpenAI (Ollama no desenvolvimento, provedor em nuvem no piloto, vLLM no servidor próprio).
 4. **Qdrant** (`vector_store.py`): coleção `tutor_chunks`, com o texto, o material e a matéria de cada trecho. A busca sempre filtra pela matéria.
 
-Se o material for recusado depois de indexado, a tarefa `remove_material_from_index` tira os trechos do Qdrant. Falhas de rede são tentadas de novo sozinhas; outros erros ficam registrados na indexação.
+Se o material for recusado depois de indexado, a tarefa `remove_material_from_index` tira os trechos do Qdrant. O mesmo vale para o material **desativado** (`set_material_active()` em `materials/services.py`, ações do painel): ele sai das respostas, mas o arquivo, a revisão e o histórico ficam. Reativado, o material aprovado volta para a fila de indexação. Falhas de rede são tentadas de novo sozinhas; outros erros ficam registrados na indexação.
 
 ### speech: voz
 

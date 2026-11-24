@@ -32,8 +32,10 @@ class IngestionJobAdmin(admin.ModelAdmin):
 
     @admin.action(description='Reindexar selecionados', permissions=['change'])
     def reindex_selected(self, request, queryset):
-        """Coloca de novo na fila os materiais aprovados selecionados."""
-        jobs = queryset.filter(material__status=Material.Status.APPROVED)
+        """Coloca de novo na fila os materiais aprovados e ativos."""
+        jobs = queryset.filter(
+            material__status=Material.Status.APPROVED, material__active=True
+        )
         requeued = 0
         for job in jobs:
             job.status = IngestionJob.Status.QUEUED

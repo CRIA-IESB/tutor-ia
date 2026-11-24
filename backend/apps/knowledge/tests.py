@@ -10,7 +10,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from apps.accounts.models import User
 from apps.accounts.profiles import TEACHER_GROUP
 from apps.materials.models import Material, Subject
-from apps.materials.services import review_material
+from apps.materials.services import review_material, set_material_active
 from apps.speech.models import Transcription
 
 from .chunking import split_into_chunks
@@ -298,3 +298,50 @@ class IngestionFlowTests(MaterialTestMixin, TestCase):
         delete.assert_called_once_with(self.material.pk)
         job = IngestionJob.objects.get(material=self.material)
         self.assertEqual(job.status, IngestionJob.Status.REMOVED)
+
+    def set_active(self, active):
+        with (
+            patch.object(ingest_material, 'delay') as ingest,
+            patch.object(remove_material_from_index, 'delay') as remove,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            set_material_active(self.material, active)
+        return ingest, remove
+
+    def test_deactivation_removes_from_index_without_deleting(self):
+        self.approve()
+        ingest, remove = self.set_active(False)
+        remove.assert_called_once_with(self.material.pk)
+        ingest.assert_not_called()
+        self.material.refresh_from_db()
+        self.assertFalse(self.material.active)
+        self.assertEqual(self.material.status, Material.Status.APPROVED)
+        self.assertTrue(self.material.file)
+
+    def test_reactivation_sends_approved_material_back_to_the_queue(self):
+        self.approve()
+        self.set_active(False)
+        ingest, remove = self.set_active(True)
+        job = IngestionJob.objects.get(material=self.material)
+        ingest.assert_called_once_with(job.pk)
+        remove.assert_not_called()
+        self.assertEqual(job.status, IngestionJob.Status.QUEUED)
+
+    def test_reactivating_pending_material_does_not_index(self):
+        self.set_active(False)
+        ingest, remove = self.set_active(True)
+        ingest.assert_not_called()
+        remove.assert_not_called()
+
+    def test_approving_disabled_material_waits_for_reactivation(self):
+        self.set_active(False)
+        delay = self.approve()
+        delay.assert_not_called()
+
+    @patch('apps.knowledge.tasks.extract_text')
+    def test_material_disabled_in_the_queue_is_not_indexed(self, extract):
+        self.approve()
+        job = IngestionJob.objects.get(material=self.material)
+        Material.objects.filter(pk=self.material.pk).update(active=False)
+        ingest_material(job.pk)
+        extract.assert_not_called()

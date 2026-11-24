@@ -23,8 +23,9 @@ def ingest_material(job_id):
     """Indexa um material aprovado: extrai, divide e grava no Qdrant."""
     job = IngestionJob.objects.select_related('material').get(pk=job_id)
     material = job.material
-    # O material pode ter sido recusado enquanto esperava na fila
-    if material.status != Material.Status.APPROVED:
+    # O material pode ter sido recusado ou desativado enquanto esperava
+    # na fila
+    if material.status != Material.Status.APPROVED or not material.active:
         return
 
     job.status = IngestionJob.Status.EXTRACTING
@@ -52,7 +53,7 @@ def ingest_material(job_id):
 
 @shared_task(autoretry_for=TRANSIENT_ERRORS, retry_backoff=True, max_retries=5)
 def remove_material_from_index(material_id):
-    """Tira do Qdrant os trechos de um material recusado."""
+    """Tira do Qdrant os trechos de um material recusado ou desativado."""
     delete_material_chunks(material_id)
     now = timezone.now()
     # update() não dispara o auto_now, por isso as datas vão explícitas
