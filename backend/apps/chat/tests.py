@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from apps.accounts.models import Consent, User
 from apps.accounts.profiles import ADMIN_GROUP
-from apps.materials.models import Subject
+from apps.materials.models import Material, Subject
 
 from .llm import complete_chat
 from .message_store import (
@@ -199,7 +199,7 @@ class TutorTests(MongoTestCase):
 
     def test_question_and_reply_are_saved(self, embed, search, complete):
         reply = answer_question(self.conversation, '  O que é inércia? ')
-        self.assertEqual(reply, 'Vamos por partes.')
+        self.assertEqual(reply.text, 'Vamos por partes.')
         saved = [
             (m['author'], m['content'])
             for m in list_messages(self.conversation)
@@ -211,6 +211,65 @@ class TutorTests(MongoTestCase):
                 (Author.TUTOR, 'Vamos por partes.'),
             ],
         )
+
+    def test_reply_keeps_the_chunks_used(self, embed, search, complete):
+        answer_question(self.conversation, 'O que é inércia?')
+        question, reply = list_messages(self.conversation)
+        self.assertNotIn('sources', question)
+        self.assertEqual(
+            reply['sources'],
+            [
+                {
+                    'material_id': 1,
+                    'title': 'Aula 3 - Leis de Newton',
+                    'chunk_index': None,
+                    'text': CHUNKS[0]['text'],
+                    'score': 0.8,
+                }
+            ],
+        )
+
+    def test_reply_cites_each_material_once_with_link(
+        self, embed, search, complete
+    ):
+        teacher = User.objects.create(username='professor')
+        material = Material.objects.create(
+            subject=self.conversation.subject,
+            teacher=teacher,
+            title='Aula 3 - Leis de Newton',
+            kind=Material.Kind.SLIDES,
+            file='materials/2026/11/aula3.pptx',
+            status=Material.Status.APPROVED,
+            reviewed_by=teacher,
+            reviewed_at=timezone.now(),
+        )
+        chunk = {**CHUNKS[0], 'material_id': material.pk}
+        # Dois trechos do mesmo material e um de material que não existe mais
+        search.return_value = [
+            chunk,
+            {**chunk, 'text': 'Outro trecho da aula.'},
+            {**chunk, 'material_id': material.pk + 1, 'title': 'Lista 1'},
+        ]
+
+        reply = answer_question(self.conversation, 'O que é inércia?')
+
+        self.assertEqual(
+            [(s['material_id'], s['title']) for s in reply.sources],
+            [
+                (material.pk, 'Aula 3 - Leis de Newton'),
+                (material.pk + 1, 'Lista 1'),
+            ],
+        )
+        self.assertIn('materials/2026/11/aula3.pptx', reply.sources[0]['url'])
+        self.assertIsNone(reply.sources[1]['url'])
+
+    def test_reply_without_chunks_has_no_sources(
+        self, embed, search, complete
+    ):
+        search.return_value = []
+        reply = answer_question(self.conversation, 'Quem descobriu o Brasil?')
+        self.assertEqual(reply.sources, [])
+        self.assertEqual(list_messages(self.conversation)[1]['sources'], [])
 
     def test_search_stays_inside_the_subject(self, embed, search, complete):
         answer_question(self.conversation, 'O que é inércia?')

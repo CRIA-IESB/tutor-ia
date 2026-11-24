@@ -3,8 +3,11 @@
 A cada pergunta: confere o aceite dos termos, busca no Qdrant os trechos
 dos materiais da matéria, monta o prompt com as regras do modo de estudo
 escolhido pelo aluno e o histórico da conversa e pede a resposta ao
-modelo de conversa.
+modelo de conversa. A resposta volta com as fontes usadas, cada uma com
+o link do material.
 """
+
+from dataclasses import dataclass
 
 import httpx
 from django.core.exceptions import PermissionDenied
@@ -16,6 +19,7 @@ from qdrant_client.http.exceptions import (
 from apps.accounts.models import Consent
 from apps.knowledge.embeddings import embed_texts
 from apps.knowledge.vector_store import search_chunks
+from apps.materials.models import Material
 
 from .llm import complete_chat
 from .message_store import Author, InputType, add_message, list_messages
@@ -106,11 +110,20 @@ class TutorUnavailableError(Exception):
     """O tutor não conseguiu responder agora; o aluno pode tentar de novo."""
 
 
+@dataclass(frozen=True)
+class TutorReply:
+    """Resposta do tutor e as fontes citadas, uma por material."""
+
+    text: str
+    sources: list
+
+
 def answer_question(conversation, question, input_type=InputType.TEXT):
     """Responde a pergunta do aluno e grava as duas mensagens na conversa.
 
     Só grava se o tutor conseguir responder: assim o histórico não fica
-    com perguntas sem resposta.
+    com perguntas sem resposta. A resposta gravada guarda os trechos
+    usados, para auditoria e para refazer as fontes no histórico.
     """
     question = question.strip()
     if not question:
@@ -147,9 +160,46 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
             'O tutor está indisponível agora. Tente de novo em instantes.'
         ) from exc
 
+    used_chunks = [
+        {
+            'material_id': chunk['material_id'],
+            'title': chunk['title'],
+            'chunk_index': chunk.get('chunk_index'),
+            'text': chunk['text'],
+            'score': chunk['score'],
+        }
+        for chunk in chunks
+    ]
     add_message(conversation, Author.STUDENT, question, input_type)
-    add_message(conversation, Author.TUTOR, reply)
-    return reply
+    add_message(conversation, Author.TUTOR, reply, sources=used_chunks)
+    return TutorReply(text=reply, sources=cite_sources(used_chunks))
+
+
+def cite_sources(chunks):
+    """Lista as fontes dos trechos, uma por material, com o link do arquivo.
+
+    Serve tanto para a resposta nova quanto para as do histórico (campo
+    sources da mensagem). O link é gerado na hora porque o do S3 expira.
+    Material que deixou de estar aprovado continua citado, mas sem link.
+    """
+    titles = {}
+    for chunk in chunks:
+        titles.setdefault(chunk['material_id'], chunk['title'])
+    approved = Material.objects.filter(
+        pk__in=titles, status=Material.Status.APPROVED
+    ).in_bulk()
+    return [
+        {
+            'material_id': material_id,
+            'title': title,
+            'url': (
+                approved[material_id].file.url
+                if material_id in approved
+                else None
+            ),
+        }
+        for material_id, title in titles.items()
+    ]
 
 
 def build_messages(subject, mode, history, chunks, question):

@@ -51,27 +51,34 @@ def get_collection():
     return collection
 
 
-def add_message(conversation, author, content, input_type=InputType.TEXT):
-    """Grava uma mensagem na conversa e atualiza a data da conversa."""
+def add_message(
+    conversation, author, content, input_type=InputType.TEXT, sources=None
+):
+    """Grava uma mensagem na conversa e atualiza a data da conversa.
+
+    As respostas do tutor guardam em sources os trechos dos materiais
+    usados para responder (B04).
+    """
     if author not in Author.values:
         raise ValueError(f'Autor de mensagem inválido: {author}')
     if input_type not in InputType.values:
         raise ValueError(f'Tipo de entrada inválido: {input_type}')
 
     now = timezone.now()
-    result = get_collection().insert_one(
-        {
-            'conversation_id': conversation.pk,
-            # Aluno e matéria repetidos na mensagem para consultas do
-            # refinamento e para atender pedidos de exclusão (LGPD)
-            'student_id': conversation.student_id,
-            'subject_id': conversation.subject_id,
-            'author': author,
-            'content': content,
-            'input_type': input_type,
-            'created_at': now,
-        }
-    )
+    document = {
+        'conversation_id': conversation.pk,
+        # Aluno e matéria repetidos na mensagem para consultas do
+        # refinamento e para atender pedidos de exclusão (LGPD)
+        'student_id': conversation.student_id,
+        'subject_id': conversation.subject_id,
+        'author': author,
+        'content': content,
+        'input_type': input_type,
+        'created_at': now,
+    }
+    if sources is not None:
+        document['sources'] = sources
+    result = get_collection().insert_one(document)
     # update() não dispara o auto_now, por isso a data vai explícita
     Conversation.objects.filter(pk=conversation.pk).update(updated_at=now)
     return result.inserted_id
