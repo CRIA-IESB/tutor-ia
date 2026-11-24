@@ -110,6 +110,17 @@ uma pergunta que leve o aluno ao próximo passo.
 MODE_RULES = {Conversation.Mode.SOCRATIC: SOCRATIC_RULES}
 MODE_CHECKLISTS = {Conversation.Mode.SOCRATIC: SOCRATIC_CHECKLIST}
 
+# Treino pela prova: o aluno escolhe os tópicos que o tutor listou
+EXAM_RULES = """\
+Treino pela prova: o aluno está se preparando para a prova "{exam}". \
+Tópicos cobrados nela:
+{topics}
+- Se o aluno ainda não escolheu, pergunte qual ou quais tópicos ele quer \
+estudar. Ele pode responder com os números.
+- Depois da escolha, trabalhe só os tópicos escolhidos, um por vez, com \
+perguntas no estilo da prova.
+- Nunca resolva nem dê a resposta das questões da prova."""
+
 NO_CHUNKS = 'Nenhum trecho dos materiais da matéria trata desta pergunta.'
 
 ROLES = {Author.STUDENT: 'user', Author.TUTOR: 'assistant'}
@@ -159,14 +170,7 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
         raise ValueError(
             f'A pergunta passa de {MAX_QUESTION_LENGTH} caracteres.'
         )
-    consents = Consent.objects.active().filter(
-        user_id=conversation.student_id,
-        purpose=Consent.Purpose.SERVICE_USE,
-    )
-    if not consents.exists():
-        raise PermissionDenied(
-            'O aluno precisa aceitar os termos de uso do tutor.'
-        )
+    require_consent(conversation.student_id)
     if remaining_credits(conversation.student_id) <= 0:
         raise CreditLimitReachedError(
             CREDIT_LIMIT_MESSAGES[settings.TUTOR_CREDIT_PERIOD].format(
@@ -181,7 +185,12 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
             conversation.subject_id, vector, limit=CONTEXT_CHUNKS
         )
         messages = build_messages(
-            conversation.subject, conversation.mode, history, chunks, question
+            conversation.subject,
+            conversation.mode,
+            history,
+            chunks,
+            question,
+            exam_rules=exam_rules(conversation),
         )
         completion = complete_chat(
             messages,
@@ -213,6 +222,30 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
         message_id=str(message_id),
         sources=cite_sources(used_chunks),
     )
+
+
+def require_consent(student_id):
+    """Recusa o uso do tutor por aluno sem aceite ativo dos termos."""
+    consents = Consent.objects.active().filter(
+        user_id=student_id, purpose=Consent.Purpose.SERVICE_USE
+    )
+    if not consents.exists():
+        raise PermissionDenied(
+            'O aluno precisa aceitar os termos de uso do tutor.'
+        )
+
+
+def exam_rules(conversation):
+    """Regras do treino pela prova, ou vazio na conversa comum."""
+    if not conversation.exam_topics:
+        return ''
+    topics = '\n'.join(
+        f'{number}. {topic}'
+        for number, topic in enumerate(
+            conversation.exam_topics.splitlines(), start=1
+        )
+    )
+    return EXAM_RULES.format(exam=conversation.exam.title, topics=topics)
 
 
 def remaining_credits(student_id):
@@ -263,8 +296,10 @@ def cite_sources(chunks):
     ]
 
 
-def build_messages(subject, mode, history, chunks, question):
+def build_messages(subject, mode, history, chunks, question, exam_rules=''):
     """Monta a conversa enviada ao modelo, com as regras do modo de estudo.
+
+    No treino pela prova, as regras do treino vêm logo depois das do modo.
 
     Os trechos vão junto da pergunta, no fim: as regras e o histórico
     mudam pouco de uma pergunta para outra, e o servidor do modelo
@@ -275,6 +310,8 @@ def build_messages(subject, mode, history, chunks, question):
         mode=Conversation.Mode(mode).label,
         mode_rules=MODE_RULES[mode],
     )
+    if exam_rules:
+        system = f'{system}\n\n{exam_rules}'
     messages = [{'role': 'system', 'content': system}]
     messages.extend(
         {'role': ROLES[message['author']], 'content': message['content']}

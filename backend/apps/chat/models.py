@@ -44,6 +44,20 @@ class Conversation(models.Model):
         default=Mode.SOCRATIC,
         db_default=Mode.SOCRATIC,
     )
+    # Treino pela prova: a prova escolhida e os tópicos que o tutor listou
+    # (um por linha). Vazios na conversa comum
+    exam = models.ForeignKey(
+        'materials.Material',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='practice_conversations',
+        limit_choices_to={'kind': 'exam'},
+        verbose_name='prova do treino',
+    )
+    exam_topics = models.TextField(
+        'tópicos da prova', blank=True, default='', db_default=''
+    )
     created_at = models.DateTimeField('iniciada em', auto_now_add=True)
     updated_at = models.DateTimeField('última mensagem em', auto_now=True)
 
