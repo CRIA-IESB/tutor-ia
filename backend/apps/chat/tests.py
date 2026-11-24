@@ -39,9 +39,11 @@ from .tutor import (
     NO_CHUNKS,
     SOCRATIC_CHECKLIST,
     SOCRATIC_RULES,
-    DailyLimitReachedError,
+    CreditLimitReachedError,
     TutorUnavailableError,
     answer_question,
+    credit_period_start,
+    remaining_credits,
 )
 
 # Banco separado no MongoDB, apagado ao fim dos testes
@@ -477,35 +479,79 @@ class TutorTests(MongoTestCase):
         complete.assert_not_called()
         self.assertEqual(list_messages(self.conversation), [])
 
-    @override_settings(TUTOR_DAILY_INTERACTIONS=10)
-    def test_eleventh_question_of_the_day_is_refused(
+    @override_settings(TUTOR_CREDIT_LIMIT=100, TUTOR_CREDIT_PERIOD='month')
+    def test_question_after_the_100_credits_is_refused(
         self, embed, search, complete
     ):
-        # As perguntas contam em todas as conversas do aluno
+        # Os créditos contam as perguntas de todas as conversas do aluno
         other = Conversation.objects.create(
             student=self.conversation.student,
             subject=self.conversation.subject,
         )
-        for number in range(9):
-            add_message(other, Author.STUDENT, f'pergunta {number}')
-        answer_question(self.conversation, 'Décima pergunta')
+        get_collection().insert_many(
+            {
+                'conversation_id': other.pk,
+                'student_id': other.student_id,
+                'subject_id': other.subject_id,
+                'author': Author.STUDENT,
+                'content': f'pergunta {number}',
+                'input_type': InputType.TEXT,
+                'created_at': timezone.now(),
+            }
+            for number in range(99)
+        )
+        answer_question(self.conversation, 'Centésima pergunta')
+        self.assertEqual(remaining_credits(other.student_id), 0)
 
-        with self.assertRaisesMessage(DailyLimitReachedError, '10 perguntas'):
-            answer_question(self.conversation, 'Décima primeira pergunta')
+        with self.assertRaisesMessage(
+            CreditLimitReachedError, 'Você usou os seus 100 créditos deste mês'
+        ):
+            answer_question(self.conversation, 'Pergunta 101')
         self.assertEqual(complete.call_count, 1)
         self.assertEqual(len(list_messages(self.conversation)), 2)
 
-    @override_settings(TUTOR_DAILY_INTERACTIONS=1)
-    def test_questions_from_yesterday_do_not_count(
+    @override_settings(TUTOR_CREDIT_LIMIT=10, TUTOR_CREDIT_PERIOD='day')
+    def test_daily_period_has_its_own_message(self, embed, search, complete):
+        for number in range(10):
+            add_message(self.conversation, Author.STUDENT, f'p{number}')
+        with self.assertRaisesMessage(
+            CreditLimitReachedError, 'Você usou os seus 10 créditos de hoje'
+        ):
+            answer_question(self.conversation, 'Mais uma')
+
+    def test_credits_renew_with_the_period(self, embed, search, complete):
+        for period in ['month', 'day']:
+            with self.subTest(period=period):
+                get_collection().delete_many({})
+                with self.settings(
+                    TUTOR_CREDIT_LIMIT=1, TUTOR_CREDIT_PERIOD=period
+                ):
+                    add_message(self.conversation, Author.STUDENT, 'Antiga')
+                    before = credit_period_start() - timedelta(seconds=1)
+                    get_collection().update_many(
+                        {}, {'$set': {'created_at': before}}
+                    )
+                    student = self.conversation.student_id
+                    self.assertEqual(remaining_credits(student), 1)
+                    answer_question(self.conversation, 'Pergunta nova')
+                    self.assertEqual(remaining_credits(student), 0)
+
+    def test_period_starts_at_midnight_or_on_day_one(
         self, embed, search, complete
     ):
-        add_message(self.conversation, Author.STUDENT, 'Pergunta de ontem')
-        yesterday = timezone.now() - timedelta(days=1)
-        get_collection().update_many({}, {'$set': {'created_at': yesterday}})
-        answer_question(self.conversation, 'Pergunta de hoje')
-        complete.assert_called_once()
+        with self.settings(TUTOR_CREDIT_PERIOD='day'):
+            day = credit_period_start()
+        with self.settings(TUTOR_CREDIT_PERIOD='month'):
+            month = credit_period_start()
+        now = timezone.localtime()
+        self.assertEqual(
+            (day.date(), day.hour, day.minute), (now.date(), 0, 0)
+        )
+        self.assertEqual(
+            (month.day, month.month, month.hour), (1, now.month, 0)
+        )
 
-    @override_settings(TUTOR_DAILY_INTERACTIONS=1)
+    @override_settings(TUTOR_CREDIT_LIMIT=1)
     def test_failed_question_does_not_use_the_limit(
         self, embed, search, complete
     ):

@@ -119,8 +119,21 @@ class TutorUnavailableError(Exception):
     """O tutor não conseguiu responder agora; o aluno pode tentar de novo."""
 
 
-class DailyLimitReachedError(Exception):
-    """O aluno já fez todas as perguntas do dia; volta a perguntar amanhã."""
+class CreditLimitReachedError(Exception):
+    """O aluno usou todos os créditos do período; eles renovam depois."""
+
+
+# Mensagem ao aluno sem créditos, conforme o período de renovação
+CREDIT_LIMIT_MESSAGES = {
+    'month': (
+        'Você usou os seus {limit} créditos deste mês. Eles renovam no '
+        'dia 1º, e aí você pode perguntar de novo.'
+    ),
+    'day': (
+        'Você usou os seus {limit} créditos de hoje. Eles renovam amanhã, '
+        'e aí você pode perguntar de novo.'
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -154,7 +167,12 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
         raise PermissionDenied(
             'O aluno precisa aceitar os termos de uso do tutor.'
         )
-    check_daily_limit(conversation.student_id)
+    if remaining_credits(conversation.student_id) <= 0:
+        raise CreditLimitReachedError(
+            CREDIT_LIMIT_MESSAGES[settings.TUTOR_CREDIT_PERIOD].format(
+                limit=settings.TUTOR_CREDIT_LIMIT
+            )
+        )
 
     history = list_messages(conversation, limit=HISTORY_MESSAGES)
     try:
@@ -197,22 +215,25 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
     )
 
 
-def check_daily_limit(student_id):
-    """Recusa a pergunta se o aluno já usou as interações do dia.
+def remaining_credits(student_id):
+    """Créditos que o aluno ainda tem no período (a tela mostra o saldo).
 
-    Conta as perguntas gravadas desde a meia-noite, em todas as conversas.
-    Pergunta que o tutor não conseguiu responder não é gravada e, por
-    isso, não gasta interação.
+    Conta as perguntas gravadas desde o início do período, em todas as
+    conversas. Pergunta que o tutor não conseguiu responder não é gravada
+    e, por isso, não gasta crédito.
     """
-    limit = settings.TUTOR_DAILY_INTERACTIONS
-    midnight = timezone.localtime().replace(
+    used = count_student_questions(student_id, since=credit_period_start())
+    return max(settings.TUTOR_CREDIT_LIMIT - used, 0)
+
+
+def credit_period_start():
+    """Início do período de créditos atual, no fuso de Brasília."""
+    start = timezone.localtime().replace(
         hour=0, minute=0, second=0, microsecond=0
     )
-    if count_student_questions(student_id, since=midnight) >= limit:
-        raise DailyLimitReachedError(
-            f'Você já usou as {limit} perguntas de hoje. Amanhã você pode '
-            'perguntar de novo.'
-        )
+    if settings.TUTOR_CREDIT_PERIOD == 'month':
+        start = start.replace(day=1)
+    return start
 
 
 def cite_sources(chunks):

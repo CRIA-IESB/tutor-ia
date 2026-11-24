@@ -45,8 +45,9 @@ x-backend: &backend
     # Preço do modelo em US$ por milhão de tokens, para o custo por interação
     LLM_PRICE_INPUT_PER_MTOK: ${LLM_PRICE_INPUT_PER_MTOK:-0}
     LLM_PRICE_OUTPUT_PER_MTOK: ${LLM_PRICE_OUTPUT_PER_MTOK:-0}
-    # Perguntas ao tutor por aluno a cada dia (ver .env)
-    TUTOR_DAILY_INTERACTIONS: ${TUTOR_DAILY_INTERACTIONS:-10}
+    # Créditos do aluno: limite e período em que renovam (ver .env)
+    TUTOR_CREDIT_LIMIT: ${TUTOR_CREDIT_LIMIT:-100}
+    TUTOR_CREDIT_PERIOD: ${TUTOR_CREDIT_PERIOD:-month}
   volumes:
     - ./backend:/app
   depends_on:
