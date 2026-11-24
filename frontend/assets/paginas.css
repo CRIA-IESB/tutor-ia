@@ -1,0 +1,115 @@
+/* Complemento do tutor.css para as páginas do menu e ajustes da Sprint 1 */
+.inline-form { display: inline; }
+.page-title { margin-bottom: 6px; }
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.card h3 { font-size: 15px; margin: 0; }
+.card p { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0; }
+.card-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+.meta { font-size: 11px; color: var(--muted); }
+
+.tag-ok { color: #1d6b3a; background: #e9f6ee; }
+.tag-espera { color: #8a5a00; background: #fff5df; }
+.tag-neutra { color: #5b5d66; background: #f1f1f3; }
+
+.lista { display: grid; gap: 10px; }
+.linha { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.linha > div { flex: 1; min-width: 0; }
+.linha strong { font-size: 13px; display: block; }
+
+.filtros { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 16px; }
+.filtro { font-size: 12px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+.filtro.ativo { background: var(--wine); border-color: var(--wine); color: #fff; font-weight: 700; }
+.button-disabled { border: 0; background: #f1f1f3; color: #80818c; font-size: 12px; padding: 10px 14px; border-radius: 10px; cursor: not-allowed; }
+
+.questao { font-size: 16px; font-weight: 650; line-height: 1.5; margin: 10px 0 16px; }
+.opcoes { display: grid; gap: 8px; margin-bottom: 14px; }
+.opcao { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; font-size: 13px; }
+.opcao input { margin-top: 3px; }
+.opcao.certa { border-color: #3d9a5f; background: #f0faf3; color: #1D1D1B; }
+.opcao.errada { border-color: #e08a96; background: #fff4f5; color: #1D1D1B; }
+
+.feedback { border-radius: 10px; padding: 13px 15px; font-size: 13px; line-height: 1.6; margin-bottom: 14px; color: #1D1D1B; }
+.feedback.ok { background: #f0faf3; border: 1px solid #bfe3cb; }
+.feedback.erro { background: #fff4f5; border: 1px solid #f1b0bf; }
+.fonte { font-size: 11px; color: var(--muted); margin-top: 8px; }
+
+.semana { display: flex; align-items: flex-end; gap: 10px; height: 110px; margin-top: 14px; }
+.semana div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); }
+.semana span { display: block; width: 100%; max-width: 34px; background: var(--red); border-radius: 6px 6px 2px 2px; opacity: .85; }
+.duas-colunas { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; margin-top: 14px; }
+
+/* Resposta do tutor formatada (assets/markdown.js) */
+.md { white-space: normal; }
+.md > * { margin: 0 0 10px; }
+.md > *:last-child { margin-bottom: 0; }
+.md h3 { font-size: 15px; font-weight: 750; color: var(--wine); margin-top: 14px; }
+[data-theme="dark"] .md h3 { color: #ff8a98; }
+.md h4 { font-size: 13px; font-weight: 750; margin-top: 12px; }
+.md ul, .md ol { padding-left: 20px; }
+.md li { margin: 3px 0; }
+.md code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; background: var(--surface); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
+.md pre { background: #1c1c1e; color: #f3f3f6; border-radius: 9px; padding: 12px 14px; overflow-x: auto; }
+.md pre code { background: none; border: 0; padding: 0; color: inherit; }
+.md blockquote { border-left: 3px solid var(--red); background: var(--surface); padding: 8px 12px; border-radius: 0 8px 8px 0; color: var(--muted); }
+.md hr { border: 0; border-top: 1px solid var(--line); }
+.md .md-cita { font-size: 10px; font-weight: 700; color: #9b2640; margin-left: 1px; }
+.md .md-tabela { overflow-x: auto; }
+.md table { border-collapse: collapse; font-size: 12px; background: var(--surface); min-width: 60%; }
+.md th, .md td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+.md th { background: var(--rose); font-weight: 700; }
+.md .md-fontes { border-top: 1px dashed var(--line); padding-top: 8px; font-size: 11px; color: var(--muted); }
+.md .md-fontes strong { color: var(--wine); font-size: 11px; }
+[data-theme="dark"] .md .md-fontes strong { color: #ff8a98; }
+.md .md-fontes ul { list-style: none; padding: 0; margin: 4px 0 0; }
+.md .md-fontes summary { cursor: pointer; color: #9b2640; width: fit-content; }
+[data-theme="dark"] .md .md-fontes summary { color: #ff8a98; }
+.md .md-fontes summary:hover { text-decoration: underline; }
+.md .md-trecho { margin: 6px 0 8px; padding: 9px 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+
+/* Espera da resposta: três pontos animados */
+.pontos::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: pontos 1.2s steps(4, end) infinite; }
+@keyframes pontos { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+@media (prefers-reduced-motion: reduce) { .pontos::after { animation: none; content: '...'; } }
+
+/* Leitura confortável (22/11/2026) */
+.panel .questao { font-size: 17px; color: var(--text); line-height: 1.5; }
+.opcao { font-size: 14px; }
+.feedback { font-size: 14px; }
+.fonte { font-size: 13px; }
+.meta { font-size: 12.5px; }
+.card p { font-size: 13px; }
+.linha strong { font-size: 14px; }
+.page-title .eyebrow, .panel-top .eyebrow { font-size: 11.5px; }
+.prototype-disclaimer { font-size: 12px; }
+.md .md-fontes, .md .md-fontes strong, .md .md-trecho { font-size: 12.5px; }
+
+/* Enviar dúvida ao professor (cada resposta do tutor) */
+.btn-professor { display: inline-flex; margin-top: 10px; border: 1px solid var(--line); background: var(--surface); color: #8c1730; border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700; white-space: normal; }
+.btn-professor:hover { background: var(--rose); }
+.btn-professor:disabled { cursor: default; opacity: .85; }
+[data-theme="dark"] .btn-professor { color: #ff8a98; }
+
+/* Troca do modo no chat */
+.modo-troca { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -10px 0 16px; }
+.modo-troca span { font-size: 12.5px; color: var(--muted); margin-right: 2px; }
+.modo-troca button { border: 1px solid var(--line); background: var(--surface); color: #8c1730; border-radius: 10px; padding: 7px 13px; font-size: 12.5px; font-weight: 700; }
+.modo-troca button:hover { background: var(--rose); }
+.modo-troca button[aria-pressed="true"] { background: var(--wine); border-color: var(--wine); color: #fff; cursor: default; }
+[data-theme="dark"] .modo-troca button:not([aria-pressed="true"]) { color: #ff8a98; }
+
+/* Tarefa 1: Selo de créditos no chat ("Restam X interações hoje") e estado esgotado */
+#creditos.usage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 20px;
+  background: var(--rose);
+  color: var(--wine);
+  font-weight: 700;
+  font-size: 12px;
+}
+[data-theme="dark"] #creditos.usage { color: #ff8a98; }
+#creditos.usage.is-low { background: #FFF5DF; color: #8A5A00; }
+#creditos.usage.is-empty { background: #FDE8EA; color: #A31A26; border: 1px solid #F1B0BF; }
