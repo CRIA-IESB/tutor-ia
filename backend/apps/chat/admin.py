@@ -3,7 +3,7 @@ from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
 from .message_store import Author, list_messages
-from .models import Conversation, ConversationAccessLog
+from .models import Conversation, ConversationAccessLog, ReplyFeedback
 
 
 @admin.register(Conversation)
@@ -73,6 +73,29 @@ class ConversationAccessLogAdmin(admin.ModelAdmin):
     # fuso horário no SQL Server, que usa nomes de fuso diferentes do Django
     list_filter = ['viewer', 'viewed_at']
     search_fields = ['viewer__username', 'conversation__student__username']
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(ReplyFeedback)
+class ReplyFeedbackAdmin(admin.ModelAdmin):
+    """Avaliações das respostas: só consulta, quem avalia é o aluno."""
+
+    list_display = [
+        'created_at',
+        'conversation',
+        'rating',
+        'report_to_teacher',
+    ]
+    list_filter = ['rating', 'report_to_teacher', 'conversation__subject']
+    search_fields = ['comment', 'conversation__student__username']
 
     def has_add_permission(self, request):
         return False

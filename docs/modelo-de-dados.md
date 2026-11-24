@@ -38,6 +38,7 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 |---|---|---|
 | `Conversation` | aluno, matéria, título, modo de estudo, iniciada em, última mensagem em | Não pode ser criada pelo painel. O modo começa como Socrático, também no próprio banco |
 | `ConversationAccessLog` | conversa, acessado por, acessado em | Criado sempre que alguém abre uma conversa no painel (rastro da LGPD). Ninguém altera nem apaga |
+| `ReplyFeedback` | conversa, resposta (ID no MongoDB), avaliação (útil / não útil), avisar o professor, comentário do aluno | Uma por resposta; avaliar de novo substitui a anterior. Precisa ter avaliação ou pedido de ajuda (regra no próprio banco). Gravada por `rate_reply()` em `chat/feedback.py`, que só aceita respostas do tutor da própria conversa. No painel, só consulta |
 | Mensagens (MongoDB, coleção `chat_messages`) | conversa, aluno, matéria, autor (aluno / tutor), texto, entrada (texto / áudio), data, trechos usados (só nas respostas do tutor) | Gravadas e lidas por `message_store.py`. Pergunta por áudio guarda só o texto. Cada resposta guarda o material, o título, a posição, o texto e a nota dos trechos que o tutor recebeu. Índice TTL apaga as mensagens após `MESSAGE_RETENTION_DAYS` (padrão: 1825 dias) |
 
 **Pergunta ao tutor** (`answer_question()` em `chat/tutor.py`):
@@ -80,6 +81,6 @@ Se o material for recusado depois de indexado, a tarefa `remove_material_from_in
 - **PDF escaneado:** o MarkItDown não faz OCR. Para esses casos, o Docling pode entrar como segundo extrator.
 - **Provedor de embeddings do piloto:** ainda não escolhido. Até lá, o Ollama local cobre o desenvolvimento.
 - **Qualidade das respostas:** o modelo de desenvolvimento (`qwen2.5:3b`, o que cabe numa GPU de 4 GB) não segue bem as regras de ensino: em testes, entregou resultados de exercícios e fugiu de perguntas fora do material. A avaliação de verdade precisa ser feita com o modelo do piloto.
-- **Requisitos oficiais ainda fora do tutor:** os outros modos de atuação (hoje só existe o Socrático), avaliação 👍/👎, avisos ao professor, resposta assíncrona com limite de 30 s e créditos por dia. Dependem do documento de arquitetura.
+- **Requisitos oficiais ainda fora do tutor:** os outros modos de atuação (hoje só existe o Socrático), avisos ao professor (os pedidos de ajuda já ficam em `ReplyFeedback`), resposta assíncrona com limite de 30 s e créditos por dia. Dependem do documento de arquitetura.
 - **Banco de testes:** o banco que o Django cria para os testes usa a compatibilidade padrão do SQL Server 2022, não a 130 (2016).
 - **Usuário do MongoDB:** o ambiente local usa o usuário root; produção precisa de um usuário só da aplicação.

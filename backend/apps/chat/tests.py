@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import httpx
 from django.contrib.auth.models import Group
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -13,6 +13,7 @@ from apps.accounts.models import Consent, User
 from apps.accounts.profiles import ADMIN_GROUP
 from apps.materials.models import Material, Subject
 
+from .feedback import rate_reply
 from .llm import complete_chat
 from .message_store import (
     Author,
@@ -21,7 +22,7 @@ from .message_store import (
     get_collection,
     list_messages,
 )
-from .models import Conversation, ConversationAccessLog
+from .models import Conversation, ConversationAccessLog, ReplyFeedback
 from .tutor import (
     CONTEXT_CHUNKS,
     HISTORY_MESSAGES,
@@ -100,6 +101,73 @@ class MessageStoreTests(MongoTestCase):
         add_message(self.conversation, Author.STUDENT, 'Olá')
         self.conversation.refresh_from_db()
         self.assertGreater(self.conversation.updated_at, before)
+
+
+class ReplyFeedbackTests(MongoTestCase):
+    """Avaliação das respostas do tutor pelo aluno."""
+
+    def setUp(self):
+        super().setUp()
+        add_message(self.conversation, Author.STUDENT, 'O que é inércia?')
+        self.reply_id = str(
+            add_message(self.conversation, Author.TUTOR, 'Vamos por partes.')
+        )
+
+    def test_rating_is_saved_and_linked_to_the_reply(self):
+        rate_reply(
+            self.conversation, self.reply_id, ReplyFeedback.Rating.USEFUL
+        )
+        feedback = ReplyFeedback.objects.get()
+        self.assertEqual(feedback.message_id, self.reply_id)
+        self.assertEqual(feedback.conversation, self.conversation)
+        self.assertEqual(feedback.rating, ReplyFeedback.Rating.USEFUL)
+        self.assertFalse(feedback.report_to_teacher)
+
+    def test_rating_again_replaces_the_previous_one(self):
+        rate_reply(
+            self.conversation, self.reply_id, ReplyFeedback.Rating.USEFUL
+        )
+        rate_reply(
+            self.conversation,
+            self.reply_id,
+            ReplyFeedback.Rating.NOT_USEFUL,
+            report_to_teacher=True,
+            comment='  A fórmula está diferente da aula. ',
+        )
+        feedback = ReplyFeedback.objects.get()
+        self.assertEqual(feedback.rating, ReplyFeedback.Rating.NOT_USEFUL)
+        self.assertTrue(feedback.report_to_teacher)
+        self.assertEqual(feedback.comment, 'A fórmula está diferente da aula.')
+
+    def test_student_can_ask_for_help_without_rating(self):
+        rate_reply(self.conversation, self.reply_id, report_to_teacher=True)
+        self.assertTrue(ReplyFeedback.objects.get().report_to_teacher)
+
+    def test_feedback_needs_rating_or_report(self):
+        for rating in ['', 'otima']:
+            with self.subTest(rating=rating):
+                with self.assertRaises(ValueError):
+                    rate_reply(self.conversation, self.reply_id, rating)
+        self.assertFalse(ReplyFeedback.objects.exists())
+
+    def test_only_tutor_replies_of_the_conversation_can_be_rated(self):
+        question_id = list_messages(self.conversation)[0]['id']
+        other = Conversation.objects.create(
+            student=self.conversation.student,
+            subject=self.conversation.subject,
+        )
+        cases = [
+            (self.conversation, question_id),
+            (self.conversation, 'nao-e-um-id'),
+            (other, self.reply_id),
+        ]
+        for conversation, message_id in cases:
+            with self.subTest(message_id=message_id):
+                with self.assertRaises(ObjectDoesNotExist):
+                    rate_reply(
+                        conversation, message_id, ReplyFeedback.Rating.USEFUL
+                    )
+        self.assertFalse(ReplyFeedback.objects.exists())
 
 
 class ConversationAdminTests(MongoTestCase):
@@ -210,6 +278,12 @@ class TutorTests(MongoTestCase):
                 (Author.STUDENT, 'O que é inércia?'),
                 (Author.TUTOR, 'Vamos por partes.'),
             ],
+        )
+
+    def test_reply_has_the_saved_message_id(self, embed, search, complete):
+        reply = answer_question(self.conversation, 'O que é inércia?')
+        self.assertEqual(
+            list_messages(self.conversation)[1]['id'], reply.message_id
         )
 
     def test_reply_keeps_the_chunks_used(self, embed, search, complete):

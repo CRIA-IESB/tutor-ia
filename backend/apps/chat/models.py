@@ -89,3 +89,52 @@ class ConversationAccessLog(models.Model):
 
     def __str__(self):
         return f'{self.viewer} abriu {self.conversation}'
+
+
+class ReplyFeedback(models.Model):
+    """Avaliação do aluno sobre uma resposta do tutor.
+
+    A resposta fica no MongoDB; aqui fica o ID dela. A avaliação fica no
+    SQL Server para as métricas (meta da V1: 90% de respostas úteis) e
+    para os avisos ao professor, que leem os pedidos de ajuda daqui.
+    """
+
+    class Rating(models.TextChoices):
+        USEFUL = 'useful', 'Útil'
+        NOT_USEFUL = 'not_useful', 'Não útil'
+
+    # PROTECT: as avaliações são guardadas junto com a conversa
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.PROTECT,
+        related_name='feedbacks',
+        verbose_name='conversa',
+    )
+    # ID da resposta no MongoDB (ObjectId em texto); uma avaliação por
+    # resposta, que o aluno pode mudar
+    message_id = models.CharField('resposta', max_length=24, unique=True)
+    rating = models.CharField(
+        'avaliação', max_length=20, choices=Rating, blank=True
+    )
+    report_to_teacher = models.BooleanField(
+        'avisar o professor', default=False
+    )
+    comment = models.TextField('comentário do aluno', blank=True)
+    created_at = models.DateTimeField('avaliada em', auto_now_add=True)
+    updated_at = models.DateTimeField('atualizada em', auto_now=True)
+
+    class Meta:
+        verbose_name = 'avaliação de resposta'
+        verbose_name_plural = 'avaliações de respostas'
+        ordering = ['-created_at']
+        constraints = [
+            # Toda avaliação diz se a resposta foi útil ou pede ajuda
+            models.CheckConstraint(
+                condition=~models.Q(rating='')
+                | models.Q(report_to_teacher=True),
+                name='reply_feedback_has_rating_or_report',
+            ),
+        ]
+
+    def __str__(self):
+        return f'Avaliação da resposta {self.message_id}'
