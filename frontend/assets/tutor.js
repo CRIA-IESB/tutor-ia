@@ -2,7 +2,7 @@
 (() => {
   const home = document.getElementById('page-home');
   const chat = document.getElementById('page-chat');
-  if (!home || !chat) return;  // Tela de autenticação
+  if (!home || !chat) return;
   const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
   const conversation = document.getElementById('conversation');
   const alertBox = document.getElementById('chat-alert');
@@ -13,9 +13,37 @@
   const credits = document.getElementById('creditos');
   const summary = document.getElementById('recent-summary');
   const resume = document.getElementById('resume-chat');
+  const startForm = document.getElementById('start-form');
   let pending = false;
   let semCreditos = false;
+  let provaSelecionada = 'P1';
   let interactions = conversation.querySelectorAll('.user-row').length;
+
+  // Garante o CSS dos cartões e seletor de prova independente do cache do paginas.css
+  if (!document.getElementById('treino-prova-styles')) {
+    const st = document.createElement('style');
+    st.id = 'treino-prova-styles';
+    st.textContent = `
+      .prova-selector{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:12px 14px;background:var(--surface,#fff);border:1px solid var(--line,#e6d7d9);border-radius:12px}
+      .prova-selector>span{font-size:12.5px;font-weight:700;color:var(--text,#1d1d1b);margin-right:4px}
+      .prova-pill{border:1px solid var(--line,#e6d7d9);background:var(--bg,#f9f6f6);color:var(--text,#1d1d1b);border-radius:9px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer}
+      .prova-pill:hover{background:var(--rose,#f9e6e8);border-color:var(--red,#d92936)}
+      .prova-pill.is-selected{background:var(--wine,#66121f);border-color:var(--wine,#66121f);color:#fff}
+      .topicos-card-box{margin-top:8px;width:100%}
+      .topicos-intro{margin:0 0 10px!important;font-size:13.5px;line-height:1.5;color:var(--text,#1d1d1b)}
+      .topicos-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:12px 0!important;width:100%!important}
+      .topico-card{display:flex!important;align-items:flex-start!important;gap:10px!important;width:100%!important;text-align:left!important;padding:12px 14px!important;background:var(--surface,#fff)!important;border:1.5px solid var(--line,#e6d7d9)!important;border-radius:11px!important;color:var(--text,#1d1d1b)!important;font-family:inherit!important;font-size:13px!important;line-height:1.4!important;cursor:pointer!important;box-shadow:0 2px 6px rgba(29,29,27,.04)!important}
+      .topico-card:hover,.topico-card.is-selected{border-color:var(--red,#d92936)!important;background:var(--rose,#f9e6e8)!important}
+      .topico-num{flex-shrink:0!important;width:24px!important;height:24px!important;border-radius:7px!important;background:var(--rose,#f9e6e8)!important;color:var(--wine,#66121f)!important;font-weight:800!important;font-size:11.5px!important;display:grid!important;place-items:center!important}
+      .topico-card.is-selected .topico-num{background:var(--red,#d92936)!important;color:#fff!important}
+      .topico-texto{flex:1!important;font-weight:600!important;white-space:normal!important}
+      .topicos-actions{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:10px!important;margin-top:12px!important;padding-top:12px!important;border-top:1px solid var(--line,#e6d7d9)!important}
+      .topicos-actions small{font-size:12px!important;color:var(--muted,#6f686a)!important}
+      .topicos-actions .button-primary:disabled{cursor:not-allowed!important;opacity:.45!important}
+      @media(max-width:760px){.topicos-grid{grid-template-columns:1fr!important}.topicos-actions .button-primary{width:100%!important}}
+    `;
+    document.head.append(st);
+  }
 
   function switchView(which, replace = false) {
     const isChat = which === 'chat';
@@ -26,7 +54,6 @@
     if (isChat) url.searchParams.set('view', 'chat');
     else url.searchParams.delete('view');
     history[replace ? 'replaceState' : 'pushState']({view:which}, '', url.pathname + url.search);
-    // Não utiliza scrollIntoView com efeito suave: evita tremidas.
     window.scrollTo({top:0,left:0,behavior:'instant'});
     if (isChat) requestAnimationFrame(() => {conversation.scrollTop = conversation.scrollHeight;});
   }
@@ -62,6 +89,151 @@
   }
   renderCreditos();
 
+  function initTreinoProvaHome() {
+    const grid = startForm?.querySelector('.objectives-grid');
+    if (!grid || grid.querySelector('input[value="Treino pela prova"]')) return;
+
+    const label = document.createElement('label');
+    label.className = 'choice';
+    label.innerHTML = '<input type="radio" name="objetivo" value="Treino pela prova">'
+      + '<span class="choice-surface">'
+      + '<span class="choice-icon"><img src="assets/icons/file.svg" alt=""></span>'
+      + '<strong>Treinar pela prova</strong>'
+      + '<small>Escolha uma prova anterior e selecione os tópicos que deseja estudar.</small>'
+      + '</span>';
+    grid.append(label);
+
+    const selector = document.createElement('div');
+    selector.className = 'prova-selector is-hidden';
+    selector.id = 'prova-selector';
+    selector.innerHTML = '<span>Qual prova você quer treinar?</span>'
+      + '<button type="button" class="prova-pill is-selected" data-prova="P1">Prova P1 · turno diurno (8 tópicos)</button>'
+      + '<button type="button" class="prova-pill" data-prova="P2">Prova P2 (6 tópicos)</button>';
+    grid.insertAdjacentElement('afterend', selector);
+
+    selector.querySelectorAll('.prova-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        provaSelecionada = btn.dataset.prova;
+        selector.querySelectorAll('.prova-pill').forEach((b) => b.classList.toggle('is-selected', b === btn));
+      });
+    });
+
+    startForm.addEventListener('change', (e) => {
+      if (e.target.name === 'objetivo') {
+        selector.classList.toggle('is-hidden', e.target.value !== 'Treino pela prova');
+      }
+    });
+  }
+  initTreinoProvaHome();
+
+  function enhanceTopicosProva(mdContainer) {
+    const bubble = mdContainer.closest('.bubble');
+    if (!bubble || bubble.querySelector('.topicos-card-box')) return;
+
+    const raw = (mdContainer.textContent || '').trim();
+    if (!/Ela cobra estes tópicos:/i.test(raw)) return;
+
+    const topicos = [];
+    const listItems = mdContainer.querySelectorAll('ol li');
+    if (listItems.length) {
+      listItems.forEach((li, idx) => {
+        const txt = li.textContent.trim();
+        if (txt) topicos.push({ num: String(idx + 1), titulo: txt });
+      });
+    } else {
+      raw.split('\n').map((l) => l.trim()).filter(Boolean).forEach((line) => {
+        const m = line.match(/^(\d+)\.\s+(.+)$/);
+        if (m) topicos.push({ num: m[1], titulo: m[2] });
+      });
+    }
+    if (!topicos.length) return;
+
+    const introMatch = raw.match(/^(.*?Ela cobra estes tópicos:)/i);
+    const introTexto = introMatch ? introMatch[1] : 'Tópicos cobrados na prova:';
+
+    const selecionados = new Set();
+    const wrapper = document.createElement('div');
+    wrapper.className = 'topicos-card-box';
+
+    const header = document.createElement('p');
+    header.className = 'topicos-intro';
+    header.textContent = introTexto + ' Clique nos cartões abaixo para escolher quais estudar:';
+
+    const grid = document.createElement('div');
+    grid.className = 'topicos-grid';
+
+    const actions = document.createElement('div');
+    actions.className = 'topicos-actions';
+    const status = document.createElement('small');
+    status.textContent = 'Selecione 1 ou mais cartões acima';
+
+    const btnEstudar = document.createElement('button');
+    btnEstudar.type = 'button';
+    btnEstudar.className = 'button-primary';
+    btnEstudar.disabled = true;
+    btnEstudar.innerHTML = 'Estudar tópicos selecionados <span aria-hidden="true">→</span>';
+
+    function atualizarEstado() {
+      const qtd = selecionados.size;
+      btnEstudar.disabled = qtd === 0 || pending || semCreditos;
+      status.textContent = qtd === 0
+        ? 'Selecione 1 ou mais cartões acima'
+        : `${qtd} tópico(s) selecionado(s)`;
+    }
+
+    topicos.forEach((t) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'topico-card';
+      card.setAttribute('aria-pressed', 'false');
+      card.innerHTML = `<span class="topico-num">${t.num}</span><span class="topico-texto"></span>`;
+      card.querySelector('.topico-texto').textContent = t.titulo;
+
+      card.addEventListener('click', () => {
+        if (selecionados.has(t.num)) {
+          selecionados.delete(t.num);
+          card.classList.remove('is-selected');
+          card.setAttribute('aria-pressed', 'false');
+        } else {
+          selecionados.add(t.num);
+          card.classList.add('is-selected');
+          card.setAttribute('aria-pressed', 'true');
+        }
+        atualizarEstado();
+      });
+      grid.append(card);
+    });
+
+    btnEstudar.addEventListener('click', () => {
+      if (!selecionados.size || pending || semCreditos) return;
+      const ordenados = [...selecionados].sort((a, b) => Number(a) - Number(b));
+      const nomes = ordenados.map((n) => {
+        const item = topicos.find((x) => x.num === n);
+        return `${n} (${item ? item.titulo : ''})`;
+      });
+      input.value = ordenados.length === 1
+        ? `Quero estudar o tópico ${nomes[0]}.`
+        : `Quero estudar os tópicos: ${nomes.join(', ')}.`;
+      document.getElementById('chat-form').requestSubmit();
+    });
+
+    actions.append(status, btnEstudar);
+    wrapper.append(header, grid, actions);
+
+    // Esconde o texto cru do markdown e insere os cartões como irmão dentro de .bubble (imune ao markdown.js)
+    mdContainer.style.display = 'none';
+    mdContainer.insertAdjacentElement('afterend', wrapper);
+  }
+
+  function scanTopicos() {
+    conversation.querySelectorAll('.assistant-row .bubble > div[data-md], .assistant-row .bubble > div:not(.topicos-card-box)').forEach(enhanceTopicosProva);
+  }
+  scanTopicos();
+  // Reaplica após o markdown.js finalizar a renderização inicial
+  setTimeout(scanTopicos, 50);
+  setTimeout(scanTopicos, 250);
+  new MutationObserver(scanTopicos).observe(conversation, { childList: true, subtree: true });
+
   async function post(action, fields={}) {
     const form = new FormData();
     form.set('csrf', token);
@@ -74,7 +246,6 @@
     });
     const payload = await response.json().catch(() => {throw Error('Resposta inesperada do PHP. Consulte o log do servidor.');});
     if (!response.ok || !payload.ok) {
-      // O erro leva a resposta junto: sem créditos, ela traz o saldo zerado
       const error = Error(payload.error || 'Falha na comunicação.');
       error.payload = payload;
       throw error;
@@ -91,12 +262,12 @@
     const heading = document.createElement('strong');
     heading.textContent = role==='user'?'Você':'Tutor IESB';
     const content = document.createElement('div');
-    // conteúdo Bedrock nunca é inserido como HTML: o markdown.js monta só nós de texto
     if (role === 'assistant' && window.renderMarkdown) window.renderMarkdown(content, text, fontes);
     else content.textContent = text;
     bubble.append(heading,content);
     row.append(bubble);
     conversation.append(row);
+    if (role === 'assistant') enhanceTopicosProva(content);
     conversation.scrollTop = conversation.scrollHeight;
   }
   function emptyChat() {
@@ -111,13 +282,32 @@
     resume.hidden=true;
     usage.textContent='';
   }
-  document.getElementById('start-form').addEventListener('submit', async (e) => {
+  startForm.addEventListener('submit', async (e) => {
     e.preventDefault(); if (pending) return;
     const button=e.currentTarget.querySelector('button[type="submit"]');
     const form=new FormData(e.currentTarget);
+    const objetivo = form.get('objetivo');
+    const modo = form.get('modo');
+
+    if (objetivo === 'Treino pela prova') {
+      button.disabled = true;
+      const hiddenAcao = startForm.querySelector('input[name="acao"]');
+      if (hiddenAcao) hiddenAcao.value = 'treino_prova';
+      let hiddenProva = startForm.querySelector('input[name="prova"]');
+      if (!hiddenProva) {
+        hiddenProva = document.createElement('input');
+        hiddenProva.type = 'hidden';
+        hiddenProva.name = 'prova';
+        startForm.append(hiddenProva);
+      }
+      hiddenProva.value = provaSelecionada;
+      startForm.submit();
+      return;
+    }
+
     button.disabled=true;
     try {
-      const result=await post('iniciar',{objetivo:form.get('objetivo'),modo:form.get('modo')});
+      const result=await post('iniciar',{objetivo,modo});
       document.getElementById('active-objective').textContent=result.objetivo;
       document.getElementById('active-mode').textContent=result.modo;
       emptyChat();

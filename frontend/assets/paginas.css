@@ -98,7 +98,7 @@
 .modo-troca button[aria-pressed="true"] { background: var(--wine); border-color: var(--wine); color: #fff; cursor: default; }
 [data-theme="dark"] .modo-troca button:not([aria-pressed="true"]) { color: #ff8a98; }
 
-/* Tarefa 1: Selo de créditos no chat ("Restam X interações hoje") e estado esgotado */
+ /* Selo de créditos no chat ("Restam X interações hoje") e estado esgotado */
 #creditos.usage {
   display: inline-flex;
   align-items: center;
@@ -113,3 +113,131 @@
 [data-theme="dark"] #creditos.usage { color: #ff8a98; }
 #creditos.usage.is-low { background: #FFF5DF; color: #8A5A00; }
 #creditos.usage.is-empty { background: #FDE8EA; color: #A31A26; border: 1px solid #F1B0BF; }
+
+/* =========================================================
+   TAREFA 2: Cartões clicáveis dos tópicos da prova
+   ========================================================= */
+.prova-selector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line, #e6d7d9);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.prova-selector > span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text, #1d1d1b);
+  margin-right: 4px;
+}
+.prova-pill {
+  border: 1px solid var(--line, #e6d7d9);
+  background: var(--bg, #f9f6f6);
+  color: var(--text, #1d1d1b);
+  border-radius: 9px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.prova-pill:hover {
+  background: var(--rose, #f9e6e8);
+  border-color: var(--red, #d92936);
+}
+.prova-pill.is-selected {
+  background: var(--wine, #66121f);
+  border-color: var(--wine, #66121f);
+  color: #ffffff;
+}
+
+#page-chat .bubble .topicos-card-box {
+  margin-top: 8px;
+  width: 100%;
+}
+#page-chat .bubble .topicos-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin: 14px 0 !important;
+  width: 100% !important;
+}
+#page-chat .bubble .topico-card {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  width: 100% !important;
+  text-align: left !important;
+  padding: 12px 14px !important;
+  background: var(--surface, #ffffff) !important;
+  border: 1.5px solid var(--line, #e6d7d9) !important;
+  border-radius: 11px !important;
+  color: var(--text, #1d1d1b) !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 6px rgba(29, 29, 27, 0.04) !important;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease !important;
+}
+#page-chat .bubble .topico-card:hover {
+  border-color: var(--red, #d92936) !important;
+  background: var(--rose, #f9e6e8) !important;
+}
+#page-chat .bubble .topico-card.is-selected {
+  border-color: var(--red, #d92936) !important;
+  background: var(--rose, #f9e6e8) !important;
+  box-shadow: 0 0 0 1px rgba(217, 41, 54, 0.2) !important;
+}
+#page-chat .bubble .topico-num {
+  flex-shrink: 0 !important;
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 7px !important;
+  background: var(--rose, #f9e6e8) !important;
+  color: var(--wine, #66121f) !important;
+  font-weight: 800 !important;
+  font-size: 11.5px !important;
+  display: grid !important;
+  place-items: center !important;
+}
+#page-chat .bubble .topico-card.is-selected .topico-num {
+  background: var(--red, #d92936) !important;
+  color: #ffffff !important;
+}
+#page-chat .bubble .topico-texto {
+  flex: 1 !important;
+  font-weight: 600 !important;
+  white-space: normal !important;
+}
+#page-chat .bubble .topicos-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  margin-top: 12px !important;
+  padding-top: 12px !important;
+  border-top: 1px solid var(--line, #e6d7d9) !important;
+}
+#page-chat .bubble .topicos-actions small {
+  font-size: 12px !important;
+  color: var(--muted, #6f686a) !important;
+}
+#page-chat .bubble .topicos-actions .button-primary:disabled {
+  cursor: not-allowed !important;
+  opacity: 0.45 !important;
+}
+
+@media (max-width: 760px) {
+  #page-chat .bubble .topicos-grid {
+    grid-template-columns: 1fr !important;
+  }
+  #page-chat .bubble .topicos-actions .button-primary {
+    width: 100% !important;
+  }
+}
