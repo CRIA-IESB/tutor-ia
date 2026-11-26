@@ -19,31 +19,35 @@
   let provaSelecionada = 'P1';
   let interactions = conversation.querySelectorAll('.user-row').length;
 
-  // Garante o CSS dos cartões e seletor de prova independente do cache do paginas.css
-  if (!document.getElementById('treino-prova-styles')) {
-    const st = document.createElement('style');
-    st.id = 'treino-prova-styles';
-    st.textContent = `
-      .prova-selector{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:12px 14px;background:var(--surface,#fff);border:1px solid var(--line,#e6d7d9);border-radius:12px}
-      .prova-selector>span{font-size:12.5px;font-weight:700;color:var(--text,#1d1d1b);margin-right:4px}
-      .prova-pill{border:1px solid var(--line,#e6d7d9);background:var(--bg,#f9f6f6);color:var(--text,#1d1d1b);border-radius:9px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer}
-      .prova-pill:hover{background:var(--rose,#f9e6e8);border-color:var(--red,#d92936)}
-      .prova-pill.is-selected{background:var(--wine,#66121f);border-color:var(--wine,#66121f);color:#fff}
-      .topicos-card-box{margin-top:8px;width:100%}
-      .topicos-intro{margin:0 0 10px!important;font-size:13.5px;line-height:1.5;color:var(--text,#1d1d1b)}
-      .topicos-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:12px 0!important;width:100%!important}
-      .topico-card{display:flex!important;align-items:flex-start!important;gap:10px!important;width:100%!important;text-align:left!important;padding:12px 14px!important;background:var(--surface,#fff)!important;border:1.5px solid var(--line,#e6d7d9)!important;border-radius:11px!important;color:var(--text,#1d1d1b)!important;font-family:inherit!important;font-size:13px!important;line-height:1.4!important;cursor:pointer!important;box-shadow:0 2px 6px rgba(29,29,27,.04)!important}
-      .topico-card:hover,.topico-card.is-selected{border-color:var(--red,#d92936)!important;background:var(--rose,#f9e6e8)!important}
-      .topico-num{flex-shrink:0!important;width:24px!important;height:24px!important;border-radius:7px!important;background:var(--rose,#f9e6e8)!important;color:var(--wine,#66121f)!important;font-weight:800!important;font-size:11.5px!important;display:grid!important;place-items:center!important}
-      .topico-card.is-selected .topico-num{background:var(--red,#d92936)!important;color:#fff!important}
-      .topico-texto{flex:1!important;font-weight:600!important;white-space:normal!important}
-      .topicos-actions{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:10px!important;margin-top:12px!important;padding-top:12px!important;border-top:1px solid var(--line,#e6d7d9)!important}
-      .topicos-actions small{font-size:12px!important;color:var(--muted,#6f686a)!important}
-      .topicos-actions .button-primary:disabled{cursor:not-allowed!important;opacity:.45!important}
-      @media(max-width:760px){.topicos-grid{grid-template-columns:1fr!important}.topicos-actions .button-primary{width:100%!important}}
-    `;
-    document.head.append(st);
-  }
+  // Garante o CSS dos cartões, ícones e seletor de prova com visual harmônico IESB
+  const existingStyle = document.getElementById('treino-prova-styles');
+  if (existingStyle) existingStyle.remove();
+  const st = document.createElement('style');
+  st.id = 'treino-prova-styles';
+  st.textContent = `
+    .prova-selector{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding:14px 16px;background:var(--surface,#fff);border:1px solid var(--line,#e6d7d9);border-radius:14px;box-shadow:0 2px 10px rgba(29,29,27,.04)}
+    .prova-selector>span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--wine,#66121f);margin-right:4px}
+    .prova-pill{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line,#e6d7d9);background:var(--bg,#f9f6f6);color:var(--text,#1d1d1b);border-radius:10px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s ease}
+    .prova-pill:hover{background:var(--rose,#f9e6e8);border-color:var(--red,#d92936)}
+    .prova-pill.is-selected{background:var(--wine,#66121f);border-color:var(--wine,#66121f);color:#fff;box-shadow:0 3px 10px rgba(102,18,31,.2)}
+    #page-chat .bubble:has(.topicos-card-box){max-width:100%!important;width:100%!important}
+    .topicos-card-box{margin-top:10px;width:100%}
+    .topicos-intro{margin:0 0 12px!important;font-size:13.5px;line-height:1.5;color:var(--text,#1d1d1b)}
+    .topicos-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:12px 0!important;width:100%!important}
+    .topico-card{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;text-align:left!important;padding:12px 14px!important;background:var(--surface,#fff)!important;border:1.5px solid var(--line,#e6d7d9)!important;border-radius:12px!important;color:var(--text,#1d1d1b)!important;font-family:inherit!important;font-size:13px!important;line-height:1.4!important;cursor:pointer!important;box-shadow:0 2px 6px rgba(29,29,27,.04)!important;transition:all .15s ease!important}
+    .topico-card:hover{border-color:var(--red,#d92936)!important;background:var(--rose,#f9e6e8)!important;transform:translateY(-1px)}
+    .topico-card.is-selected{border-color:var(--red,#d92936)!important;background:var(--rose,#f9e6e8)!important;box-shadow:0 0 0 1px rgba(217,41,54,.2)!important}
+    .topico-num{flex-shrink:0!important;width:26px!important;height:26px!important;border-radius:8px!important;background:var(--rose,#f9e6e8)!important;color:var(--wine,#66121f)!important;font-weight:800!important;font-size:12px!important;display:grid!important;place-items:center!important;transition:all .15s ease!important}
+    .topico-card.is-selected .topico-num{background:var(--red,#d92936)!important;color:#fff!important}
+    .topico-texto{flex:1!important;font-weight:600!important;white-space:normal!important}
+    .topico-check{flex-shrink:0!important;width:20px!important;height:20px!important;border-radius:999px!important;border:1.5px solid var(--line,#d5c3c6)!important;display:grid!important;place-items:center!important;color:transparent!important;background:var(--surface,#fff)!important;transition:all .15s ease!important}
+    .topico-card.is-selected .topico-check{border-color:var(--red,#d92936)!important;background:var(--red,#d92936)!important;color:#fff!important}
+    .topicos-actions{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:10px!important;margin-top:14px!important;padding-top:12px!important;border-top:1px solid var(--line,#e6d7d9)!important}
+    .topicos-actions small{font-size:12.5px!important;font-weight:600!important;color:var(--muted,#6f686a)!important}
+    .topicos-actions .button-primary:disabled{cursor:not-allowed!important;opacity:.45!important;transform:none!important;box-shadow:none!important}
+    @media(max-width:760px){.topicos-grid{grid-template-columns:1fr!important}.topicos-actions .button-primary{width:100%!important}.prova-pill{width:100%!important}}
+  `;
+  document.head.append(st);
 
   function switchView(which, replace = false) {
     const isChat = which === 'chat';
@@ -186,7 +190,9 @@
       card.type = 'button';
       card.className = 'topico-card';
       card.setAttribute('aria-pressed', 'false');
-      card.innerHTML = `<span class="topico-num">${t.num}</span><span class="topico-texto"></span>`;
+      card.innerHTML = `<span class="topico-num">${t.num}</span>`
+        + `<span class="topico-texto"></span>`
+        + `<span class="topico-check" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>`;
       card.querySelector('.topico-texto').textContent = t.titulo;
 
       card.addEventListener('click', () => {
@@ -361,3 +367,14 @@
   });
   if (document.body.dataset.view==='chat') requestAnimationFrame(()=>{conversation.scrollTop=conversation.scrollHeight;});
 })();
+
+// Define o favicon oficial (livro aberto vinho IESB) na aba do navegador
+  const faviconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23651420'/%3E%3Cpath d='M7 9h5a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H7zM25 9h-5a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h6z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+  let linkIcon = document.querySelector("link[rel*='icon']");
+  if (!linkIcon) {
+    linkIcon = document.createElement('link');
+    linkIcon.rel = 'icon';
+    document.head.appendChild(linkIcon);
+  }
+  linkIcon.type = 'image/svg+xml';
+  linkIcon.href = faviconSvg;
