@@ -42,6 +42,8 @@ x-backend: &backend
     LLM_BASE_URL: ${LLM_BASE_URL:-http://ollama:11434/v1}
     LLM_API_KEY: ${LLM_API_KEY:-}
     LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+    # Perguntas ao tutor por aluno a cada dia (ver .env)
+    TUTOR_DAILY_INTERACTIONS: ${TUTOR_DAILY_INTERACTIONS:-10}
   volumes:
     - ./backend:/app
   depends_on:

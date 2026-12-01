@@ -206,6 +206,12 @@ LLM_MODEL = os.environ['LLM_MODEL']
 # modelo na GPU de desenvolvimento passa de 1 minuto)
 LLM_TIMEOUT = int(os.environ.get('LLM_TIMEOUT', '180'))
 
+# Perguntas ao tutor por aluno a cada dia (créditos do beta: 10). O dia
+# vira à meia-noite de Brasília (TIME_ZONE)
+TUTOR_DAILY_INTERACTIONS = int(
+    os.environ.get('TUTOR_DAILY_INTERACTIONS') or '10'
+)
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 

@@ -1,4 +1,5 @@
 import json
+from datetime import timedelta
 from unittest.mock import patch
 
 import httpx
@@ -30,6 +31,7 @@ from .tutor import (
     NO_CHUNKS,
     SOCRATIC_CHECKLIST,
     SOCRATIC_RULES,
+    DailyLimitReachedError,
     TutorUnavailableError,
     answer_question,
 )
@@ -445,6 +447,44 @@ class TutorTests(MongoTestCase):
             answer_question(self.conversation, 'O que é inércia?')
         complete.assert_not_called()
         self.assertEqual(list_messages(self.conversation), [])
+
+    @override_settings(TUTOR_DAILY_INTERACTIONS=10)
+    def test_eleventh_question_of_the_day_is_refused(
+        self, embed, search, complete
+    ):
+        # As perguntas contam em todas as conversas do aluno
+        other = Conversation.objects.create(
+            student=self.conversation.student,
+            subject=self.conversation.subject,
+        )
+        for number in range(9):
+            add_message(other, Author.STUDENT, f'pergunta {number}')
+        answer_question(self.conversation, 'Décima pergunta')
+
+        with self.assertRaisesMessage(DailyLimitReachedError, '10 perguntas'):
+            answer_question(self.conversation, 'Décima primeira pergunta')
+        self.assertEqual(complete.call_count, 1)
+        self.assertEqual(len(list_messages(self.conversation)), 2)
+
+    @override_settings(TUTOR_DAILY_INTERACTIONS=1)
+    def test_questions_from_yesterday_do_not_count(
+        self, embed, search, complete
+    ):
+        add_message(self.conversation, Author.STUDENT, 'Pergunta de ontem')
+        yesterday = timezone.now() - timedelta(days=1)
+        get_collection().update_many({}, {'$set': {'created_at': yesterday}})
+        answer_question(self.conversation, 'Pergunta de hoje')
+        complete.assert_called_once()
+
+    @override_settings(TUTOR_DAILY_INTERACTIONS=1)
+    def test_failed_question_does_not_use_the_limit(
+        self, embed, search, complete
+    ):
+        complete.side_effect = [httpx.ConnectError('sem conexão'), 'Olá!']
+        with self.assertRaises(TutorUnavailableError):
+            answer_question(self.conversation, 'O que é inércia?')
+        reply = answer_question(self.conversation, 'O que é inércia?')
+        self.assertEqual(reply.text, 'Olá!')
 
     def test_failure_saves_nothing(self, embed, search, complete):
         complete.side_effect = httpx.ConnectError('sem conexão')
