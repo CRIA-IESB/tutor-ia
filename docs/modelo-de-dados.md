@@ -36,18 +36,30 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 
 | Modelo | Campos principais | Regras |
 |---|---|---|
-| `Conversation` | aluno, matéria, título, iniciada em, última mensagem em | Não pode ser criada pelo painel |
+| `Conversation` | aluno, matéria, título, modo de estudo, prova do treino, tópicos da prova, iniciada em, última mensagem em | Não pode ser criada pelo painel. O modo começa como Socrático, também no próprio banco. No treino pela prova, guarda a prova e os tópicos listados pelo tutor |
 | `ConversationAccessLog` | conversa, acessado por, acessado em | Criado sempre que alguém abre uma conversa no painel (rastro da LGPD). Ninguém altera nem apaga |
-| Mensagens (MongoDB, coleção `chat_messages`) | conversa, aluno, matéria, autor (aluno / tutor), texto, entrada (texto / áudio), data | Gravadas e lidas por `message_store.py`. Pergunta por áudio guarda só o texto. Índice TTL apaga as mensagens após `MESSAGE_RETENTION_DAYS` (padrão: 1825 dias) |
+| `ReplyFeedback` | conversa, resposta (ID no MongoDB), avaliação (útil / não útil), avisar o professor, comentário do aluno | Uma por resposta; avaliar de novo substitui a anterior. Precisa ter avaliação ou pedido de ajuda (regra no próprio banco). Gravada por `rate_reply()` em `chat/feedback.py`, que só aceita respostas do tutor da própria conversa. No painel, só consulta |
+| `InteractionUsage` | conversa, resposta (ID no MongoDB), modelo, tokens de entrada, tokens de saída, custo (US$), data | Um por resposta do tutor. O custo usa o preço vigente (`LLM_PRICE_INPUT_PER_MTOK` e `LLM_PRICE_OUTPUT_PER_MTOK`, em US$ por milhão de tokens; zero no Ollama local) e fica gravado. No painel, só consulta, com os totais no topo. Relatório: `python manage.py usage_report --days 30 --projection 40000` |
+| Mensagens (MongoDB, coleção `chat_messages`) | conversa, aluno, matéria, autor (aluno / tutor), texto, entrada (texto / áudio), data, trechos usados (só nas respostas do tutor) | Gravadas e lidas por `message_store.py`. Pergunta por áudio guarda só o texto. Cada resposta guarda o material, o título, a posição, o texto e a nota dos trechos que o tutor recebeu. Índice TTL apaga as mensagens após `MESSAGE_RETENTION_DAYS` (padrão: 1825 dias) |
 
 **Pergunta ao tutor** (`answer_question()` em `chat/tutor.py`):
 
 1. Confere se o aluno tem aceite ativo dos termos de uso; sem aceite, a pergunta é recusada.
-2. Busca no Qdrant os 5 trechos mais parecidos com a pergunta, só na matéria da conversa.
-3. Monta o prompt: regras de ensino, as 6 últimas mensagens da conversa e, junto da pergunta, os trechos e um lembrete das regras.
-4. Pede a resposta ao modelo de conversa (`chat/llm.py`, API compatível com OpenAI: Ollama no desenvolvimento).
+2. Confere os créditos: cada pergunta respondida gasta um. Com `TUTOR_CREDIT_LIMIT` perguntas (padrão: 100) no período, em todas as conversas do aluno, a pergunta é recusada com `CreditLimitReachedError` e uma mensagem dizendo quando os créditos renovam. O período é `TUTOR_CREDIT_PERIOD`: `month` (renova no dia 1º, o padrão) ou `day` (renova à meia-noite). `remaining_credits()` dá o saldo para a tela. Pergunta sem resposta não é gravada e não gasta crédito.
+3. Busca no Qdrant os 5 trechos mais parecidos com a pergunta, só na matéria da conversa.
+4. Monta o prompt: as regras do modo de estudo da conversa, as 6 últimas mensagens e, junto da pergunta, os trechos e um lembrete das regras do modo.
+5. Pede a resposta ao modelo de conversa (`chat/llm.py`, API compatível com OpenAI: Ollama no desenvolvimento).
+6. Grava a pergunta e a resposta e registra os tokens e o custo da resposta (`InteractionUsage`).
+7. Devolve um `TutorReply` com o texto e as fontes: uma por material, com título e link do arquivo (`cite_sources()`). O link é gerado na hora, porque o do S3 expira; material que deixou de estar aprovado aparece sem link. Para as respostas do histórico, `cite_sources()` refaz as fontes a partir dos trechos gravados.
 
 Pergunta e resposta só são gravadas se o tutor conseguir responder. Falha do modelo, dos embeddings ou do Qdrant vira `TutorUnavailableError`, para a tela pedir que o aluno tente de novo.
+
+**Treino pela prova** (`start_exam_practice()` em `chat/exam_practice.py`):
+
+1. Confere se o material é uma prova aprovada da matéria da conversa e se o aluno tem aceite ativo.
+2. Lê a prova (até 12.000 caracteres, com o mesmo extrator da indexação) e pede ao modelo a lista dos tópicos cobrados, no máximo 8.
+3. Grava a prova e os tópicos na conversa e uma mensagem do tutor com a lista numerada, perguntando qual ou quais o aluno quer estudar. Os tokens e o custo são registrados; listar os tópicos não gasta crédito.
+4. Daí em diante, a conversa segue por `answer_question()`, com as regras do treino no prompt: trabalhar só os tópicos escolhidos, um por vez, com perguntas no estilo da prova, sem resolver as questões.
 
 ### knowledge: base de conhecimento
 
@@ -79,6 +91,6 @@ Se o material for recusado depois de indexado, a tarefa `remove_material_from_in
 - **PDF escaneado:** o MarkItDown não faz OCR. Para esses casos, o Docling pode entrar como segundo extrator.
 - **Provedor de embeddings do piloto:** ainda não escolhido. Até lá, o Ollama local cobre o desenvolvimento.
 - **Qualidade das respostas:** o modelo de desenvolvimento (`qwen2.5:3b`, o que cabe numa GPU de 4 GB) não segue bem as regras de ensino: em testes, entregou resultados de exercícios e fugiu de perguntas fora do material. A avaliação de verdade precisa ser feita com o modelo do piloto.
-- **Requisitos oficiais ainda fora do tutor:** modos de atuação (hoje há um único prompt, o socrático), fontes com link, avaliação 👍/👎, avisos ao professor, resposta assíncrona com limite de 30 s e créditos por dia. Dependem do documento de arquitetura.
+- **Requisitos oficiais ainda fora do tutor:** os outros modos de atuação (hoje só existe o Socrático), avisos ao professor (os pedidos de ajuda já ficam em `ReplyFeedback`), resposta assíncrona com limite de 30 s e créditos comprados ou extras (os créditos por período já existem). Dependem do documento de arquitetura.
 - **Banco de testes:** o banco que o Django cria para os testes usa a compatibilidade padrão do SQL Server 2022, não a 130 (2016).
 - **Usuário do MongoDB:** o ambiente local usa o usuário root; produção precisa de um usuário só da aplicação.

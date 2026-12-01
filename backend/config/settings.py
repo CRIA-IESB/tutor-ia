@@ -11,7 +11,10 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+from decimal import Decimal
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -205,6 +208,25 @@ LLM_MODEL = os.environ['LLM_MODEL']
 # Tempo máximo de espera por uma resposta, em segundos (a primeira carga do
 # modelo na GPU de desenvolvimento passa de 1 minuto)
 LLM_TIMEOUT = int(os.environ.get('LLM_TIMEOUT', '180'))
+
+# Preço do modelo de conversa em dólares por milhão de tokens, para o
+# custo de cada interação (InteractionUsage). Zero no Ollama local
+LLM_PRICE_INPUT_PER_MTOK = Decimal(
+    os.environ.get('LLM_PRICE_INPUT_PER_MTOK') or '0'
+)
+LLM_PRICE_OUTPUT_PER_MTOK = Decimal(
+    os.environ.get('LLM_PRICE_OUTPUT_PER_MTOK') or '0'
+)
+
+# Créditos do aluno: cada pergunta respondida gasta um. Os créditos
+# renovam a cada período, 'month' (dia 1º) ou 'day' (meia-noite), no fuso
+# de Brasília (TIME_ZONE)
+TUTOR_CREDIT_LIMIT = int(os.environ.get('TUTOR_CREDIT_LIMIT') or '100')
+TUTOR_CREDIT_PERIOD = os.environ.get('TUTOR_CREDIT_PERIOD') or 'month'
+if TUTOR_CREDIT_PERIOD not in ('month', 'day'):
+    raise ImproperlyConfigured(
+        "TUTOR_CREDIT_PERIOD deve ser 'month' ou 'day'."
+    )
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

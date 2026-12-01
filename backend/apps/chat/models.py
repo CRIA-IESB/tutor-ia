@@ -11,6 +11,15 @@ class Conversation(models.Model):
     (ver message_store.py).
     """
 
+    class Mode(models.TextChoices):
+        """Modo de estudo que o aluno escolhe ao abrir a conversa.
+
+        Os outros modos dos requisitos (Avaliador, Facilitador e Gerador
+        de Prompts) entram aqui quando tiverem as regras no tutor.
+        """
+
+        SOCRATIC = 'socratic', 'Socrático'
+
     # PROTECT: conversas são guardadas pelo prazo de retenção (LGPD)
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -26,6 +35,29 @@ class Conversation(models.Model):
         verbose_name='matéria',
     )
     title = models.CharField('título', max_length=200, blank=True)
+    # db_default: os scripts de dados fictícios inserem conversas direto
+    # por SQL, sem informar o modo
+    mode = models.CharField(
+        'modo de estudo',
+        max_length=20,
+        choices=Mode,
+        default=Mode.SOCRATIC,
+        db_default=Mode.SOCRATIC,
+    )
+    # Treino pela prova: a prova escolhida e os tópicos que o tutor listou
+    # (um por linha). Vazios na conversa comum
+    exam = models.ForeignKey(
+        'materials.Material',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='practice_conversations',
+        limit_choices_to={'kind': 'exam'},
+        verbose_name='prova do treino',
+    )
+    exam_topics = models.TextField(
+        'tópicos da prova', blank=True, default='', db_default=''
+    )
     created_at = models.DateTimeField('iniciada em', auto_now_add=True)
     updated_at = models.DateTimeField('última mensagem em', auto_now=True)
 
@@ -71,3 +103,90 @@ class ConversationAccessLog(models.Model):
 
     def __str__(self):
         return f'{self.viewer} abriu {self.conversation}'
+
+
+class ReplyFeedback(models.Model):
+    """Avaliação do aluno sobre uma resposta do tutor.
+
+    A resposta fica no MongoDB; aqui fica o ID dela. A avaliação fica no
+    SQL Server para as métricas (meta da V1: 90% de respostas úteis) e
+    para os avisos ao professor, que leem os pedidos de ajuda daqui.
+    """
+
+    class Rating(models.TextChoices):
+        USEFUL = 'useful', 'Útil'
+        NOT_USEFUL = 'not_useful', 'Não útil'
+
+    # PROTECT: as avaliações são guardadas junto com a conversa
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.PROTECT,
+        related_name='feedbacks',
+        verbose_name='conversa',
+    )
+    # ID da resposta no MongoDB (ObjectId em texto); uma avaliação por
+    # resposta, que o aluno pode mudar
+    message_id = models.CharField('resposta', max_length=24, unique=True)
+    rating = models.CharField(
+        'avaliação', max_length=20, choices=Rating, blank=True
+    )
+    report_to_teacher = models.BooleanField(
+        'avisar o professor', default=False
+    )
+    comment = models.TextField('comentário do aluno', blank=True)
+    created_at = models.DateTimeField('avaliada em', auto_now_add=True)
+    updated_at = models.DateTimeField('atualizada em', auto_now=True)
+
+    class Meta:
+        verbose_name = 'avaliação de resposta'
+        verbose_name_plural = 'avaliações de respostas'
+        ordering = ['-created_at']
+        constraints = [
+            # Toda avaliação diz se a resposta foi útil ou pede ajuda
+            models.CheckConstraint(
+                condition=~models.Q(rating='')
+                | models.Q(report_to_teacher=True),
+                name='reply_feedback_has_rating_or_report',
+            ),
+        ]
+
+    def __str__(self):
+        return f'Avaliação da resposta {self.message_id}'
+
+
+class InteractionUsage(models.Model):
+    """Tokens e custo de cada interação com o tutor (pergunta e resposta).
+
+    Serve para validar a conta interna de custo do piloto. O custo é
+    calculado com o preço vigente na hora e fica gravado; os tokens
+    também, para refazer a conta se o preço mudar.
+    """
+
+    # PROTECT: o registro de custo é guardado junto com a conversa
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.PROTECT,
+        related_name='usages',
+        verbose_name='conversa',
+    )
+    # ID da resposta do tutor no MongoDB (ObjectId em texto)
+    message_id = models.CharField('resposta', max_length=24, unique=True)
+    model = models.CharField('modelo', max_length=100)
+    input_tokens = models.PositiveIntegerField('tokens de entrada')
+    output_tokens = models.PositiveIntegerField('tokens de saída')
+    cost_usd = models.DecimalField(
+        'custo (US$)', max_digits=12, decimal_places=6
+    )
+    created_at = models.DateTimeField('registrado em', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'uso por interação'
+        verbose_name_plural = 'uso por interação'
+        ordering = ['-created_at']
+        indexes = [
+            # Relatórios de custo por período
+            models.Index(fields=['created_at'], name='usage_created_idx'),
+        ]
+
+    def __str__(self):
+        return f'Uso da resposta {self.message_id}'

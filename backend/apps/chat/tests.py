@@ -1,18 +1,30 @@
 import json
+from datetime import timedelta
+from decimal import Decimal
+from io import StringIO
 from unittest.mock import patch
 
 import httpx
+from django.conf import settings
 from django.contrib.auth.models import Group
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
+from django.core.management import call_command
+from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import Consent, User
 from apps.accounts.profiles import ADMIN_GROUP
-from apps.materials.models import Subject
+from apps.materials.models import Material, Subject
 
-from .llm import complete_chat
+from .exam_practice import (
+    ExamPracticeError,
+    parse_topics,
+    start_exam_practice,
+)
+from .feedback import rate_reply
+from .llm import ChatCompletion, complete_chat
 from .message_store import (
     Author,
     InputType,
@@ -20,14 +32,24 @@ from .message_store import (
     get_collection,
     list_messages,
 )
-from .models import Conversation, ConversationAccessLog
+from .models import (
+    Conversation,
+    ConversationAccessLog,
+    InteractionUsage,
+    ReplyFeedback,
+)
 from .tutor import (
     CONTEXT_CHUNKS,
     HISTORY_MESSAGES,
     MAX_QUESTION_LENGTH,
     NO_CHUNKS,
+    SOCRATIC_CHECKLIST,
+    SOCRATIC_RULES,
+    CreditLimitReachedError,
     TutorUnavailableError,
     answer_question,
+    credit_period_start,
+    remaining_credits,
 )
 
 # Banco separado no MongoDB, apagado ao fim dos testes
@@ -99,6 +121,73 @@ class MessageStoreTests(MongoTestCase):
         self.assertGreater(self.conversation.updated_at, before)
 
 
+class ReplyFeedbackTests(MongoTestCase):
+    """Avaliação das respostas do tutor pelo aluno."""
+
+    def setUp(self):
+        super().setUp()
+        add_message(self.conversation, Author.STUDENT, 'O que é inércia?')
+        self.reply_id = str(
+            add_message(self.conversation, Author.TUTOR, 'Vamos por partes.')
+        )
+
+    def test_rating_is_saved_and_linked_to_the_reply(self):
+        rate_reply(
+            self.conversation, self.reply_id, ReplyFeedback.Rating.USEFUL
+        )
+        feedback = ReplyFeedback.objects.get()
+        self.assertEqual(feedback.message_id, self.reply_id)
+        self.assertEqual(feedback.conversation, self.conversation)
+        self.assertEqual(feedback.rating, ReplyFeedback.Rating.USEFUL)
+        self.assertFalse(feedback.report_to_teacher)
+
+    def test_rating_again_replaces_the_previous_one(self):
+        rate_reply(
+            self.conversation, self.reply_id, ReplyFeedback.Rating.USEFUL
+        )
+        rate_reply(
+            self.conversation,
+            self.reply_id,
+            ReplyFeedback.Rating.NOT_USEFUL,
+            report_to_teacher=True,
+            comment='  A fórmula está diferente da aula. ',
+        )
+        feedback = ReplyFeedback.objects.get()
+        self.assertEqual(feedback.rating, ReplyFeedback.Rating.NOT_USEFUL)
+        self.assertTrue(feedback.report_to_teacher)
+        self.assertEqual(feedback.comment, 'A fórmula está diferente da aula.')
+
+    def test_student_can_ask_for_help_without_rating(self):
+        rate_reply(self.conversation, self.reply_id, report_to_teacher=True)
+        self.assertTrue(ReplyFeedback.objects.get().report_to_teacher)
+
+    def test_feedback_needs_rating_or_report(self):
+        for rating in ['', 'otima']:
+            with self.subTest(rating=rating):
+                with self.assertRaises(ValueError):
+                    rate_reply(self.conversation, self.reply_id, rating)
+        self.assertFalse(ReplyFeedback.objects.exists())
+
+    def test_only_tutor_replies_of_the_conversation_can_be_rated(self):
+        question_id = list_messages(self.conversation)[0]['id']
+        other = Conversation.objects.create(
+            student=self.conversation.student,
+            subject=self.conversation.subject,
+        )
+        cases = [
+            (self.conversation, question_id),
+            (self.conversation, 'nao-e-um-id'),
+            (other, self.reply_id),
+        ]
+        for conversation, message_id in cases:
+            with self.subTest(message_id=message_id):
+                with self.assertRaises(ObjectDoesNotExist):
+                    rate_reply(
+                        conversation, message_id, ReplyFeedback.Rating.USEFUL
+                    )
+        self.assertFalse(ReplyFeedback.objects.exists())
+
+
 class ConversationAdminTests(MongoTestCase):
     """Painel de conversas: leitura pelo administrador e rastro de acesso."""
 
@@ -148,14 +237,21 @@ class LLMClientTests(SimpleTestCase):
             requests.append(request)
             message = {'role': 'assistant', 'content': ' Vamos lá.\n'}
             return httpx.Response(
-                200, json={'choices': [{'message': message}]}
+                200,
+                json={
+                    'model': 'modelo-teste:3b',
+                    'choices': [{'message': message}],
+                    'usage': {'prompt_tokens': 1200, 'completion_tokens': 80},
+                },
             )
 
         messages = [{'role': 'user', 'content': 'O que é inércia?'}]
         with fake_api(handler):
             reply = complete_chat(messages, temperature=0.3, max_tokens=100)
 
-        self.assertEqual(reply, 'Vamos lá.')
+        self.assertEqual(
+            reply, ChatCompletion('Vamos lá.', 'modelo-teste:3b', 1200, 80)
+        )
         body = json.loads(requests[0].content)
         self.assertEqual(body['model'], 'modelo-teste')
         self.assertEqual(body['messages'], messages)
@@ -163,6 +259,17 @@ class LLMClientTests(SimpleTestCase):
         self.assertEqual(
             requests[0].headers['Authorization'], 'Bearer chave-teste'
         )
+
+    def test_missing_usage_counts_zero_tokens(self):
+        def handler(request):
+            message = {'role': 'assistant', 'content': 'Olá'}
+            return httpx.Response(
+                200, json={'choices': [{'message': message}]}
+            )
+
+        with fake_api(handler):
+            reply = complete_chat([], temperature=0.3, max_tokens=100)
+        self.assertEqual(reply, ChatCompletion('Olá', 'modelo-teste', 0, 0))
 
     def test_api_error_is_raised(self):
         with fake_api(lambda request: httpx.Response(500)):
@@ -180,7 +287,10 @@ CHUNKS = [
 ]
 
 
-@patch('apps.chat.tutor.complete_chat', return_value='Vamos por partes.')
+COMPLETION = ChatCompletion('Vamos por partes.', 'modelo-teste', 1200, 80)
+
+
+@patch('apps.chat.tutor.complete_chat', return_value=COMPLETION)
 @patch('apps.chat.tutor.search_chunks', return_value=CHUNKS)
 @patch('apps.chat.tutor.embed_texts', return_value=[[0.1, 0.2]])
 class TutorTests(MongoTestCase):
@@ -196,7 +306,7 @@ class TutorTests(MongoTestCase):
 
     def test_question_and_reply_are_saved(self, embed, search, complete):
         reply = answer_question(self.conversation, '  O que é inércia? ')
-        self.assertEqual(reply, 'Vamos por partes.')
+        self.assertEqual(reply.text, 'Vamos por partes.')
         saved = [
             (m['author'], m['content'])
             for m in list_messages(self.conversation)
@@ -208,6 +318,71 @@ class TutorTests(MongoTestCase):
                 (Author.TUTOR, 'Vamos por partes.'),
             ],
         )
+
+    def test_reply_has_the_saved_message_id(self, embed, search, complete):
+        reply = answer_question(self.conversation, 'O que é inércia?')
+        self.assertEqual(
+            list_messages(self.conversation)[1]['id'], reply.message_id
+        )
+
+    def test_reply_keeps_the_chunks_used(self, embed, search, complete):
+        answer_question(self.conversation, 'O que é inércia?')
+        question, reply = list_messages(self.conversation)
+        self.assertNotIn('sources', question)
+        self.assertEqual(
+            reply['sources'],
+            [
+                {
+                    'material_id': 1,
+                    'title': 'Aula 3 - Leis de Newton',
+                    'chunk_index': None,
+                    'text': CHUNKS[0]['text'],
+                    'score': 0.8,
+                }
+            ],
+        )
+
+    def test_reply_cites_each_material_once_with_link(
+        self, embed, search, complete
+    ):
+        teacher = User.objects.create(username='professor')
+        material = Material.objects.create(
+            subject=self.conversation.subject,
+            teacher=teacher,
+            title='Aula 3 - Leis de Newton',
+            kind=Material.Kind.SLIDES,
+            file='materials/2026/11/aula3.pptx',
+            status=Material.Status.APPROVED,
+            reviewed_by=teacher,
+            reviewed_at=timezone.now(),
+        )
+        chunk = {**CHUNKS[0], 'material_id': material.pk}
+        # Dois trechos do mesmo material e um de material que não existe mais
+        search.return_value = [
+            chunk,
+            {**chunk, 'text': 'Outro trecho da aula.'},
+            {**chunk, 'material_id': material.pk + 1, 'title': 'Lista 1'},
+        ]
+
+        reply = answer_question(self.conversation, 'O que é inércia?')
+
+        self.assertEqual(
+            [(s['material_id'], s['title']) for s in reply.sources],
+            [
+                (material.pk, 'Aula 3 - Leis de Newton'),
+                (material.pk + 1, 'Lista 1'),
+            ],
+        )
+        self.assertIn('materials/2026/11/aula3.pptx', reply.sources[0]['url'])
+        self.assertIsNone(reply.sources[1]['url'])
+
+    def test_reply_without_chunks_has_no_sources(
+        self, embed, search, complete
+    ):
+        search.return_value = []
+        reply = answer_question(self.conversation, 'Quem descobriu o Brasil?')
+        self.assertEqual(reply.sources, [])
+        self.assertEqual(list_messages(self.conversation)[1]['sources'], [])
 
     def test_search_stays_inside_the_subject(self, embed, search, complete):
         answer_question(self.conversation, 'O que é inércia?')
@@ -239,6 +414,51 @@ class TutorTests(MongoTestCase):
             question.endswith('Pergunta do aluno: O que é inércia?')
         )
 
+    def test_new_conversation_starts_in_socratic_mode(
+        self, embed, search, complete
+    ):
+        self.assertEqual(self.conversation.mode, Conversation.Mode.SOCRATIC)
+
+    def test_sql_insert_without_mode_gets_socratic(
+        self, embed, search, complete
+    ):
+        """Os scripts de dados fictícios inserem conversas sem o modo."""
+        now = timezone.now()
+        with connection.cursor() as cursor:
+            cursor.execute(
+                'INSERT INTO chat_conversation '
+                '(student_id, subject_id, title, created_at, updated_at) '
+                'VALUES (%s, %s, %s, %s, %s)',
+                [
+                    self.conversation.student_id,
+                    self.conversation.subject_id,
+                    'Inserida por SQL',
+                    now,
+                    now,
+                ],
+            )
+        inserted = Conversation.objects.get(title='Inserida por SQL')
+        self.assertEqual(inserted.mode, Conversation.Mode.SOCRATIC)
+
+    def test_socratic_mode_guides_with_questions(
+        self, embed, search, complete
+    ):
+        """No modo Socrático, o prompt traz as regras e o lembrete dele."""
+        answer_question(self.conversation, 'Qual é a resposta da questão 3?')
+
+        messages = complete.call_args.args[0]
+        system = messages[0]['content']
+        self.assertIn('no modo Socrático', system)
+        self.assertIn(SOCRATIC_RULES, system)
+        # As regras de todos os modos continuam valendo
+        self.assertIn('mudar de modo', system)
+        question = messages[-1]['content']
+        self.assertIn(SOCRATIC_CHECKLIST, question)
+        self.assertLess(
+            question.index(SOCRATIC_CHECKLIST),
+            question.index('Pergunta do aluno:'),
+        )
+
     def test_history_is_limited(self, embed, search, complete):
         for number in range(HISTORY_MESSAGES + 2):
             author = Author.STUDENT if number % 2 == 0 else Author.TUTOR
@@ -265,11 +485,111 @@ class TutorTests(MongoTestCase):
         complete.assert_not_called()
         self.assertEqual(list_messages(self.conversation), [])
 
+    @override_settings(TUTOR_CREDIT_LIMIT=100, TUTOR_CREDIT_PERIOD='month')
+    def test_question_after_the_100_credits_is_refused(
+        self, embed, search, complete
+    ):
+        # Os créditos contam as perguntas de todas as conversas do aluno
+        other = Conversation.objects.create(
+            student=self.conversation.student,
+            subject=self.conversation.subject,
+        )
+        get_collection().insert_many(
+            {
+                'conversation_id': other.pk,
+                'student_id': other.student_id,
+                'subject_id': other.subject_id,
+                'author': Author.STUDENT,
+                'content': f'pergunta {number}',
+                'input_type': InputType.TEXT,
+                'created_at': timezone.now(),
+            }
+            for number in range(99)
+        )
+        answer_question(self.conversation, 'Centésima pergunta')
+        self.assertEqual(remaining_credits(other.student_id), 0)
+
+        with self.assertRaisesMessage(
+            CreditLimitReachedError, 'Você usou os seus 100 créditos deste mês'
+        ):
+            answer_question(self.conversation, 'Pergunta 101')
+        self.assertEqual(complete.call_count, 1)
+        self.assertEqual(len(list_messages(self.conversation)), 2)
+
+    @override_settings(TUTOR_CREDIT_LIMIT=10, TUTOR_CREDIT_PERIOD='day')
+    def test_daily_period_has_its_own_message(self, embed, search, complete):
+        for number in range(10):
+            add_message(self.conversation, Author.STUDENT, f'p{number}')
+        with self.assertRaisesMessage(
+            CreditLimitReachedError, 'Você usou os seus 10 créditos de hoje'
+        ):
+            answer_question(self.conversation, 'Mais uma')
+
+    def test_credits_renew_with_the_period(self, embed, search, complete):
+        for period in ['month', 'day']:
+            with self.subTest(period=period):
+                get_collection().delete_many({})
+                with self.settings(
+                    TUTOR_CREDIT_LIMIT=1, TUTOR_CREDIT_PERIOD=period
+                ):
+                    add_message(self.conversation, Author.STUDENT, 'Antiga')
+                    before = credit_period_start() - timedelta(seconds=1)
+                    get_collection().update_many(
+                        {}, {'$set': {'created_at': before}}
+                    )
+                    student = self.conversation.student_id
+                    self.assertEqual(remaining_credits(student), 1)
+                    answer_question(self.conversation, 'Pergunta nova')
+                    self.assertEqual(remaining_credits(student), 0)
+
+    def test_period_starts_at_midnight_or_on_day_one(
+        self, embed, search, complete
+    ):
+        with self.settings(TUTOR_CREDIT_PERIOD='day'):
+            day = credit_period_start()
+        with self.settings(TUTOR_CREDIT_PERIOD='month'):
+            month = credit_period_start()
+        now = timezone.localtime()
+        self.assertEqual(
+            (day.date(), day.hour, day.minute), (now.date(), 0, 0)
+        )
+        self.assertEqual(
+            (month.day, month.month, month.hour), (1, now.month, 0)
+        )
+
+    @override_settings(TUTOR_CREDIT_LIMIT=1)
+    def test_failed_question_does_not_use_the_limit(
+        self, embed, search, complete
+    ):
+        complete.side_effect = [
+            httpx.ConnectError('sem conexão'),
+            ChatCompletion('Olá!', 'modelo-teste', 10, 2),
+        ]
+        with self.assertRaises(TutorUnavailableError):
+            answer_question(self.conversation, 'O que é inércia?')
+        reply = answer_question(self.conversation, 'O que é inércia?')
+        self.assertEqual(reply.text, 'Olá!')
+
     def test_failure_saves_nothing(self, embed, search, complete):
         complete.side_effect = httpx.ConnectError('sem conexão')
         with self.assertRaises(TutorUnavailableError):
             answer_question(self.conversation, 'O que é inércia?')
         self.assertEqual(list_messages(self.conversation), [])
+        self.assertFalse(InteractionUsage.objects.exists())
+
+    @override_settings(
+        LLM_PRICE_INPUT_PER_MTOK=Decimal('0.15'),
+        LLM_PRICE_OUTPUT_PER_MTOK=Decimal('0.60'),
+    )
+    def test_tokens_and_cost_are_recorded(self, embed, search, complete):
+        reply = answer_question(self.conversation, 'O que é inércia?')
+        usage = InteractionUsage.objects.get()
+        self.assertEqual(usage.conversation, self.conversation)
+        self.assertEqual(usage.message_id, reply.message_id)
+        self.assertEqual(usage.model, 'modelo-teste')
+        self.assertEqual((usage.input_tokens, usage.output_tokens), (1200, 80))
+        # 1200 × 0,15 / 1 milhão + 80 × 0,60 / 1 milhão
+        self.assertEqual(usage.cost_usd, Decimal('0.000228'))
 
     def test_empty_or_too_long_question_is_refused(
         self, embed, search, complete
@@ -279,3 +599,176 @@ class TutorTests(MongoTestCase):
                 with self.assertRaises(ValueError):
                     answer_question(self.conversation, question)
         embed.assert_not_called()
+
+
+class UsageReportTests(MongoTestCase):
+    """Totais de tokens e custo e a projeção do relatório."""
+
+    def setUp(self):
+        super().setUp()
+        for number, cost in enumerate(['0.001000', '0.002000']):
+            InteractionUsage.objects.create(
+                conversation=self.conversation,
+                message_id=f'{number:024d}',
+                model='modelo-teste',
+                input_tokens=1000,
+                output_tokens=100,
+                cost_usd=Decimal(cost),
+            )
+
+    def test_report_shows_totals_and_projection(self):
+        output = StringIO()
+        call_command('usage_report', projection=40000, stdout=output)
+        report = output.getvalue()
+        self.assertIn('Interações: 2', report)
+        self.assertIn('Tokens de entrada: 2000 (média 1000', report)
+        self.assertIn('Custo total: US$ 0.0030', report)
+        self.assertIn('Projeção para 40000 interações: US$ 60.00', report)
+
+    def test_report_without_interactions(self):
+        InteractionUsage.objects.all().delete()
+        output = StringIO()
+        call_command('usage_report', days=7, stdout=output)
+        self.assertIn('Interações: 0', output.getvalue())
+
+
+TOPICS_REPLY = ChatCompletion(
+    '- Leis de Newton\n2. Força de atrito\n* Plano inclinado.\n\n'
+    '- Leis de Newton',
+    'modelo-teste',
+    3000,
+    40,
+)
+
+
+@patch('apps.chat.exam_practice.complete_chat', return_value=TOPICS_REPLY)
+@patch(
+    'apps.chat.exam_practice.extract_text',
+    return_value='Questão 1: um bloco desce um plano inclinado...',
+)
+class ExamPracticeTests(MongoTestCase):
+    """Treino pela prova, com a leitura da prova e o modelo simulados."""
+
+    def setUp(self):
+        super().setUp()
+        Consent.objects.create(
+            user=self.conversation.student,
+            purpose=Consent.Purpose.SERVICE_USE,
+            terms_version='1.0',
+        )
+        teacher = User.objects.create(username='professor')
+        self.exam = Material.objects.create(
+            subject=self.conversation.subject,
+            teacher=teacher,
+            title='P1 de Física I',
+            kind=Material.Kind.EXAM,
+            file='materials/2026/11/p1.pdf',
+            status=Material.Status.APPROVED,
+            reviewed_by=teacher,
+            reviewed_at=timezone.now(),
+        )
+
+    def test_tutor_lists_the_topics_and_asks_which_to_study(
+        self, extract, complete
+    ):
+        reply = start_exam_practice(self.conversation, self.exam)
+
+        self.assertIn('Li a prova "P1 de Física I"', reply.text)
+        self.assertIn(
+            '1. Leis de Newton\n2. Força de atrito\n3. Plano inclinado',
+            reply.text,
+        )
+        self.assertIn('Qual ou quais você quer estudar?', reply.text)
+        self.conversation.refresh_from_db()
+        self.assertEqual(self.conversation.exam, self.exam)
+        self.assertEqual(
+            self.conversation.exam_topics,
+            'Leis de Newton\nForça de atrito\nPlano inclinado',
+        )
+        [message] = list_messages(self.conversation)
+        self.assertEqual(message['author'], Author.TUTOR)
+        self.assertEqual(message['id'], reply.message_id)
+        usage = InteractionUsage.objects.get()
+        self.assertEqual(usage.message_id, reply.message_id)
+        # A prova vai ao modelo junto com o pedido da lista
+        prompt = complete.call_args.args[0]
+        self.assertIn('plano inclinado', prompt[1]['content'])
+
+    def test_listing_topics_does_not_use_credits(self, extract, complete):
+        start_exam_practice(self.conversation, self.exam)
+        self.assertEqual(
+            remaining_credits(self.conversation.student_id),
+            settings.TUTOR_CREDIT_LIMIT,
+        )
+
+    @patch('apps.chat.tutor.complete_chat', return_value=COMPLETION)
+    @patch('apps.chat.tutor.search_chunks', return_value=CHUNKS)
+    @patch('apps.chat.tutor.embed_texts', return_value=[[0.1, 0.2]])
+    def test_next_questions_follow_the_chosen_topics(
+        self, embed, search, tutor_complete, extract, complete
+    ):
+        start_exam_practice(self.conversation, self.exam)
+        answer_question(self.conversation, 'Quero estudar o 2')
+
+        messages = tutor_complete.call_args.args[0]
+        system = messages[0]['content']
+        self.assertIn('se preparando para a prova "P1 de Física I"', system)
+        self.assertIn('2. Força de atrito', system)
+        self.assertIn('Nunca resolva', system)
+        # A lista de tópicos entra no histórico da conversa
+        self.assertEqual(messages[1]['role'], 'assistant')
+
+    def test_material_must_be_an_approved_exam_of_the_subject(
+        self, extract, complete
+    ):
+        other_subject = Subject.objects.create(code='QUI101', name='Química')
+        cases = {
+            'não é uma prova': {'kind': Material.Kind.SLIDES},
+            'outra matéria': {'subject': other_subject},
+            'não foi aprovada': {
+                'status': Material.Status.PENDING,
+                'reviewed_by': None,
+                'reviewed_at': None,
+            },
+        }
+        for message, changes in cases.items():
+            with self.subTest(message=message):
+                Material.objects.filter(pk=self.exam.pk).update(**changes)
+                exam = Material.objects.get(pk=self.exam.pk)
+                with self.assertRaisesMessage(ExamPracticeError, message):
+                    start_exam_practice(self.conversation, exam)
+                Material.objects.filter(pk=self.exam.pk).update(
+                    kind=Material.Kind.EXAM,
+                    subject=self.conversation.subject,
+                    status=Material.Status.APPROVED,
+                    reviewed_by=self.exam.reviewed_by,
+                    reviewed_at=self.exam.reviewed_at,
+                )
+        complete.assert_not_called()
+
+    def test_student_without_consent_is_refused(self, extract, complete):
+        Consent.objects.update(revoked_at=timezone.now())
+        with self.assertRaises(PermissionDenied):
+            start_exam_practice(self.conversation, self.exam)
+        complete.assert_not_called()
+
+    def test_failure_saves_nothing(self, extract, complete):
+        complete.side_effect = httpx.ConnectError('sem conexão')
+        with self.assertRaises(TutorUnavailableError):
+            start_exam_practice(self.conversation, self.exam)
+        self.conversation.refresh_from_db()
+        self.assertIsNone(self.conversation.exam)
+        self.assertEqual(list_messages(self.conversation), [])
+
+    def test_reply_without_topics_is_refused(self, extract, complete):
+        complete.return_value = ChatCompletion('  \n', 'modelo-teste', 10, 1)
+        with self.assertRaises(ExamPracticeError):
+            start_exam_practice(self.conversation, self.exam)
+
+
+class ParseTopicsTests(SimpleTestCase):
+    def test_markers_repeats_and_limit(self):
+        text = '\n'.join(f'{n}) Tópico {n % 10}' for n in range(1, 13))
+        self.assertEqual(
+            parse_topics(text), [f'Tópico {n}' for n in range(1, 9)]
+        )

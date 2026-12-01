@@ -7,6 +7,8 @@ automático após o prazo de retenção (MESSAGE_RETENTION_DAYS).
 from datetime import timedelta
 from functools import lru_cache
 
+from bson import ObjectId
+from bson.errors import InvalidId
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -43,6 +45,14 @@ def get_collection():
     collection.create_index(
         [('conversation_id', ASCENDING), ('created_at', ASCENDING)]
     )
+    # Contagem das perguntas do aluno no dia (limite diário do tutor)
+    collection.create_index(
+        [
+            ('student_id', ASCENDING),
+            ('author', ASCENDING),
+            ('created_at', ASCENDING),
+        ]
+    )
     # Índice TTL: o MongoDB apaga sozinho as mensagens mais antigas que o prazo
     retention = timedelta(days=settings.MESSAGE_RETENTION_DAYS)
     collection.create_index(
@@ -51,38 +61,78 @@ def get_collection():
     return collection
 
 
-def add_message(conversation, author, content, input_type=InputType.TEXT):
-    """Grava uma mensagem na conversa e atualiza a data da conversa."""
+def add_message(
+    conversation, author, content, input_type=InputType.TEXT, sources=None
+):
+    """Grava uma mensagem na conversa e atualiza a data da conversa.
+
+    As respostas do tutor guardam em sources os trechos dos materiais
+    usados para responder (B04).
+    """
     if author not in Author.values:
         raise ValueError(f'Autor de mensagem inválido: {author}')
     if input_type not in InputType.values:
         raise ValueError(f'Tipo de entrada inválido: {input_type}')
 
     now = timezone.now()
-    result = get_collection().insert_one(
-        {
-            'conversation_id': conversation.pk,
-            # Aluno e matéria repetidos na mensagem para consultas do
-            # refinamento e para atender pedidos de exclusão (LGPD)
-            'student_id': conversation.student_id,
-            'subject_id': conversation.subject_id,
-            'author': author,
-            'content': content,
-            'input_type': input_type,
-            'created_at': now,
-        }
-    )
+    document = {
+        'conversation_id': conversation.pk,
+        # Aluno e matéria repetidos na mensagem para consultas do
+        # refinamento e para atender pedidos de exclusão (LGPD)
+        'student_id': conversation.student_id,
+        'subject_id': conversation.subject_id,
+        'author': author,
+        'content': content,
+        'input_type': input_type,
+        'created_at': now,
+    }
+    if sources is not None:
+        document['sources'] = sources
+    result = get_collection().insert_one(document)
     # update() não dispara o auto_now, por isso a data vai explícita
     Conversation.objects.filter(pk=conversation.pk).update(updated_at=now)
     return result.inserted_id
 
 
 def list_messages(conversation, limit=100):
-    """Retorna as últimas mensagens da conversa, em ordem cronológica."""
+    """Retorna as últimas mensagens da conversa, em ordem cronológica.
+
+    Cada mensagem traz o seu ID em texto no campo id (usado para avaliar
+    as respostas do tutor).
+    """
     cursor = (
         get_collection()
-        .find({'conversation_id': conversation.pk}, {'_id': 0})
+        .find({'conversation_id': conversation.pk})
         .sort([('created_at', DESCENDING), ('_id', DESCENDING)])
         .limit(limit)
     )
-    return list(reversed(list(cursor)))
+    return [with_text_id(message) for message in reversed(list(cursor))]
+
+
+def count_student_questions(student_id, since):
+    """Conta as perguntas do aluno, em todas as conversas, desde a data."""
+    return get_collection().count_documents(
+        {
+            'student_id': student_id,
+            'author': Author.STUDENT,
+            'created_at': {'$gte': since},
+        }
+    )
+
+
+def get_message(conversation, message_id):
+    """Retorna a mensagem da conversa com esse ID, ou None se não houver."""
+    try:
+        object_id = ObjectId(message_id)
+    except (InvalidId, TypeError):
+        return None
+    message = get_collection().find_one(
+        {'_id': object_id, 'conversation_id': conversation.pk}
+    )
+    return with_text_id(message) if message else None
+
+
+def with_text_id(message):
+    """Troca o _id do MongoDB pelo campo id, em texto."""
+    message['id'] = str(message.pop('_id'))
+    return message
