@@ -24,6 +24,8 @@ class ConversationAdmin(admin.ModelAdmin):
         'subject',
         'title',
         'mode',
+        'exam',
+        'exam_topics',
         'created_at',
         'updated_at',
         'conversation_messages',

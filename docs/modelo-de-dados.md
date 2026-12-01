@@ -36,7 +36,7 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 
 | Modelo | Campos principais | Regras |
 |---|---|---|
-| `Conversation` | aluno, matéria, título, modo de estudo, iniciada em, última mensagem em | Não pode ser criada pelo painel. O modo começa como Socrático, também no próprio banco |
+| `Conversation` | aluno, matéria, título, modo de estudo, prova do treino, tópicos da prova, iniciada em, última mensagem em | Não pode ser criada pelo painel. O modo começa como Socrático, também no próprio banco. No treino pela prova, guarda a prova e os tópicos listados pelo tutor |
 | `ConversationAccessLog` | conversa, acessado por, acessado em | Criado sempre que alguém abre uma conversa no painel (rastro da LGPD). Ninguém altera nem apaga |
 | `ReplyFeedback` | conversa, resposta (ID no MongoDB), avaliação (útil / não útil), avisar o professor, comentário do aluno | Uma por resposta; avaliar de novo substitui a anterior. Precisa ter avaliação ou pedido de ajuda (regra no próprio banco). Gravada por `rate_reply()` em `chat/feedback.py`, que só aceita respostas do tutor da própria conversa. No painel, só consulta |
 | `InteractionUsage` | conversa, resposta (ID no MongoDB), modelo, tokens de entrada, tokens de saída, custo (US$), data | Um por resposta do tutor. O custo usa o preço vigente (`LLM_PRICE_INPUT_PER_MTOK` e `LLM_PRICE_OUTPUT_PER_MTOK`, em US$ por milhão de tokens; zero no Ollama local) e fica gravado. No painel, só consulta, com os totais no topo. Relatório: `python manage.py usage_report --days 30 --projection 40000` |
@@ -53,6 +53,13 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 7. Devolve um `TutorReply` com o texto e as fontes: uma por material, com título e link do arquivo (`cite_sources()`). O link é gerado na hora, porque o do S3 expira; material que deixou de estar aprovado aparece sem link. Para as respostas do histórico, `cite_sources()` refaz as fontes a partir dos trechos gravados.
 
 Pergunta e resposta só são gravadas se o tutor conseguir responder. Falha do modelo, dos embeddings ou do Qdrant vira `TutorUnavailableError`, para a tela pedir que o aluno tente de novo.
+
+**Treino pela prova** (`start_exam_practice()` em `chat/exam_practice.py`):
+
+1. Confere se o material é uma prova aprovada da matéria da conversa e se o aluno tem aceite ativo.
+2. Lê a prova (até 12.000 caracteres, com o mesmo extrator da indexação) e pede ao modelo a lista dos tópicos cobrados, no máximo 8.
+3. Grava a prova e os tópicos na conversa e uma mensagem do tutor com a lista numerada, perguntando qual ou quais o aluno quer estudar. Os tokens e o custo são registrados; listar os tópicos não gasta crédito.
+4. Daí em diante, a conversa segue por `answer_question()`, com as regras do treino no prompt: trabalhar só os tópicos escolhidos, um por vez, com perguntas no estilo da prova, sem resolver as questões.
 
 ### knowledge: base de conhecimento
 

@@ -5,6 +5,7 @@ from io import StringIO
 from unittest.mock import patch
 
 import httpx
+from django.conf import settings
 from django.contrib.auth.models import Group
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.core.management import call_command
@@ -17,6 +18,11 @@ from apps.accounts.models import Consent, User
 from apps.accounts.profiles import ADMIN_GROUP
 from apps.materials.models import Material, Subject
 
+from .exam_practice import (
+    ExamPracticeError,
+    parse_topics,
+    start_exam_practice,
+)
 from .feedback import rate_reply
 from .llm import ChatCompletion, complete_chat
 from .message_store import (
@@ -624,3 +630,145 @@ class UsageReportTests(MongoTestCase):
         output = StringIO()
         call_command('usage_report', days=7, stdout=output)
         self.assertIn('Interações: 0', output.getvalue())
+
+
+TOPICS_REPLY = ChatCompletion(
+    '- Leis de Newton\n2. Força de atrito\n* Plano inclinado.\n\n'
+    '- Leis de Newton',
+    'modelo-teste',
+    3000,
+    40,
+)
+
+
+@patch('apps.chat.exam_practice.complete_chat', return_value=TOPICS_REPLY)
+@patch(
+    'apps.chat.exam_practice.extract_text',
+    return_value='Questão 1: um bloco desce um plano inclinado...',
+)
+class ExamPracticeTests(MongoTestCase):
+    """Treino pela prova, com a leitura da prova e o modelo simulados."""
+
+    def setUp(self):
+        super().setUp()
+        Consent.objects.create(
+            user=self.conversation.student,
+            purpose=Consent.Purpose.SERVICE_USE,
+            terms_version='1.0',
+        )
+        teacher = User.objects.create(username='professor')
+        self.exam = Material.objects.create(
+            subject=self.conversation.subject,
+            teacher=teacher,
+            title='P1 de Física I',
+            kind=Material.Kind.EXAM,
+            file='materials/2026/11/p1.pdf',
+            status=Material.Status.APPROVED,
+            reviewed_by=teacher,
+            reviewed_at=timezone.now(),
+        )
+
+    def test_tutor_lists_the_topics_and_asks_which_to_study(
+        self, extract, complete
+    ):
+        reply = start_exam_practice(self.conversation, self.exam)
+
+        self.assertIn('Li a prova "P1 de Física I"', reply.text)
+        self.assertIn(
+            '1. Leis de Newton\n2. Força de atrito\n3. Plano inclinado',
+            reply.text,
+        )
+        self.assertIn('Qual ou quais você quer estudar?', reply.text)
+        self.conversation.refresh_from_db()
+        self.assertEqual(self.conversation.exam, self.exam)
+        self.assertEqual(
+            self.conversation.exam_topics,
+            'Leis de Newton\nForça de atrito\nPlano inclinado',
+        )
+        [message] = list_messages(self.conversation)
+        self.assertEqual(message['author'], Author.TUTOR)
+        self.assertEqual(message['id'], reply.message_id)
+        usage = InteractionUsage.objects.get()
+        self.assertEqual(usage.message_id, reply.message_id)
+        # A prova vai ao modelo junto com o pedido da lista
+        prompt = complete.call_args.args[0]
+        self.assertIn('plano inclinado', prompt[1]['content'])
+
+    def test_listing_topics_does_not_use_credits(self, extract, complete):
+        start_exam_practice(self.conversation, self.exam)
+        self.assertEqual(
+            remaining_credits(self.conversation.student_id),
+            settings.TUTOR_CREDIT_LIMIT,
+        )
+
+    @patch('apps.chat.tutor.complete_chat', return_value=COMPLETION)
+    @patch('apps.chat.tutor.search_chunks', return_value=CHUNKS)
+    @patch('apps.chat.tutor.embed_texts', return_value=[[0.1, 0.2]])
+    def test_next_questions_follow_the_chosen_topics(
+        self, embed, search, tutor_complete, extract, complete
+    ):
+        start_exam_practice(self.conversation, self.exam)
+        answer_question(self.conversation, 'Quero estudar o 2')
+
+        messages = tutor_complete.call_args.args[0]
+        system = messages[0]['content']
+        self.assertIn('se preparando para a prova "P1 de Física I"', system)
+        self.assertIn('2. Força de atrito', system)
+        self.assertIn('Nunca resolva', system)
+        # A lista de tópicos entra no histórico da conversa
+        self.assertEqual(messages[1]['role'], 'assistant')
+
+    def test_material_must_be_an_approved_exam_of_the_subject(
+        self, extract, complete
+    ):
+        other_subject = Subject.objects.create(code='QUI101', name='Química')
+        cases = {
+            'não é uma prova': {'kind': Material.Kind.SLIDES},
+            'outra matéria': {'subject': other_subject},
+            'não foi aprovada': {
+                'status': Material.Status.PENDING,
+                'reviewed_by': None,
+                'reviewed_at': None,
+            },
+        }
+        for message, changes in cases.items():
+            with self.subTest(message=message):
+                Material.objects.filter(pk=self.exam.pk).update(**changes)
+                exam = Material.objects.get(pk=self.exam.pk)
+                with self.assertRaisesMessage(ExamPracticeError, message):
+                    start_exam_practice(self.conversation, exam)
+                Material.objects.filter(pk=self.exam.pk).update(
+                    kind=Material.Kind.EXAM,
+                    subject=self.conversation.subject,
+                    status=Material.Status.APPROVED,
+                    reviewed_by=self.exam.reviewed_by,
+                    reviewed_at=self.exam.reviewed_at,
+                )
+        complete.assert_not_called()
+
+    def test_student_without_consent_is_refused(self, extract, complete):
+        Consent.objects.update(revoked_at=timezone.now())
+        with self.assertRaises(PermissionDenied):
+            start_exam_practice(self.conversation, self.exam)
+        complete.assert_not_called()
+
+    def test_failure_saves_nothing(self, extract, complete):
+        complete.side_effect = httpx.ConnectError('sem conexão')
+        with self.assertRaises(TutorUnavailableError):
+            start_exam_practice(self.conversation, self.exam)
+        self.conversation.refresh_from_db()
+        self.assertIsNone(self.conversation.exam)
+        self.assertEqual(list_messages(self.conversation), [])
+
+    def test_reply_without_topics_is_refused(self, extract, complete):
+        complete.return_value = ChatCompletion('  \n', 'modelo-teste', 10, 1)
+        with self.assertRaises(ExamPracticeError):
+            start_exam_practice(self.conversation, self.exam)
+
+
+class ParseTopicsTests(SimpleTestCase):
+    def test_markers_repeats_and_limit(self):
+        text = '\n'.join(f'{n}) Tópico {n % 10}' for n in range(1, 13))
+        self.assertEqual(
+            parse_topics(text), [f'Tópico {n}' for n in range(1, 9)]
+        )
