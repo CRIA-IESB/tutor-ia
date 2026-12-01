@@ -11,6 +11,15 @@ class Conversation(models.Model):
     (ver message_store.py).
     """
 
+    class Mode(models.TextChoices):
+        """Modo de estudo que o aluno escolhe ao abrir a conversa.
+
+        Os outros modos dos requisitos (Avaliador, Facilitador e Gerador
+        de Prompts) entram aqui quando tiverem as regras no tutor.
+        """
+
+        SOCRATIC = 'socratic', 'Socrático'
+
     # PROTECT: conversas são guardadas pelo prazo de retenção (LGPD)
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -26,6 +35,15 @@ class Conversation(models.Model):
         verbose_name='matéria',
     )
     title = models.CharField('título', max_length=200, blank=True)
+    # db_default: os scripts de dados fictícios inserem conversas direto
+    # por SQL, sem informar o modo
+    mode = models.CharField(
+        'modo de estudo',
+        max_length=20,
+        choices=Mode,
+        default=Mode.SOCRATIC,
+        db_default=Mode.SOCRATIC,
+    )
     created_at = models.DateTimeField('iniciada em', auto_now_add=True)
     updated_at = models.DateTimeField('última mensagem em', auto_now=True)
 

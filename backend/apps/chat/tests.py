@@ -4,6 +4,7 @@ from unittest.mock import patch
 import httpx
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
+from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -26,6 +27,8 @@ from .tutor import (
     HISTORY_MESSAGES,
     MAX_QUESTION_LENGTH,
     NO_CHUNKS,
+    SOCRATIC_CHECKLIST,
+    SOCRATIC_RULES,
     TutorUnavailableError,
     answer_question,
 )
@@ -237,6 +240,51 @@ class TutorTests(MongoTestCase):
         )
         self.assertTrue(
             question.endswith('Pergunta do aluno: O que é inércia?')
+        )
+
+    def test_new_conversation_starts_in_socratic_mode(
+        self, embed, search, complete
+    ):
+        self.assertEqual(self.conversation.mode, Conversation.Mode.SOCRATIC)
+
+    def test_sql_insert_without_mode_gets_socratic(
+        self, embed, search, complete
+    ):
+        """Os scripts de dados fictícios inserem conversas sem o modo."""
+        now = timezone.now()
+        with connection.cursor() as cursor:
+            cursor.execute(
+                'INSERT INTO chat_conversation '
+                '(student_id, subject_id, title, created_at, updated_at) '
+                'VALUES (%s, %s, %s, %s, %s)',
+                [
+                    self.conversation.student_id,
+                    self.conversation.subject_id,
+                    'Inserida por SQL',
+                    now,
+                    now,
+                ],
+            )
+        inserted = Conversation.objects.get(title='Inserida por SQL')
+        self.assertEqual(inserted.mode, Conversation.Mode.SOCRATIC)
+
+    def test_socratic_mode_guides_with_questions(
+        self, embed, search, complete
+    ):
+        """No modo Socrático, o prompt traz as regras e o lembrete dele."""
+        answer_question(self.conversation, 'Qual é a resposta da questão 3?')
+
+        messages = complete.call_args.args[0]
+        system = messages[0]['content']
+        self.assertIn('no modo Socrático', system)
+        self.assertIn(SOCRATIC_RULES, system)
+        # As regras de todos os modos continuam valendo
+        self.assertIn('mudar de modo', system)
+        question = messages[-1]['content']
+        self.assertIn(SOCRATIC_CHECKLIST, question)
+        self.assertLess(
+            question.index(SOCRATIC_CHECKLIST),
+            question.index('Pergunta do aluno:'),
         )
 
     def test_history_is_limited(self, embed, search, complete):
