@@ -39,6 +39,7 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 | `Conversation` | aluno, matéria, título, modo de estudo, iniciada em, última mensagem em | Não pode ser criada pelo painel. O modo começa como Socrático, também no próprio banco |
 | `ConversationAccessLog` | conversa, acessado por, acessado em | Criado sempre que alguém abre uma conversa no painel (rastro da LGPD). Ninguém altera nem apaga |
 | `ReplyFeedback` | conversa, resposta (ID no MongoDB), avaliação (útil / não útil), avisar o professor, comentário do aluno | Uma por resposta; avaliar de novo substitui a anterior. Precisa ter avaliação ou pedido de ajuda (regra no próprio banco). Gravada por `rate_reply()` em `chat/feedback.py`, que só aceita respostas do tutor da própria conversa. No painel, só consulta |
+| `InteractionUsage` | conversa, resposta (ID no MongoDB), modelo, tokens de entrada, tokens de saída, custo (US$), data | Um por resposta do tutor. O custo usa o preço vigente (`LLM_PRICE_INPUT_PER_MTOK` e `LLM_PRICE_OUTPUT_PER_MTOK`, em US$ por milhão de tokens; zero no Ollama local) e fica gravado. No painel, só consulta, com os totais no topo. Relatório: `python manage.py usage_report --days 30 --projection 40000` |
 | Mensagens (MongoDB, coleção `chat_messages`) | conversa, aluno, matéria, autor (aluno / tutor), texto, entrada (texto / áudio), data, trechos usados (só nas respostas do tutor) | Gravadas e lidas por `message_store.py`. Pergunta por áudio guarda só o texto. Cada resposta guarda o material, o título, a posição, o texto e a nota dos trechos que o tutor recebeu. Índice TTL apaga as mensagens após `MESSAGE_RETENTION_DAYS` (padrão: 1825 dias) |
 
 **Pergunta ao tutor** (`answer_question()` em `chat/tutor.py`):
@@ -48,7 +49,8 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 3. Busca no Qdrant os 5 trechos mais parecidos com a pergunta, só na matéria da conversa.
 4. Monta o prompt: as regras do modo de estudo da conversa, as 6 últimas mensagens e, junto da pergunta, os trechos e um lembrete das regras do modo.
 5. Pede a resposta ao modelo de conversa (`chat/llm.py`, API compatível com OpenAI: Ollama no desenvolvimento).
-6. Devolve um `TutorReply` com o texto e as fontes: uma por material, com título e link do arquivo (`cite_sources()`). O link é gerado na hora, porque o do S3 expira; material que deixou de estar aprovado aparece sem link. Para as respostas do histórico, `cite_sources()` refaz as fontes a partir dos trechos gravados.
+6. Grava a pergunta e a resposta e registra os tokens e o custo da resposta (`InteractionUsage`).
+7. Devolve um `TutorReply` com o texto e as fontes: uma por material, com título e link do arquivo (`cite_sources()`). O link é gerado na hora, porque o do S3 expira; material que deixou de estar aprovado aparece sem link. Para as respostas do histórico, `cite_sources()` refaz as fontes a partir dos trechos gravados.
 
 Pergunta e resposta só são gravadas se o tutor conseguir responder. Falha do modelo, dos embeddings ou do Qdrant vira `TutorUnavailableError`, para a tela pedir que o aluno tente de novo.
 

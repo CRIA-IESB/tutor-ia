@@ -138,3 +138,41 @@ class ReplyFeedback(models.Model):
 
     def __str__(self):
         return f'Avaliação da resposta {self.message_id}'
+
+
+class InteractionUsage(models.Model):
+    """Tokens e custo de cada interação com o tutor (pergunta e resposta).
+
+    Serve para validar a conta interna de custo do piloto. O custo é
+    calculado com o preço vigente na hora e fica gravado; os tokens
+    também, para refazer a conta se o preço mudar.
+    """
+
+    # PROTECT: o registro de custo é guardado junto com a conversa
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.PROTECT,
+        related_name='usages',
+        verbose_name='conversa',
+    )
+    # ID da resposta do tutor no MongoDB (ObjectId em texto)
+    message_id = models.CharField('resposta', max_length=24, unique=True)
+    model = models.CharField('modelo', max_length=100)
+    input_tokens = models.PositiveIntegerField('tokens de entrada')
+    output_tokens = models.PositiveIntegerField('tokens de saída')
+    cost_usd = models.DecimalField(
+        'custo (US$)', max_digits=12, decimal_places=6
+    )
+    created_at = models.DateTimeField('registrado em', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'uso por interação'
+        verbose_name_plural = 'uso por interação'
+        ordering = ['-created_at']
+        indexes = [
+            # Relatórios de custo por período
+            models.Index(fields=['created_at'], name='usage_created_idx'),
+        ]
+
+    def __str__(self):
+        return f'Uso da resposta {self.message_id}'

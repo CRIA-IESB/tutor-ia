@@ -1,10 +1,13 @@
 import json
 from datetime import timedelta
+from decimal import Decimal
+from io import StringIO
 from unittest.mock import patch
 
 import httpx
 from django.contrib.auth.models import Group
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
+from django.core.management import call_command
 from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -15,7 +18,7 @@ from apps.accounts.profiles import ADMIN_GROUP
 from apps.materials.models import Material, Subject
 
 from .feedback import rate_reply
-from .llm import complete_chat
+from .llm import ChatCompletion, complete_chat
 from .message_store import (
     Author,
     InputType,
@@ -23,7 +26,12 @@ from .message_store import (
     get_collection,
     list_messages,
 )
-from .models import Conversation, ConversationAccessLog, ReplyFeedback
+from .models import (
+    Conversation,
+    ConversationAccessLog,
+    InteractionUsage,
+    ReplyFeedback,
+)
 from .tutor import (
     CONTEXT_CHUNKS,
     HISTORY_MESSAGES,
@@ -221,14 +229,21 @@ class LLMClientTests(SimpleTestCase):
             requests.append(request)
             message = {'role': 'assistant', 'content': ' Vamos lá.\n'}
             return httpx.Response(
-                200, json={'choices': [{'message': message}]}
+                200,
+                json={
+                    'model': 'modelo-teste:3b',
+                    'choices': [{'message': message}],
+                    'usage': {'prompt_tokens': 1200, 'completion_tokens': 80},
+                },
             )
 
         messages = [{'role': 'user', 'content': 'O que é inércia?'}]
         with fake_api(handler):
             reply = complete_chat(messages, temperature=0.3, max_tokens=100)
 
-        self.assertEqual(reply, 'Vamos lá.')
+        self.assertEqual(
+            reply, ChatCompletion('Vamos lá.', 'modelo-teste:3b', 1200, 80)
+        )
         body = json.loads(requests[0].content)
         self.assertEqual(body['model'], 'modelo-teste')
         self.assertEqual(body['messages'], messages)
@@ -236,6 +251,17 @@ class LLMClientTests(SimpleTestCase):
         self.assertEqual(
             requests[0].headers['Authorization'], 'Bearer chave-teste'
         )
+
+    def test_missing_usage_counts_zero_tokens(self):
+        def handler(request):
+            message = {'role': 'assistant', 'content': 'Olá'}
+            return httpx.Response(
+                200, json={'choices': [{'message': message}]}
+            )
+
+        with fake_api(handler):
+            reply = complete_chat([], temperature=0.3, max_tokens=100)
+        self.assertEqual(reply, ChatCompletion('Olá', 'modelo-teste', 0, 0))
 
     def test_api_error_is_raised(self):
         with fake_api(lambda request: httpx.Response(500)):
@@ -253,7 +279,10 @@ CHUNKS = [
 ]
 
 
-@patch('apps.chat.tutor.complete_chat', return_value='Vamos por partes.')
+COMPLETION = ChatCompletion('Vamos por partes.', 'modelo-teste', 1200, 80)
+
+
+@patch('apps.chat.tutor.complete_chat', return_value=COMPLETION)
 @patch('apps.chat.tutor.search_chunks', return_value=CHUNKS)
 @patch('apps.chat.tutor.embed_texts', return_value=[[0.1, 0.2]])
 class TutorTests(MongoTestCase):
@@ -480,7 +509,10 @@ class TutorTests(MongoTestCase):
     def test_failed_question_does_not_use_the_limit(
         self, embed, search, complete
     ):
-        complete.side_effect = [httpx.ConnectError('sem conexão'), 'Olá!']
+        complete.side_effect = [
+            httpx.ConnectError('sem conexão'),
+            ChatCompletion('Olá!', 'modelo-teste', 10, 2),
+        ]
         with self.assertRaises(TutorUnavailableError):
             answer_question(self.conversation, 'O que é inércia?')
         reply = answer_question(self.conversation, 'O que é inércia?')
@@ -491,6 +523,21 @@ class TutorTests(MongoTestCase):
         with self.assertRaises(TutorUnavailableError):
             answer_question(self.conversation, 'O que é inércia?')
         self.assertEqual(list_messages(self.conversation), [])
+        self.assertFalse(InteractionUsage.objects.exists())
+
+    @override_settings(
+        LLM_PRICE_INPUT_PER_MTOK=Decimal('0.15'),
+        LLM_PRICE_OUTPUT_PER_MTOK=Decimal('0.60'),
+    )
+    def test_tokens_and_cost_are_recorded(self, embed, search, complete):
+        reply = answer_question(self.conversation, 'O que é inércia?')
+        usage = InteractionUsage.objects.get()
+        self.assertEqual(usage.conversation, self.conversation)
+        self.assertEqual(usage.message_id, reply.message_id)
+        self.assertEqual(usage.model, 'modelo-teste')
+        self.assertEqual((usage.input_tokens, usage.output_tokens), (1200, 80))
+        # 1200 × 0,15 / 1 milhão + 80 × 0,60 / 1 milhão
+        self.assertEqual(usage.cost_usd, Decimal('0.000228'))
 
     def test_empty_or_too_long_question_is_refused(
         self, embed, search, complete
@@ -500,3 +547,34 @@ class TutorTests(MongoTestCase):
                 with self.assertRaises(ValueError):
                     answer_question(self.conversation, question)
         embed.assert_not_called()
+
+
+class UsageReportTests(MongoTestCase):
+    """Totais de tokens e custo e a projeção do relatório."""
+
+    def setUp(self):
+        super().setUp()
+        for number, cost in enumerate(['0.001000', '0.002000']):
+            InteractionUsage.objects.create(
+                conversation=self.conversation,
+                message_id=f'{number:024d}',
+                model='modelo-teste',
+                input_tokens=1000,
+                output_tokens=100,
+                cost_usd=Decimal(cost),
+            )
+
+    def test_report_shows_totals_and_projection(self):
+        output = StringIO()
+        call_command('usage_report', projection=40000, stdout=output)
+        report = output.getvalue()
+        self.assertIn('Interações: 2', report)
+        self.assertIn('Tokens de entrada: 2000 (média 1000', report)
+        self.assertIn('Custo total: US$ 0.0030', report)
+        self.assertIn('Projeção para 40000 interações: US$ 60.00', report)
+
+    def test_report_without_interactions(self):
+        InteractionUsage.objects.all().delete()
+        output = StringIO()
+        call_command('usage_report', days=7, stdout=output)
+        self.assertIn('Interações: 0', output.getvalue())
