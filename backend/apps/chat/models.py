@@ -30,12 +30,16 @@ class Conversation(models.Model):
 
         Cada modo tem as suas regras no tutor (tutor.MODE_RULES). A turma
         define quais ficam habilitados (materials.Classroom).
+
+        Por decisão do time (01/12/2026), só o Socrático fica ativo. Para
+        reativar um modo, descomente a linha dele aqui e as linhas dele em
+        MODE_RULES e MODE_CHECKLISTS (tutor.py), e gere a migration.
         """
 
         SOCRATIC = 'socratic', 'Socrático'
-        EVALUATOR = 'evaluator', 'Avaliador'
-        FACILITATOR = 'facilitator', 'Facilitador'
-        PROMPT_GENERATOR = 'prompt_generator', 'Gerador de prompts'
+        # EVALUATOR = 'evaluator', 'Avaliador'
+        # FACILITATOR = 'facilitator', 'Facilitador'
+        # PROMPT_GENERATOR = 'prompt_generator', 'Gerador de prompts'
 
     # PROTECT: conversas são guardadas pelo prazo de retenção (LGPD)
     student = models.ForeignKey(

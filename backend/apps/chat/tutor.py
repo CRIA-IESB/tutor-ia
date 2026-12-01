@@ -107,7 +107,9 @@ uma pergunta que leve o aluno ao próximo passo.
 3. A resposta termina com uma única pergunta para o aluno?"""
 
 # Avaliador, Facilitador e Gerador de prompts: regras que o Pablo definiu
-# para o protótipo em 29/11/2026, adaptadas ao formato daqui
+# para o protótipo em 29/11/2026, adaptadas ao formato daqui. Os modos estão
+# desativados (só o Socrático fica ativo, ver Conversation.Mode); as regras
+# ficam prontas para quando forem reativados.
 EVALUATOR_RULES = """\
 Modo Avaliador: você treina o aluno com questões e corrige as respostas.
 - Proponha uma questão por vez sobre o tema, tirada dos trechos, sem a \
@@ -154,15 +156,15 @@ conteúdo direto?"""
 # Regras e lembrete de cada modo de estudo
 MODE_RULES = {
     Conversation.Mode.SOCRATIC: SOCRATIC_RULES,
-    Conversation.Mode.EVALUATOR: EVALUATOR_RULES,
-    Conversation.Mode.FACILITATOR: FACILITATOR_RULES,
-    Conversation.Mode.PROMPT_GENERATOR: PROMPT_GENERATOR_RULES,
+    # Conversation.Mode.EVALUATOR: EVALUATOR_RULES,
+    # Conversation.Mode.FACILITATOR: FACILITATOR_RULES,
+    # Conversation.Mode.PROMPT_GENERATOR: PROMPT_GENERATOR_RULES,
 }
 MODE_CHECKLISTS = {
     Conversation.Mode.SOCRATIC: SOCRATIC_CHECKLIST,
-    Conversation.Mode.EVALUATOR: EVALUATOR_CHECKLIST,
-    Conversation.Mode.FACILITATOR: FACILITATOR_CHECKLIST,
-    Conversation.Mode.PROMPT_GENERATOR: PROMPT_GENERATOR_CHECKLIST,
+    # Conversation.Mode.EVALUATOR: EVALUATOR_CHECKLIST,
+    # Conversation.Mode.FACILITATOR: FACILITATOR_CHECKLIST,
+    # Conversation.Mode.PROMPT_GENERATOR: PROMPT_GENERATOR_CHECKLIST,
 }
 
 # Treino pela prova: o aluno escolhe os tópicos que o tutor listou

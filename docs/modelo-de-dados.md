@@ -83,7 +83,7 @@ Se o material for recusado depois de indexado, a tarefa `remove_material_from_in
 |---|---|---|
 | `Transcription` | gravação de aula, status, texto, modelo do Whisper, duração, erro | Só para gravações dos professores; o worker com Whisper ainda vai ser escrito |
 
-**Modos de estudo** (`Conversation.Mode`): Socrático, Avaliador, Facilitador e Gerador de prompts. Cada um tem regras e um lembrete próprios no prompt (`MODE_RULES` e `MODE_CHECKLISTS` em `chat/tutor.py`); os três últimos usam as regras que o Pablo definiu para o protótipo. **Objetivos** (`StudyObjective`): Tirar dúvidas, Aprender do zero, Testar conhecimentos, Preparar apresentação, Montar plano de estudos e Gerar prompts.
+**Modos de estudo** (`Conversation.Mode`): por decisão do time (01/12/2026), só o **Socrático** está ativo. Avaliador, Facilitador e Gerador de prompts estão comentados no código, com as regras prontas (as que o Pablo definiu para o protótipo): para reativar, descomentar as linhas deles em `Conversation.Mode`, `MODE_RULES` e `MODE_CHECKLISTS` e gerar a migration. **Objetivos** (`StudyObjective`): Tirar dúvidas, Aprender do zero, Testar conhecimentos, Preparar apresentação, Montar plano de estudos e Gerar prompts.
 
 ## Pendências conhecidas
 

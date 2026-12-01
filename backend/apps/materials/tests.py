@@ -235,6 +235,10 @@ class ClassroomTests(TestCase):
             **fields,
         )
 
+    def test_only_socratic_mode_is_active(self):
+        """Decisão do time: os outros modos ficam comentados por enquanto."""
+        self.assertEqual(Conversation.Mode.values, ['socratic'])
+
     def test_new_classroom_enables_everything(self):
         classroom = self.classroom()
         self.assertEqual(classroom.enabled_objectives, StudyObjective.values)
@@ -284,7 +288,7 @@ class ClassroomTests(TestCase):
 
     def test_copy_to_other_classrooms(self):
         source = self.classroom(
-            enabled_objectives=['test_knowledge'], enabled_modes=['evaluator']
+            enabled_objectives=['test_knowledge'], enabled_modes=['socratic']
         )
         b = self.classroom(code='B')
         c = self.classroom(code='C')
@@ -295,19 +299,19 @@ class ClassroomTests(TestCase):
         for target in (b, c):
             target.refresh_from_db()
             self.assertEqual(target.enabled_objectives, ['test_knowledge'])
-            self.assertEqual(target.enabled_modes, ['evaluator'])
+            self.assertEqual(target.enabled_modes, ['socratic'])
         # A cópia é independente: mudar a origem não muda as outras
-        source.enabled_modes.append('socratic')
+        source.enabled_objectives.append('study_plan')
         source.save()
         b.refresh_from_db()
-        self.assertEqual(b.enabled_modes, ['evaluator'])
+        self.assertEqual(b.enabled_objectives, ['test_knowledge'])
 
     def test_previous_is_latest_earlier_period_of_same_teacher(self):
         other_teacher = User.objects.create(username='outro')
         other_subject = Subject.objects.create(code='QUI101', name='Química')
         oldest = self.classroom(period='2025.1')
         previous = self.classroom(
-            period='2025.2', enabled_modes=['facilitator']
+            period='2025.2', enabled_objectives=['study_plan']
         )
         self.classroom(period='2026.1', teacher=other_teacher)
         self.classroom(period='2026.1', code='B', subject=other_subject)
@@ -320,7 +324,7 @@ class ClassroomTests(TestCase):
 
         self.assertEqual(copy_from_previous(current), previous)
         current.refresh_from_db()
-        self.assertEqual(current.enabled_modes, ['facilitator'])
+        self.assertEqual(current.enabled_objectives, ['study_plan'])
 
     def test_copy_from_previous_without_previous(self):
         with self.assertRaises(ObjectDoesNotExist):
@@ -376,7 +380,7 @@ class ClassroomAdminTests(TestCase):
             period='2026.1',
             code='A',
             enabled_objectives=['study_plan'],
-            enabled_modes=['facilitator'],
+            enabled_modes=['socratic'],
         )
         other = Classroom.objects.create(
             subject=self.subject,
@@ -390,7 +394,7 @@ class ClassroomAdminTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         new = Classroom.objects.get(period='2026.2', code='A')
-        self.assertEqual(new.enabled_modes, ['facilitator'])
+        self.assertEqual(new.enabled_objectives, ['study_plan'])
         other.refresh_from_db()
         self.assertEqual(other.enabled_objectives, ['study_plan'])
 
@@ -400,7 +404,7 @@ class ClassroomAdminTests(TestCase):
             teacher=self.teacher,
             period='2026.1',
             code='A',
-            enabled_modes=['evaluator'],
+            enabled_objectives=['generate_prompts'],
         )
         current = Classroom.objects.create(
             subject=self.subject,
@@ -417,4 +421,4 @@ class ClassroomAdminTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         current.refresh_from_db()
-        self.assertEqual(current.enabled_modes, ['evaluator'])
+        self.assertEqual(current.enabled_objectives, ['generate_prompts'])
