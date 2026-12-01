@@ -27,6 +27,7 @@
 | Modelo | Campos principais | Regras |
 |---|---|---|
 | `Subject` | código, nome | Código único |
+| `Classroom` (turma) | matéria, professor, período (ex.: 2026.2), turma (ex.: A), objetivos habilitados, modos habilitados | Matéria + período + turma é único. Turma nova começa com todos os objetivos e modos; nunca fica com a lista vazia nem com opção que não existe. A configuração pode ser copiada para outras turmas ou trazida da turma anterior (mesma matéria e professor, último período antes), por `materials/classrooms.py` e pelo painel |
 | `Material` | matéria, professor, título, tipo, arquivo, status, revisado por, revisado em, motivo da recusa, ativo | Começa como pendente e ativo. Revisado sempre tem revisor e data; recusado sempre tem motivo. As duas regras valem no próprio banco. A **situação** mostrada nas telas (`availability`) junta revisão, indexação e ativo: aguardando revisão, recusado, na fila, processando, disponível, erro ou desativado |
 | `TeachingGuidance` | material, habilidades, personalidade | Um por material; preenchido pelo professor depois da aprovação |
 
@@ -82,6 +83,8 @@ Se o material for recusado depois de indexado, a tarefa `remove_material_from_in
 |---|---|---|
 | `Transcription` | gravação de aula, status, texto, modelo do Whisper, duração, erro | Só para gravações dos professores; o worker com Whisper ainda vai ser escrito |
 
+**Modos de estudo** (`Conversation.Mode`): Socrático, Avaliador, Facilitador e Gerador de prompts. Cada um tem regras e um lembrete próprios no prompt (`MODE_RULES` e `MODE_CHECKLISTS` em `chat/tutor.py`); os três últimos usam as regras que o Pablo definiu para o protótipo. **Objetivos** (`StudyObjective`): Tirar dúvidas, Aprender do zero, Testar conhecimentos, Preparar apresentação, Montar plano de estudos e Gerar prompts.
+
 ## Pendências conhecidas
 
 - **Acesso ao painel:** além de estar no grupo Administrador, a pessoa precisa ter "Membro da equipe" (`is_staff`) marcado. Quando o SSO do IESB chegar, isso deve ser automático.
@@ -91,6 +94,6 @@ Se o material for recusado depois de indexado, a tarefa `remove_material_from_in
 - **PDF escaneado:** o MarkItDown não faz OCR. Para esses casos, o Docling pode entrar como segundo extrator.
 - **Provedor de embeddings do piloto:** ainda não escolhido. Até lá, o Ollama local cobre o desenvolvimento.
 - **Qualidade das respostas:** o modelo de desenvolvimento (`qwen2.5:3b`, o que cabe numa GPU de 4 GB) não segue bem as regras de ensino: em testes, entregou resultados de exercícios e fugiu de perguntas fora do material. A avaliação de verdade precisa ser feita com o modelo do piloto.
-- **Requisitos oficiais ainda fora do tutor:** os outros modos de atuação (hoje só existe o Socrático), avisos ao professor (os pedidos de ajuda já ficam em `ReplyFeedback`), resposta assíncrona com limite de 30 s e créditos comprados ou extras (os créditos por período já existem). Dependem do documento de arquitetura.
+- **Requisitos oficiais ainda fora do tutor:** aplicar a configuração da turma ao abrir a conversa (a conversa ainda não guarda a turma nem o objetivo), avisos ao professor (os pedidos de ajuda já ficam em `ReplyFeedback`), resposta assíncrona com limite de 30 s e créditos comprados ou extras (os créditos por período já existem). Dependem do documento de arquitetura.
 - **Banco de testes:** o banco que o Django cria para os testes usa a compatibilidade padrão do SQL Server 2022, não a 130 (2016).
 - **Usuário do MongoDB:** o ambiente local usa o usuário root; produção precisa de um usuário só da aplicação.

@@ -1,8 +1,10 @@
 from django.conf import settings
-from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 
 from apps.accounts.profiles import TEACHER_GROUP
+from apps.chat.models import Conversation, StudyObjective
 
 
 class Subject(models.Model):
@@ -18,6 +20,87 @@ class Subject(models.Model):
 
     def __str__(self):
         return f'{self.code} - {self.name}'
+
+
+def all_objectives():
+    """Turma nova começa com todos os objetivos habilitados."""
+    return list(StudyObjective.values)
+
+
+def all_modes():
+    """Turma nova começa com todos os modos habilitados."""
+    return list(Conversation.Mode.values)
+
+
+class Classroom(models.Model):
+    """Turma: uma matéria dada por um professor num período (ex.: 2026.2, A).
+
+    Guarda a configuração do tutor na turma: quais objetivos e modos de
+    estudo os alunos podem escolher. Os dois são listas de códigos
+    (StudyObjective e Conversation.Mode) e nunca ficam vazios.
+    """
+
+    subject = models.ForeignKey(
+        Subject,
+        on_delete=models.PROTECT,
+        related_name='classrooms',
+        verbose_name='matéria',
+    )
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='classrooms',
+        limit_choices_to={'groups__name': TEACHER_GROUP},
+        verbose_name='professor',
+    )
+    # Ano e semestre, como 2026.2: em texto, a ordem alfabética é a do tempo
+    period = models.CharField(
+        'período',
+        max_length=7,
+        validators=[
+            RegexValidator(
+                r'^\d{4}\.[12]$', 'Use o formato ano.semestre, como 2026.2.'
+            )
+        ],
+    )
+    code = models.CharField(
+        'turma', max_length=20, help_text='Ex.: A, B, Noturno.'
+    )
+    enabled_objectives = models.JSONField(
+        'objetivos habilitados', default=all_objectives
+    )
+    enabled_modes = models.JSONField('modos habilitados', default=all_modes)
+    created_at = models.DateTimeField('criada em', auto_now_add=True)
+    updated_at = models.DateTimeField('atualizada em', auto_now=True)
+
+    class Meta:
+        verbose_name = 'turma'
+        verbose_name_plural = 'turmas'
+        ordering = ['-period', 'subject__name', 'code']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['subject', 'period', 'code'],
+                name='classroom_subject_period_code_unique',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.subject.name} · {self.period} · {self.code}'
+
+    def clean(self):
+        """Os objetivos e modos precisam existir e ter ao menos um de cada."""
+        errors = {}
+        for field, choices in (
+            ('enabled_objectives', StudyObjective),
+            ('enabled_modes', Conversation.Mode),
+        ):
+            values = getattr(self, field)
+            if not isinstance(values, list) or not values:
+                errors[field] = 'Habilite ao menos uma opção.'
+            elif set(values) - set(choices.values):
+                errors[field] = 'Há opções que não existem.'
+        if errors:
+            raise ValidationError(errors)
 
 
 class Material(models.Model):

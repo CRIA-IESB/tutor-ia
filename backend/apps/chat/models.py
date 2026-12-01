@@ -4,6 +4,20 @@ from django.db import models
 from apps.accounts.profiles import STUDENT_GROUP
 
 
+class StudyObjective(models.TextChoices):
+    """Objetivo que o aluno escolhe ao começar a estudar (tela inicial).
+
+    A turma define quais ficam habilitados (materials.Classroom).
+    """
+
+    ASK_QUESTIONS = 'ask_questions', 'Tirar dúvidas'
+    LEARN_FROM_SCRATCH = 'learn_from_scratch', 'Aprender do zero'
+    TEST_KNOWLEDGE = 'test_knowledge', 'Testar conhecimentos'
+    PREPARE_PRESENTATION = 'prepare_presentation', 'Preparar apresentação'
+    STUDY_PLAN = 'study_plan', 'Montar plano de estudos'
+    GENERATE_PROMPTS = 'generate_prompts', 'Gerar prompts'
+
+
 class Conversation(models.Model):
     """Conversa de um aluno com o tutor em uma matéria.
 
@@ -14,11 +28,14 @@ class Conversation(models.Model):
     class Mode(models.TextChoices):
         """Modo de estudo que o aluno escolhe ao abrir a conversa.
 
-        Os outros modos dos requisitos (Avaliador, Facilitador e Gerador
-        de Prompts) entram aqui quando tiverem as regras no tutor.
+        Cada modo tem as suas regras no tutor (tutor.MODE_RULES). A turma
+        define quais ficam habilitados (materials.Classroom).
         """
 
         SOCRATIC = 'socratic', 'Socrático'
+        EVALUATOR = 'evaluator', 'Avaliador'
+        FACILITATOR = 'facilitator', 'Facilitador'
+        PROMPT_GENERATOR = 'prompt_generator', 'Gerador de prompts'
 
     # PROTECT: conversas são guardadas pelo prazo de retenção (LGPD)
     student = models.ForeignKey(
