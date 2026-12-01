@@ -112,9 +112,10 @@ class TutorUnavailableError(Exception):
 
 @dataclass(frozen=True)
 class TutorReply:
-    """Resposta do tutor e as fontes citadas, uma por material."""
+    """Resposta do tutor, o ID dela (para a avaliação) e as fontes citadas."""
 
     text: str
+    message_id: str
     sources: list
 
 
@@ -171,8 +172,14 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
         for chunk in chunks
     ]
     add_message(conversation, Author.STUDENT, question, input_type)
-    add_message(conversation, Author.TUTOR, reply, sources=used_chunks)
-    return TutorReply(text=reply, sources=cite_sources(used_chunks))
+    message_id = add_message(
+        conversation, Author.TUTOR, reply, sources=used_chunks
+    )
+    return TutorReply(
+        text=reply,
+        message_id=str(message_id),
+        sources=cite_sources(used_chunks),
+    )
 
 
 def cite_sources(chunks):

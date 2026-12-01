@@ -7,6 +7,8 @@ automático após o prazo de retenção (MESSAGE_RETENTION_DAYS).
 from datetime import timedelta
 from functools import lru_cache
 
+from bson import ObjectId
+from bson.errors import InvalidId
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -85,11 +87,33 @@ def add_message(
 
 
 def list_messages(conversation, limit=100):
-    """Retorna as últimas mensagens da conversa, em ordem cronológica."""
+    """Retorna as últimas mensagens da conversa, em ordem cronológica.
+
+    Cada mensagem traz o seu ID em texto no campo id (usado para avaliar
+    as respostas do tutor).
+    """
     cursor = (
         get_collection()
-        .find({'conversation_id': conversation.pk}, {'_id': 0})
+        .find({'conversation_id': conversation.pk})
         .sort([('created_at', DESCENDING), ('_id', DESCENDING)])
         .limit(limit)
     )
-    return list(reversed(list(cursor)))
+    return [with_text_id(message) for message in reversed(list(cursor))]
+
+
+def get_message(conversation, message_id):
+    """Retorna a mensagem da conversa com esse ID, ou None se não houver."""
+    try:
+        object_id = ObjectId(message_id)
+    except (InvalidId, TypeError):
+        return None
+    message = get_collection().find_one(
+        {'_id': object_id, 'conversation_id': conversation.pk}
+    )
+    return with_text_id(message) if message else None
+
+
+def with_text_id(message):
+    """Troca o _id do MongoDB pelo campo id, em texto."""
+    message['id'] = str(message.pop('_id'))
+    return message
