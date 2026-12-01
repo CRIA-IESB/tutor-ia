@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 
 from apps.accounts.profiles import TEACHER_GROUP
@@ -20,7 +21,12 @@ class Subject(models.Model):
 
 
 class Material(models.Model):
-    """Arquivo do professor; só alimenta o tutor depois de aprovado."""
+    """Arquivo do professor; só alimenta o tutor depois de aprovado.
+
+    O status de revisão diz se o material foi aprovado; a situação
+    (availability) junta a revisão, a indexação e o ativo, e é o que as
+    telas mostram.
+    """
 
     class Kind(models.TextChoices):
         LECTURE_RECORDING = 'lecture_recording', 'Gravação de aula'
@@ -33,6 +39,17 @@ class Material(models.Model):
         PENDING = 'pending', 'Pendente'
         APPROVED = 'approved', 'Aprovado'
         REJECTED = 'rejected', 'Recusado'
+
+    class Availability(models.TextChoices):
+        """Situação do material mostrada nas telas."""
+
+        AWAITING_REVIEW = 'awaiting_review', 'Aguardando revisão'
+        REJECTED = 'rejected', 'Recusado'
+        QUEUED = 'queued', 'Na fila'
+        PROCESSING = 'processing', 'Processando'
+        AVAILABLE = 'available', 'Disponível'
+        ERROR = 'error', 'Erro'
+        DISABLED = 'disabled', 'Desativado'
 
     subject = models.ForeignKey(
         Subject,
@@ -68,6 +85,10 @@ class Material(models.Model):
     )
     reviewed_at = models.DateTimeField('revisado em', null=True, blank=True)
     rejection_reason = models.TextField('motivo da recusa', blank=True)
+    # Desativado: sai das respostas do tutor sem apagar o arquivo nem o
+    # histórico. db_default: os scripts de dados fictícios inserem
+    # materiais direto por SQL
+    active = models.BooleanField('ativo', default=True, db_default=True)
     created_at = models.DateTimeField('enviado em', auto_now_add=True)
     updated_at = models.DateTimeField('atualizado em', auto_now=True)
 
@@ -101,6 +122,28 @@ class Material(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def availability(self):
+        """Situação do material, juntando revisão, indexação e ativo."""
+        # Import aqui: o app knowledge depende deste modelo
+        from apps.knowledge.models import IngestionJob
+
+        if not self.active:
+            return self.Availability.DISABLED
+        if self.status == self.Status.PENDING:
+            return self.Availability.AWAITING_REVIEW
+        if self.status == self.Status.REJECTED:
+            return self.Availability.REJECTED
+        try:
+            job_status = self.ingestion_job.status
+        except ObjectDoesNotExist:
+            job_status = None
+        return {
+            IngestionJob.Status.EXTRACTING: self.Availability.PROCESSING,
+            IngestionJob.Status.INDEXED: self.Availability.AVAILABLE,
+            IngestionJob.Status.FAILED: self.Availability.ERROR,
+        }.get(job_status, self.Availability.QUEUED)
 
 
 class TeachingGuidance(models.Model):

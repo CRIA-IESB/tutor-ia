@@ -29,14 +29,41 @@ def review_material(material, reviewer, status, reason=''):
     )
     with transaction.atomic():
         material.save()
-        # As tarefas só vão para a fila depois que a revisão estiver gravada
-        if status == Material.Status.APPROVED:
-            job, _ = IngestionJob.objects.update_or_create(
-                material=material,
-                defaults={'status': IngestionJob.Status.QUEUED, 'error': ''},
-            )
-            transaction.on_commit(lambda: ingest_material.delay(job.pk))
-        elif IngestionJob.objects.filter(material=material).exists():
-            transaction.on_commit(
-                lambda: remove_material_from_index.delay(material.pk)
-            )
+        # Material desativado só volta para o índice quando for reativado
+        if status == Material.Status.APPROVED and material.active:
+            queue_ingestion(material)
+        elif status == Material.Status.REJECTED:
+            remove_from_index(material)
+
+
+def set_material_active(material, active):
+    """Desativa ou reativa um material, sem apagar o arquivo nem a revisão.
+
+    Desativado, o material sai do índice e das respostas do tutor.
+    Reativado, volta para a fila de indexação se estiver aprovado.
+    """
+    material.active = active
+    with transaction.atomic():
+        material.save(update_fields=['active', 'updated_at'])
+        if not active:
+            remove_from_index(material)
+        elif material.status == Material.Status.APPROVED:
+            queue_ingestion(material)
+
+
+def queue_ingestion(material):
+    """Coloca o material na fila de indexação depois que a transação gravar."""
+    job, _ = IngestionJob.objects.update_or_create(
+        material=material,
+        defaults={'status': IngestionJob.Status.QUEUED, 'error': ''},
+    )
+    # A tarefa só vai para a fila depois que a mudança estiver gravada
+    transaction.on_commit(lambda: ingest_material.delay(job.pk))
+
+
+def remove_from_index(material):
+    """Tira do índice os trechos do material, se ele já foi indexado."""
+    if IngestionJob.objects.filter(material=material).exists():
+        transaction.on_commit(
+            lambda: remove_material_from_index.delay(material.pk)
+        )

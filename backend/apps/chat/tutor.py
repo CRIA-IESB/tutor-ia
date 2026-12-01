@@ -274,13 +274,14 @@ def cite_sources(chunks):
 
     Serve tanto para a resposta nova quanto para as do histórico (campo
     sources da mensagem). O link é gerado na hora porque o do S3 expira.
-    Material que deixou de estar aprovado continua citado, mas sem link.
+    Material que deixou de estar aprovado, ou foi desativado, continua
+    citado, mas sem link.
     """
     titles = {}
     for chunk in chunks:
         titles.setdefault(chunk['material_id'], chunk['title'])
     approved = Material.objects.filter(
-        pk__in=titles, status=Material.Status.APPROVED
+        pk__in=titles, status=Material.Status.APPROVED, active=True
     ).in_bulk()
     return [
         {

@@ -376,6 +376,12 @@ class TutorTests(MongoTestCase):
         self.assertIn('materials/2026/11/aula3.pptx', reply.sources[0]['url'])
         self.assertIsNone(reply.sources[1]['url'])
 
+        # Material desativado continua citado, mas sem link
+        Material.objects.filter(pk=material.pk).update(active=False)
+        reply = answer_question(self.conversation, 'E a segunda lei?')
+        self.assertEqual(reply.sources[0]['title'], 'Aula 3 - Leis de Newton')
+        self.assertIsNone(reply.sources[0]['url'])
+
     def test_reply_without_chunks_has_no_sources(
         self, embed, search, complete
     ):
@@ -730,6 +736,7 @@ class ExamPracticeTests(MongoTestCase):
                 'reviewed_by': None,
                 'reviewed_at': None,
             },
+            'foi desativada': {'active': False},
         }
         for message, changes in cases.items():
             with self.subTest(message=message):
@@ -740,6 +747,7 @@ class ExamPracticeTests(MongoTestCase):
                 Material.objects.filter(pk=self.exam.pk).update(
                     kind=Material.Kind.EXAM,
                     subject=self.conversation.subject,
+                    active=True,
                     status=Material.Status.APPROVED,
                     reviewed_by=self.exam.reviewed_by,
                     reviewed_at=self.exam.reviewed_at,

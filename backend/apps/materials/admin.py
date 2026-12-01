@@ -2,7 +2,7 @@ from django import forms
 from django.contrib import admin, messages
 
 from .models import Material, Subject, TeachingGuidance
-from .services import review_material
+from .services import review_material, set_material_active
 
 
 @admin.register(Subject)
@@ -49,17 +49,33 @@ class MaterialAdmin(admin.ModelAdmin):
         'teacher',
         'kind',
         'status',
+        'availability_label',
         'created_at',
     ]
-    list_filter = ['status', 'kind', 'subject']
+    list_filter = ['status', 'active', 'kind', 'subject']
     search_fields = ['title', 'subject__name', 'teacher__username']
+    # O ativo muda só pelas ações, que tiram o material do índice ou o
+    # colocam de volta
     readonly_fields = [
+        'availability_label',
+        'active',
         'reviewed_by',
         'reviewed_at',
         'created_at',
         'updated_at',
     ]
-    actions = ['approve_selected']
+    actions = [
+        'approve_selected',
+        'deactivate_selected',
+        'reactivate_selected',
+    ]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related('ingestion_job')
+
+    @admin.display(description='situação')
+    def availability_label(self, obj):
+        return obj.availability.label
 
     def save_model(self, request, obj, form, change):
         """Quando o status muda, a revisão passa pelo serviço de revisão."""
@@ -82,4 +98,28 @@ class MaterialAdmin(admin.ModelAdmin):
             approved += 1
         self.message_user(
             request, f'{approved} material(is) aprovado(s).', messages.SUCCESS
+        )
+
+    @admin.action(description='Desativar materiais selecionados')
+    def deactivate_selected(self, request, queryset):
+        """Tira os materiais das respostas do tutor, sem apagar."""
+        materials = queryset.filter(active=True)
+        for material in materials:
+            set_material_active(material, False)
+        self.message_user(
+            request,
+            f'{len(materials)} material(is) desativado(s).',
+            messages.SUCCESS,
+        )
+
+    @admin.action(description='Reativar materiais selecionados')
+    def reactivate_selected(self, request, queryset):
+        """Reativa os materiais; os aprovados voltam para a indexação."""
+        materials = queryset.filter(active=False)
+        for material in materials:
+            set_material_active(material, True)
+        self.message_user(
+            request,
+            f'{len(materials)} material(is) reativado(s).',
+            messages.SUCCESS,
         )
