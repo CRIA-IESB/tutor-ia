@@ -1,0 +1,8 @@
+/* "Esta resposta ajudou?" com Útil / Não útil em cada resposta do tutor (avaliacao.js) */
+.avaliacao { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.avaliacao button { border: 1px solid var(--line); background: var(--surface); color: #8c1730; border-radius: 10px; padding: 5px 12px; font-size: 12px; font-weight: 700; }
+.avaliacao button:hover { background: var(--rose); }
+.avaliacao button[aria-pressed="true"] { background: var(--wine); border-color: var(--wine); color: #fff; }
+.avaliacao-status { font-size: 12px; }
+.avaliacao + .btn-professor { margin-top: 8px; }
+[data-theme="dark"] .avaliacao button:not([aria-pressed="true"]) { color: #ff8a98; }

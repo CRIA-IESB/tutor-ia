@@ -258,11 +258,13 @@
     }
     return payload;
   }
-  function addBubble(role, text, fontes) {
+  function addBubble(role, text, fontes, respostaId) {
     const empty = document.getElementById('empty-chat');
     if (empty) empty.remove();
     const row = document.createElement('div');
     row.className = 'bubble-row ' + (role==='user'?'user-row':'assistant-row');
+    // id da resposta: o avaliacao.js põe o "Esta resposta ajudou?" com ele
+    if (respostaId) row.dataset.respostaId = respostaId;
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
     const heading = document.createElement('strong');
@@ -323,6 +325,12 @@
     } catch (err) { alert('Não foi possível iniciar: '+err.message); }
     finally {button.disabled=false;}
   });
+  // Ctrl + Enter (ou Command + Enter no Mac) envia a pergunta sem precisar do mouse
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    document.getElementById('chat-form').requestSubmit();
+  });
   document.getElementById('chat-form').addEventListener('submit', async (e) => {
     e.preventDefault(); if (pending || semCreditos) return;
     const question=input.value.trim(); if (!question) return;
@@ -330,7 +338,7 @@
     try {
       const result=await post('enviar',{pergunta:question});
       addBubble('user',result.user);
-      addBubble('assistant',result.answer,result.fontes);
+      addBubble('assistant',result.answer,result.fontes,result.resposta_id);
       interactions=result.turns;
       summary.textContent='Você possui '+interactions+' interação(ões) nesta sessão.';
       resume.hidden=false;
