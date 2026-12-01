@@ -1,8 +1,82 @@
 /* "Esta resposta ajudou?" com Útil / Não útil em cada resposta do tutor (avaliacao.js) */
-.avaliacao { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 12px; color: var(--muted); }
-.avaliacao button { border: 1px solid var(--line); background: var(--surface); color: #8c1730; border-radius: 10px; padding: 5px 12px; font-size: 12px; font-weight: 700; }
-.avaliacao button:hover { background: var(--rose); }
-.avaliacao button[aria-pressed="true"] { background: var(--wine); border-color: var(--wine); color: #fff; }
-.avaliacao-status { font-size: 12px; }
-.avaliacao + .btn-professor { margin-top: 8px; }
-[data-theme="dark"] .avaliacao button:not([aria-pressed="true"]) { color: #ff8a98; }
+.avaliacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #e6e7ea);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted, #808285);
+}
+
+.avaliacao button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line, #e6e7ea);
+  background: var(--surface, #ffffff);
+  color: var(--wine, #66121f);
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+/* Ícones SVG nos botões Útil e Não útil */
+.avaliacao button::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+.avaliacao button[data-avaliacao="util"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10v12'/%3E%3Cpath d='M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10v12'/%3E%3Cpath d='M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z'/%3E%3C/svg%3E");
+}
+
+.avaliacao button[data-avaliacao="nao_util"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 14V2'/%3E%3Cpath d='M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 14V2'/%3E%3Cpath d='M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z'/%3E%3C/svg%3E");
+}
+
+.avaliacao button:hover {
+  background: var(--rose, #fff0f2);
+  border-color: var(--red, #d92936);
+  color: var(--wine, #66121f);
+}
+
+.avaliacao button[aria-pressed="true"] {
+  background: var(--wine, #66121f);
+  border-color: var(--wine, #66121f);
+  color: #ffffff;
+}
+
+.avaliacao-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wine, #66121f);
+}
+
+.avaliacao + .btn-professor {
+  margin-top: 8px;
+}
+
+[data-theme="dark"] .avaliacao button:not([aria-pressed="true"]) {
+  color: #ff8a98;
+}
+
+[data-theme="dark"] .avaliacao-status {
+  color: #ff8a98;
+}

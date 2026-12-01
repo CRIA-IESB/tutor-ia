@@ -320,3 +320,13 @@ body[data-view="chat"] .topbar .topbar-actions {
   .crumb strong { font-size: 11px; }
   .avatar { display: none; }
 }
+
+/* =========================================================
+   MODOS DESATIVADOS INICIALMENTE (Apenas Socrático ativo)
+   Para reabilitar os modos futuramente, remova/comente este bloco.
+   ========================================================= */
+.modes-heading,
+.modes-grid,
+.modo-troca {
+  display: none !important;
+}

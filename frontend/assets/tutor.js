@@ -3,6 +3,18 @@
   const home = document.getElementById('page-home');
   const chat = document.getElementById('page-chat');
   if (!home || !chat) return;
+
+  // Define o favicon oficial (livro aberto vinho IESB) na aba do navegador
+  const faviconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23651420'/%3E%3Cpath d='M7 9h5a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H7zM25 9h-5a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h6z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+  let linkIcon = document.querySelector("link[rel*='icon']");
+  if (!linkIcon) {
+    linkIcon = document.createElement('link');
+    linkIcon.rel = 'icon';
+    document.head.appendChild(linkIcon);
+  }
+  linkIcon.type = 'image/svg+xml';
+  linkIcon.href = faviconSvg;
+
   const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
   const conversation = document.getElementById('conversation');
   const alertBox = document.getElementById('chat-alert');
@@ -19,7 +31,7 @@
   let provaSelecionada = 'P1';
   let interactions = conversation.querySelectorAll('.user-row').length;
 
-  // Garante o CSS dos cartões, ícones e seletor de prova com visual harmônico IESB
+  // Estilos dos cartões de tópicos e seletor de prova
   const existingStyle = document.getElementById('treino-prova-styles');
   if (existingStyle) existingStyle.remove();
   const st = document.createElement('style');
@@ -57,18 +69,23 @@
     const url = new URL(location.href);
     if (isChat) url.searchParams.set('view', 'chat');
     else url.searchParams.delete('view');
-    history[replace ? 'replaceState' : 'pushState']({view:which}, '', url.pathname + url.search);
-    window.scrollTo({top:0,left:0,behavior:'instant'});
-    if (isChat) requestAnimationFrame(() => {conversation.scrollTop = conversation.scrollHeight;});
+    history[replace ? 'replaceState' : 'pushState']({ view: which }, '', url.pathname + url.search);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    if (isChat) requestAnimationFrame(() => { conversation.scrollTop = conversation.scrollHeight; });
   }
+
   function showError(message) {
+    if (!alertBox) return;
     alertBox.textContent = message;
     alertBox.hidden = false;
   }
+
   function clearError() {
+    if (!alertBox) return;
     alertBox.textContent = '';
     alertBox.hidden = true;
   }
+
   function renderCreditos(textoBruto) {
     if (!credits) return;
     const fonte = String(textoBruto ?? credits.textContent ?? '');
@@ -85,9 +102,11 @@
 
     if (restantes === 0) {
       semCreditos = true;
-      input.disabled = true;
-      sendButton.disabled = true;
-      input.placeholder = 'Limite diário de interações atingido.';
+      if (input) {
+        input.disabled = true;
+        input.placeholder = 'Limite diário de interações atingido.';
+      }
+      if (sendButton) sendButton.disabled = true;
       showError('Você atingiu o limite de interações de hoje. Volte amanhã para continuar estudando com o tutor.');
     }
   }
@@ -226,163 +245,196 @@
     actions.append(status, btnEstudar);
     wrapper.append(header, grid, actions);
 
-    // Esconde o texto cru do markdown e insere os cartões como irmão dentro de .bubble (imune ao markdown.js)
     mdContainer.style.display = 'none';
     mdContainer.insertAdjacentElement('afterend', wrapper);
   }
 
   function scanTopicos() {
-    conversation.querySelectorAll('.assistant-row .bubble > div[data-md], .assistant-row .bubble > div:not(.topicos-card-box)').forEach(enhanceTopicosProva);
-  }
-  scanTopicos();
-  // Reaplica após o markdown.js finalizar a renderização inicial
-  setTimeout(scanTopicos, 50);
-  setTimeout(scanTopicos, 250);
-  new MutationObserver(scanTopicos).observe(conversation, { childList: true, subtree: true });
-
-  async function post(action, fields={}) {
-    const form = new FormData();
-    form.set('csrf', token);
-    form.set('acao', action);
-    Object.entries(fields).forEach(([key,value]) => form.set(key,value));
-    const response = await fetch('tutor.php', {
-      method:'POST', body:form, credentials:'same-origin',
-      headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'},
-      cache:'no-store'
+    conversation.querySelectorAll('.assistant-row .bubble > div[data-md], .assistant-row .bubble > div').forEach((el) => {
+      if (!el.classList.contains('topicos-card-box') && !el.classList.contains('avaliacao')) {
+        enhanceTopicosProva(el);
+      }
     });
-    const payload = await response.json().catch(() => {throw Error('Resposta inesperada do PHP. Consulte o log do servidor.');});
-    if (!response.ok || !payload.ok) {
-      const error = Error(payload.error || 'Falha na comunicação.');
-      error.payload = payload;
-      throw error;
-    }
-    return payload;
   }
-  function addBubble(role, text, fontes, respostaId) {
-    const empty = document.getElementById('empty-chat');
-    if (empty) empty.remove();
+
+  const observer = new MutationObserver(() => scanTopicos());
+  observer.observe(conversation, { childList: true, subtree: true });
+  scanTopicos();
+
+  function addMessage(role, text, meta = {}) {
+    conversation.querySelector('#chat-empty')?.remove();
     const row = document.createElement('div');
-    row.className = 'bubble-row ' + (role==='user'?'user-row':'assistant-row');
-    // id da resposta: o avaliacao.js põe o "Esta resposta ajudou?" com ele
-    if (respostaId) row.dataset.respostaId = respostaId;
+    row.className = `bubble-row ${role === 'user' ? 'user-row' : 'assistant-row'}`;
+
+    // Repassa o ID da resposta para o avaliacao.js montar os botões Útil / Não útil
+    const respId = meta.resposta_id ?? meta.id ?? '';
+    if (role !== 'user' && respId) {
+      row.dataset.respostaId = String(respId);
+    }
+
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
-    const heading = document.createElement('strong');
-    heading.textContent = role==='user'?'Você':'Tutor IESB';
-    const content = document.createElement('div');
-    if (role === 'assistant' && window.renderMarkdown) window.renderMarkdown(content, text, fontes);
-    else content.textContent = text;
-    bubble.append(heading,content);
+    const label = document.createElement('strong');
+    label.textContent = role === 'user' ? 'Você' : 'Tutor';
+    const body = document.createElement('div');
+
+    if (role !== 'user') {
+      body.dataset.md = '1';
+      if (typeof window.renderMarkdown === 'function') {
+        window.renderMarkdown(body, text, meta.fontes || []);
+      } else {
+        body.textContent = text;
+      }
+    } else {
+      body.textContent = text;
+    }
+
+    bubble.append(label, body);
     row.append(bubble);
     conversation.append(row);
-    if (role === 'assistant') enhanceTopicosProva(content);
     conversation.scrollTop = conversation.scrollHeight;
   }
-  function emptyChat() {
-    conversation.replaceChildren();
-    const block = document.createElement('div');
-    block.className = 'chat-empty';
-    block.id = 'empty-chat';
-    block.innerHTML = '<div class="empty-icon"><img src="assets/icons/network.svg" alt=""></div><h2>Vamos começar?</h2><p>Envie sua pergunta sobre Redes de Computadores.</p>';
-    conversation.append(block);
-    interactions=0;
-    summary.textContent='Ainda não há mensagens nesta sessão.';
-    resume.hidden=true;
-    usage.textContent='';
+
+  async function api(acao, extra = {}) {
+    // Envia tanto 'acao'/'csrf' (padrão atual) quanto 'action'/'csrf_token' por compatibilidade
+    const body = new URLSearchParams({
+      acao,
+      action: acao,
+      csrf: token,
+      csrf_token: token,
+      ...extra
+    });
+    const response = await fetch('tutor.php', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body
+    });
+
+    const rawText = await response.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      throw new Error('Resposta inválida do servidor ao processar a solicitação.');
+    }
+
+    if (data.creditos !== undefined) renderCreditos(data.creditos);
+    if (!response.ok || !data.ok) {
+      throw new Error(data.error || data.erro || 'Não foi possível concluir a ação.');
+    }
+    return data;
   }
-  startForm.addEventListener('submit', async (e) => {
-    e.preventDefault(); if (pending) return;
-    const button=e.currentTarget.querySelector('button[type="submit"]');
-    const form=new FormData(e.currentTarget);
-    const objetivo = form.get('objetivo');
-    const modo = form.get('modo');
 
-    if (objetivo === 'Treino pela prova') {
-      button.disabled = true;
-      const hiddenAcao = startForm.querySelector('input[name="acao"]');
-      if (hiddenAcao) hiddenAcao.value = 'treino_prova';
-      let hiddenProva = startForm.querySelector('input[name="prova"]');
-      if (!hiddenProva) {
-        hiddenProva = document.createElement('input');
-        hiddenProva.type = 'hidden';
-        hiddenProva.name = 'prova';
-        startForm.append(hiddenProva);
-      }
-      hiddenProva.value = provaSelecionada;
-      startForm.submit();
-      return;
+  function setBusy(state) {
+    pending = state;
+    if (!semCreditos) {
+      if (sendButton) sendButton.disabled = state;
+      if (input) input.disabled = state;
     }
+    if (indicator) indicator.hidden = !state;
+    conversation.querySelectorAll('.topicos-actions .button-primary').forEach((btn) => {
+      const box = btn.closest('.topicos-card-box');
+      const hasSel = box ? box.querySelectorAll('.topico-card.is-selected').length > 0 : false;
+      btn.disabled = state || semCreditos || !hasSel;
+    });
+  }
 
-    button.disabled=true;
-    try {
-      const result=await post('iniciar',{objetivo,modo});
-      document.getElementById('active-objective').textContent=result.objetivo;
-      document.getElementById('active-mode').textContent=result.modo;
-      emptyChat();
-      if (!semCreditos) clearError();
-      switchView('chat');
-      if (!semCreditos) input.focus({preventScroll:true});
-    } catch (err) { alert('Não foi possível iniciar: '+err.message); }
-    finally {button.disabled=false;}
-  });
-  // Ctrl + Enter (ou Command + Enter no Mac) envia a pergunta sem precisar do mouse
-  input.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
-    e.preventDefault();
-    document.getElementById('chat-form').requestSubmit();
-  });
-  document.getElementById('chat-form').addEventListener('submit', async (e) => {
-    e.preventDefault(); if (pending || semCreditos) return;
-    const question=input.value.trim(); if (!question) return;
-    pending=true; sendButton.disabled=true; indicator.hidden=false; clearError();
-    try {
-      const result=await post('enviar',{pergunta:question});
-      addBubble('user',result.user);
-      addBubble('assistant',result.answer,result.fontes,result.resposta_id);
-      interactions=result.turns;
-      summary.textContent='Você possui '+interactions+' interação(ões) nesta sessão.';
-      resume.hidden=false;
-      usage.textContent='Última resposta: '+(result.usage?.tokens_total??0)+' tokens';
-      if (result.creditos_texto) renderCreditos(result.creditos_texto);
-      input.value='';
-      if (!semCreditos) input.focus({preventScroll:true});
-    } catch(err) {
-      showError(err.message);
-      if (err.payload?.creditos_texto) renderCreditos(err.payload.creditos_texto);
-    }
-    finally {pending=false;sendButton.disabled=semCreditos;indicator.hidden=true;}
-  });
-  document.getElementById('new-chat').addEventListener('click', async () => {
+  startForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
     if (pending) return;
-    const button=document.getElementById('new-chat');button.disabled=true;
+    clearError();
+    const form = new FormData(startForm);
+    const objetivo = form.get('objetivo');
+    const modo = 'Socrático';
     try {
-      await post('limpar');
-      emptyChat();
-      if (!semCreditos) { clearError(); input.focus({preventScroll:true}); }
-      input.value='';
-    }
-    catch(err){showError(err.message);}finally{button.disabled=false;}
-  });
-  const openHome = () => {if(!pending)switchView('inicio');};
-  document.querySelector('[data-home]').addEventListener('click',(e)=>{e.preventDefault();openHome();});
-  document.getElementById('back-home').addEventListener('click',openHome);
-  resume.addEventListener('click',()=>switchView('chat'));
-  window.addEventListener('popstate',()=>{
-    const view=(new URL(location.href)).searchParams.get('view')==='chat'?'chat':'inicio';
-    home.classList.toggle('is-hidden',view==='chat');
-    chat.classList.toggle('is-hidden',view==='inicio');
-    document.body.dataset.view=view;
-  });
-  if (document.body.dataset.view==='chat') requestAnimationFrame(()=>{conversation.scrollTop=conversation.scrollHeight;});
-})();
+      setBusy(true);
+      const payload = { objetivo, modo };
+      if (objetivo === 'Treino pela prova') {
+        payload.prova = provaSelecionada;
+      }
+      const data = await api('iniciar', payload);
+      const sub = document.getElementById('session-subtitle');
+      const metaSide = document.getElementById('sidebar-meta');
+      if (sub) sub.textContent = `${data.objetivo || objetivo} · ${data.modo || modo}`;
+      if (metaSide) metaSide.textContent = `${data.objetivo || objetivo} · ${data.modo || modo}`;
 
-// Define o favicon oficial (livro aberto vinho IESB) na aba do navegador
-  const faviconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23651420'/%3E%3Cpath d='M7 9h5a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H7zM25 9h-5a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h6z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
-  let linkIcon = document.querySelector("link[rel*='icon']");
-  if (!linkIcon) {
-    linkIcon = document.createElement('link');
-    linkIcon.rel = 'icon';
-    document.head.appendChild(linkIcon);
-  }
-  linkIcon.type = 'image/svg+xml';
-  linkIcon.href = faviconSvg;
+      if (data.mensagens && Array.isArray(data.mensagens)) {
+        conversation.innerHTML = '';
+        data.mensagens.forEach((m) => addMessage(m.role, m.content, m));
+      } else if (data.resposta) {
+        conversation.innerHTML = '';
+        addMessage('assistant', data.resposta, data);
+      }
+
+      switchView('chat');
+      input?.focus();
+    } catch (error) {
+      // Se falhar por erro de rede/sessão, exibe o erro na tela inicial caso exista um container, ou avisa
+      const homeAlert = home.querySelector('.alert') || alertBox;
+      if (homeAlert) {
+        homeAlert.textContent = error.message;
+        homeAlert.hidden = false;
+      }
+      showError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  document.getElementById('chat-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (pending || semCreditos) return;
+    const pergunta = input.value.trim();
+    if (!pergunta) return;
+    clearError();
+    addMessage('user', pergunta);
+    input.value = '';
+    try {
+      setBusy(true);
+      const data = await api('perguntar', { pergunta });
+      addMessage('assistant', data.resposta, data);
+      interactions += 1;
+      if (usage) usage.textContent = `${interactions} interações nesta conversa`;
+      if (summary) summary.textContent = `Conversa ativa com ${interactions} pergunta(s) enviada(s).`;
+      if (resume) resume.hidden = false;
+    } catch (error) {
+      showError(error.message);
+    } finally {
+      setBusy(false);
+      if (!semCreditos) input?.focus();
+    }
+  });
+
+  document.getElementById('reset-chat')?.addEventListener('click', async () => {
+    if (pending) return;
+    clearError();
+    try {
+      setBusy(true);
+      await api('nova');
+      conversation.innerHTML = '<div class="chat-empty" id="chat-empty"><div class="empty-icon"><img src="assets/icons/network.svg" alt=""></div><h2>Vamos começar?</h2><p>Envie sua pergunta sobre Redes de Computadores.</p></div>';
+      interactions = 0;
+      if (usage) usage.textContent = '';
+      if (summary) summary.textContent = 'Nenhuma conversa iniciada nesta sessão.';
+      if (resume) resume.hidden = true;
+    } catch (error) {
+      showError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  input?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      document.getElementById('chat-form').requestSubmit();
+    }
+  });
+
+  document.getElementById('back-home')?.addEventListener('click', () => switchView('inicio'));
+  resume?.addEventListener('click', () => switchView('chat'));
+  window.addEventListener('popstate', (event) => switchView(event.state?.view || 'inicio', true));
+})();
