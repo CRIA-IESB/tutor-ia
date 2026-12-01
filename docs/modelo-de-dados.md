@@ -50,13 +50,13 @@ Aprovar ou recusar passa sempre por `review_material()` (em `materials/services.
 4. Monta o prompt: as regras do modo de estudo da conversa, as 6 últimas mensagens e, junto da pergunta, os trechos e um lembrete das regras do modo.
 5. Pede a resposta ao modelo de conversa (`chat/llm.py`, API compatível com OpenAI: Ollama no desenvolvimento).
 6. Grava a pergunta e a resposta e registra os tokens e o custo da resposta (`InteractionUsage`).
-7. Devolve um `TutorReply` com o texto e as fontes: uma por material, com título e link do arquivo (`cite_sources()`). O link é gerado na hora, porque o do S3 expira; material que deixou de estar aprovado aparece sem link. Para as respostas do histórico, `cite_sources()` refaz as fontes a partir dos trechos gravados.
+7. Devolve um `TutorReply` com o texto e as fontes: uma por material, com título e link do arquivo (`cite_sources()`). O link é gerado na hora, porque o do S3 expira; material que deixou de estar aprovado, ou foi desativado, aparece sem link. Para as respostas do histórico, `cite_sources()` refaz as fontes a partir dos trechos gravados.
 
 Pergunta e resposta só são gravadas se o tutor conseguir responder. Falha do modelo, dos embeddings ou do Qdrant vira `TutorUnavailableError`, para a tela pedir que o aluno tente de novo.
 
 **Treino pela prova** (`start_exam_practice()` em `chat/exam_practice.py`):
 
-1. Confere se o material é uma prova aprovada da matéria da conversa e se o aluno tem aceite ativo.
+1. Confere se o material é uma prova aprovada e ativa da matéria da conversa e se o aluno tem aceite ativo.
 2. Lê a prova (até 12.000 caracteres, com o mesmo extrator da indexação) e pede ao modelo a lista dos tópicos cobrados, no máximo 8.
 3. Grava a prova e os tópicos na conversa e uma mensagem do tutor com a lista numerada, perguntando qual ou quais o aluno quer estudar. Os tokens e o custo são registrados; listar os tópicos não gasta crédito.
 4. Daí em diante, a conversa segue por `answer_question()`, com as regras do treino no prompt: trabalhar só os tópicos escolhidos, um por vez, com perguntas no estilo da prova, sem resolver as questões.

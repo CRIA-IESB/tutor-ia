@@ -62,6 +62,8 @@ def start_exam_practice(conversation, exam):
         raise ExamPracticeError('A prova é de outra matéria.')
     if exam.status != Material.Status.APPROVED:
         raise ExamPracticeError('A prova ainda não foi aprovada.')
+    if not exam.active:
+        raise ExamPracticeError('A prova foi desativada.')
     require_consent(conversation.student_id)
 
     try:
