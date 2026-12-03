@@ -42,6 +42,8 @@ from .tutor import (
     CONTEXT_CHUNKS,
     HISTORY_MESSAGES,
     MAX_QUESTION_LENGTH,
+    MODE_CHECKLISTS,
+    MODE_RULES,
     NO_CHUNKS,
     SOCRATIC_CHECKLIST,
     SOCRATIC_RULES,
@@ -464,6 +466,22 @@ class TutorTests(MongoTestCase):
             question.index(SOCRATIC_CHECKLIST),
             question.index('Pergunta do aluno:'),
         )
+
+    def test_each_mode_has_its_rules_and_checklist(
+        self, embed, search, complete
+    ):
+        """Os 4 modos da turma têm regras e lembrete próprios no prompt."""
+        for mode in Conversation.Mode:
+            with self.subTest(mode=mode):
+                Conversation.objects.filter(pk=self.conversation.pk).update(
+                    mode=mode
+                )
+                self.conversation.refresh_from_db()
+                answer_question(self.conversation, 'O que é inércia?')
+                messages = complete.call_args.args[0]
+                self.assertIn(f'no modo {mode.label}', messages[0]['content'])
+                self.assertIn(MODE_RULES[mode], messages[0]['content'])
+                self.assertIn(MODE_CHECKLISTS[mode], messages[-1]['content'])
 
     def test_history_is_limited(self, embed, search, complete):
         for number in range(HISTORY_MESSAGES + 2):

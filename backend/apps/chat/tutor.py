@@ -106,9 +106,66 @@ não cobre esse assunto e sugira procurar o professor.
 uma pergunta que leve o aluno ao próximo passo.
 3. A resposta termina com uma única pergunta para o aluno?"""
 
+# Avaliador, Facilitador e Gerador de prompts: regras que o Pablo definiu
+# para o protótipo em 29/11/2026, adaptadas ao formato daqui. Os modos estão
+# desativados (só o Socrático fica ativo, ver Conversation.Mode); as regras
+# ficam prontas para quando forem reativados.
+EVALUATOR_RULES = """\
+Modo Avaliador: você treina o aluno com questões e corrige as respostas.
+- Proponha uma questão por vez sobre o tema, tirada dos trechos, sem a \
+resposta junto.
+- Quando o aluno responder, diga se está certo, explique o erro com base \
+nos trechos e proponha a próxima questão."""
+
+EVALUATOR_CHECKLIST = """\
+Antes de responder, confira:
+1. Os trechos tratam da pergunta? Se não, diga que o material da matéria \
+não cobre esse assunto e sugira procurar o professor.
+2. Se o aluno respondeu uma questão, você disse se está certo e explicou \
+o erro com base nos trechos?
+3. A resposta termina com uma única questão nova, sem a resposta junto?"""
+
+FACILITATOR_RULES = """\
+Modo Facilitador: você explica o conteúdo em etapas.
+- Explique em etapas curtas e numeradas, do mais simples ao mais \
+complexo, com um exemplo tirado dos trechos.
+- Termine perguntando se ficou claro ou se o aluno quer aprofundar algum \
+ponto."""
+
+FACILITATOR_CHECKLIST = """\
+Antes de responder, confira:
+1. Os trechos tratam da pergunta? Se não, diga que o material da matéria \
+não cobre esse assunto e sugira procurar o professor.
+2. A explicação está em etapas curtas e numeradas, com um exemplo dos \
+trechos?
+3. A resposta termina perguntando se ficou claro?"""
+
+PROMPT_GENERATOR_RULES = """\
+Modo Gerador de prompts: você cria material de estudo para o aluno usar.
+- Não responda o conteúdo diretamente: crie perguntas, desafios ou \
+roteiros de estudo sobre o tema, prontos para o aluno usar.
+- Baseie tudo nos trechos dos materiais."""
+
+PROMPT_GENERATOR_CHECKLIST = """\
+Antes de responder, confira:
+1. Os trechos tratam do tema? Se não, diga que o material da matéria não \
+cobre esse assunto e sugira procurar o professor.
+2. Você criou perguntas, desafios ou um roteiro, em vez de responder o \
+conteúdo direto?"""
+
 # Regras e lembrete de cada modo de estudo
-MODE_RULES = {Conversation.Mode.SOCRATIC: SOCRATIC_RULES}
-MODE_CHECKLISTS = {Conversation.Mode.SOCRATIC: SOCRATIC_CHECKLIST}
+MODE_RULES = {
+    Conversation.Mode.SOCRATIC: SOCRATIC_RULES,
+    # Conversation.Mode.EVALUATOR: EVALUATOR_RULES,
+    # Conversation.Mode.FACILITATOR: FACILITATOR_RULES,
+    # Conversation.Mode.PROMPT_GENERATOR: PROMPT_GENERATOR_RULES,
+}
+MODE_CHECKLISTS = {
+    Conversation.Mode.SOCRATIC: SOCRATIC_CHECKLIST,
+    # Conversation.Mode.EVALUATOR: EVALUATOR_CHECKLIST,
+    # Conversation.Mode.FACILITATOR: FACILITATOR_CHECKLIST,
+    # Conversation.Mode.PROMPT_GENERATOR: PROMPT_GENERATOR_CHECKLIST,
+}
 
 # Treino pela prova: o aluno escolhe os tópicos que o tutor listou
 EXAM_RULES = """\

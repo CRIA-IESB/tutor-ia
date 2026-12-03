@@ -1,5 +1,5 @@
 from django.contrib.auth.models import Group
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
@@ -7,9 +7,16 @@ from django.urls import reverse
 
 from apps.accounts.models import User
 from apps.accounts.profiles import ADMIN_GROUP, TEACHER_GROUP
+from apps.chat.models import Conversation, StudyObjective
 from apps.knowledge.models import IngestionJob
 
-from .models import Material, Subject
+from .classrooms import (
+    copy_from_previous,
+    copy_tutor_settings,
+    is_enabled,
+    previous_classroom,
+)
+from .models import Classroom, Material, Subject
 from .services import review_material
 
 # Nos testes os arquivos ficam em memória, sem gravar no RustFS
@@ -210,3 +217,208 @@ class MaterialAdminTests(TestCase):
         self.material.refresh_from_db()
         self.assertEqual(self.material.status, Material.Status.REJECTED)
         self.assertEqual(self.material.reviewed_by, self.admin)
+
+
+class ClassroomTests(TestCase):
+    """Configuração do tutor por turma: objetivos e modos habilitados."""
+
+    def setUp(self):
+        self.teacher = User.objects.create(username='professor')
+        self.subject = Subject.objects.create(code='FIS101', name='Física I')
+
+    def classroom(self, period='2026.2', code='A', teacher=None, **fields):
+        return Classroom.objects.create(
+            subject=fields.pop('subject', self.subject),
+            teacher=teacher or self.teacher,
+            period=period,
+            code=code,
+            **fields,
+        )
+
+    def test_only_socratic_mode_is_active(self):
+        """Decisão do time: os outros modos ficam comentados por enquanto."""
+        self.assertEqual(Conversation.Mode.values, ['socratic'])
+
+    def test_new_classroom_enables_everything(self):
+        classroom = self.classroom()
+        self.assertEqual(classroom.enabled_objectives, StudyObjective.values)
+        self.assertEqual(classroom.enabled_modes, Conversation.Mode.values)
+
+    def test_settings_need_known_options_and_at_least_one(self):
+        cases = {
+            'vazio': {'enabled_modes': []},
+            'inexistente': {'enabled_objectives': ['ask_questions', 'xadrez']},
+            'não é lista': {'enabled_modes': 'socratic'},
+        }
+        for name, fields in cases.items():
+            with self.subTest(name):
+                classroom = Classroom(
+                    subject=self.subject,
+                    teacher=self.teacher,
+                    period='2026.2',
+                    code='A',
+                    **fields,
+                )
+                with self.assertRaises(ValidationError):
+                    classroom.full_clean()
+
+    def test_period_format(self):
+        classroom = Classroom(
+            subject=self.subject,
+            teacher=self.teacher,
+            period='2026-2',
+            code='A',
+        )
+        with self.assertRaises(ValidationError) as error:
+            classroom.full_clean()
+        self.assertIn('period', error.exception.message_dict)
+
+    def test_same_subject_period_and_code_is_unique(self):
+        self.classroom()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.classroom()
+
+    def test_is_enabled(self):
+        classroom = self.classroom(
+            enabled_objectives=['ask_questions'], enabled_modes=['socratic']
+        )
+        self.assertTrue(is_enabled(classroom, 'ask_questions', 'socratic'))
+        self.assertFalse(is_enabled(classroom, mode='evaluator'))
+        self.assertFalse(is_enabled(classroom, objective='study_plan'))
+
+    def test_copy_to_other_classrooms(self):
+        source = self.classroom(
+            enabled_objectives=['test_knowledge'], enabled_modes=['socratic']
+        )
+        b = self.classroom(code='B')
+        c = self.classroom(code='C')
+
+        copied = copy_tutor_settings(source, [b, c, source])
+
+        self.assertEqual(copied, 2)
+        for target in (b, c):
+            target.refresh_from_db()
+            self.assertEqual(target.enabled_objectives, ['test_knowledge'])
+            self.assertEqual(target.enabled_modes, ['socratic'])
+        # A cópia é independente: mudar a origem não muda as outras
+        source.enabled_objectives.append('study_plan')
+        source.save()
+        b.refresh_from_db()
+        self.assertEqual(b.enabled_objectives, ['test_knowledge'])
+
+    def test_previous_is_latest_earlier_period_of_same_teacher(self):
+        other_teacher = User.objects.create(username='outro')
+        other_subject = Subject.objects.create(code='QUI101', name='Química')
+        oldest = self.classroom(period='2025.1')
+        previous = self.classroom(
+            period='2025.2', enabled_objectives=['study_plan']
+        )
+        self.classroom(period='2026.1', teacher=other_teacher)
+        self.classroom(period='2026.1', code='B', subject=other_subject)
+        current = self.classroom(period='2026.2')
+        self.classroom(period='2027.1')
+
+        self.assertEqual(previous_classroom(current), previous)
+        self.assertEqual(previous_classroom(previous), oldest)
+        self.assertIsNone(previous_classroom(oldest))
+
+        self.assertEqual(copy_from_previous(current), previous)
+        current.refresh_from_db()
+        self.assertEqual(current.enabled_objectives, ['study_plan'])
+
+    def test_copy_from_previous_without_previous(self):
+        with self.assertRaises(ObjectDoesNotExist):
+            copy_from_previous(self.classroom())
+
+
+class ClassroomAdminTests(TestCase):
+    """Turmas pelo painel, feitas por um administrador sem superusuário."""
+
+    def setUp(self):
+        self.admin = User.objects.create(username='adm', is_staff=True)
+        self.admin.groups.add(Group.objects.get(name=ADMIN_GROUP))
+        self.client.force_login(self.admin)
+        self.teacher = User.objects.create(username='professor')
+        self.teacher.groups.add(Group.objects.get(name=TEACHER_GROUP))
+        self.subject = Subject.objects.create(code='FIS101', name='Física I')
+
+    def form_data(self, **changes):
+        data = {
+            'subject': self.subject.pk,
+            'teacher': self.teacher.pk,
+            'period': '2026.2',
+            'code': 'A',
+            'enabled_objectives': ['ask_questions', 'test_knowledge'],
+            'enabled_modes': ['socratic'],
+        }
+        data.update(changes)
+        return data
+
+    def test_create_with_checkboxes(self):
+        response = self.client.post(
+            reverse('admin:materials_classroom_add'), self.form_data()
+        )
+        self.assertEqual(response.status_code, 302)
+        classroom = Classroom.objects.get()
+        self.assertEqual(
+            classroom.enabled_objectives, ['ask_questions', 'test_knowledge']
+        )
+        self.assertEqual(classroom.enabled_modes, ['socratic'])
+
+    def test_no_mode_checked_is_blocked(self):
+        response = self.client.post(
+            reverse('admin:materials_classroom_add'),
+            self.form_data(enabled_modes=[]),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Classroom.objects.exists())
+
+    def test_copy_from_and_copy_to_on_save(self):
+        source = Classroom.objects.create(
+            subject=self.subject,
+            teacher=self.teacher,
+            period='2026.1',
+            code='A',
+            enabled_objectives=['study_plan'],
+            enabled_modes=['socratic'],
+        )
+        other = Classroom.objects.create(
+            subject=self.subject,
+            teacher=self.teacher,
+            period='2026.2',
+            code='B',
+        )
+        response = self.client.post(
+            reverse('admin:materials_classroom_add'),
+            self.form_data(copy_from=source.pk, copy_to=[other.pk]),
+        )
+        self.assertEqual(response.status_code, 302)
+        new = Classroom.objects.get(period='2026.2', code='A')
+        self.assertEqual(new.enabled_objectives, ['study_plan'])
+        other.refresh_from_db()
+        self.assertEqual(other.enabled_objectives, ['study_plan'])
+
+    def test_bring_previous_action(self):
+        Classroom.objects.create(
+            subject=self.subject,
+            teacher=self.teacher,
+            period='2026.1',
+            code='A',
+            enabled_objectives=['generate_prompts'],
+        )
+        current = Classroom.objects.create(
+            subject=self.subject,
+            teacher=self.teacher,
+            period='2026.2',
+            code='A',
+        )
+        response = self.client.post(
+            reverse('admin:materials_classroom_changelist'),
+            {
+                'action': 'copy_from_previous_selected',
+                '_selected_action': [current.pk],
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        current.refresh_from_db()
+        self.assertEqual(current.enabled_objectives, ['generate_prompts'])
