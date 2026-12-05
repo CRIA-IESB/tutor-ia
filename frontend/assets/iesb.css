@@ -1,0 +1,125 @@
+/* Identidade do IESB, tirada do site oficial (www.iesb.br, 26/11/2026):
+   vermelho #cc0000, grafite #353b48 nos textos, fundo #f7f7f7 e a fonte Frutiger
+   (paga: usa a do computador se houver, senão uma parecida do sistema).
+   Por enquanto só a tela de login; vem depois do tutor.css e do paginas.css. */
+:root {
+  --iesb-vermelho: #cc0000;
+  --iesb-vermelho-escuro: #a40317;
+  --iesb-grafite: #353b48;
+  --iesb-fundo: #f7f7f7;
+  --iesb-cinza: #707070;
+  --iesb-linha: #e4e4e4;
+  --iesb-fonte: Frutiger, "Frutiger LT Std", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+.login-wrap.login-iesb {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  place-items: stretch;
+  min-height: 100vh;
+  padding: 0;
+  background: var(--iesb-fundo);
+  font-family: var(--iesb-fonte);
+}
+
+/* Lado vermelho, com a diagonal branca do logo */
+.login-destaque {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 56px;
+  background: var(--iesb-vermelho);
+  color: #fff;
+}
+.login-destaque::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.12);
+  clip-path: polygon(0 0, 100% 0, 0 46%);
+}
+.login-destaque > * { position: relative; margin: 0; }
+.login-tag { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.9; }
+.login-destaque h2 { font-size: clamp(36px, 5vw, 58px); line-height: 1.04; font-weight: 700; }
+.login-destaque p { max-width: 440px; font-size: 17px; line-height: 1.55; opacity: 0.95; }
+
+/* Lado do formulário */
+.login-iesb .login-panel {
+  align-self: center;
+  justify-self: center;
+  width: min(100% - 40px, 400px);
+  padding: 40px 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--iesb-grafite);
+}
+.login-logo { display: block; width: 58px; height: auto; margin-bottom: 30px; }
+.login-iesb .eyebrow { color: var(--iesb-vermelho); }
+.login-iesb .login-panel h1 { color: var(--iesb-grafite); font-size: 30px; }
+.login-iesb .login-panel p { color: var(--iesb-cinza); font-size: 14px; }
+.login-iesb .login-panel label { color: var(--iesb-grafite); font-size: 13px; }
+.login-iesb .login-panel input { background: #fff; border-color: var(--iesb-linha); color: var(--iesb-grafite); font-size: 16px; }
+.login-iesb .login-panel input:focus { outline: 2px solid var(--iesb-vermelho); outline-offset: 1px; border-color: var(--iesb-vermelho); }
+.login-iesb .button-primary { background: var(--iesb-vermelho); border-radius: 8px; font-size: 15px; }
+.login-iesb .button-primary:hover { background: var(--iesb-vermelho-escuro); }
+
+/* ---- Dentro da plataforma ----
+   Vermelhos do IESB em todos os temas. Os neutros e o menu branco valem só no tema claro
+   (sem data-theme); o escuro usa o tema "dark" da Sofia (tutor.css), ligado pelo assets/tema.js. */
+:root {
+  --wine: #a40317;
+  --wine-deep: #7d0212;
+  --red: #cc0000;
+  --red-dark: #a40317;
+}
+:root:not([data-theme]) {
+  --rose: #fdecec;
+  --text: #353b48;
+  --muted: #707070;
+  --line: #e4e4e4;
+  --bg: #f7f7f7;
+  --sidebar-bg: #ffffff;
+  --sidebar-text: #353b48;
+}
+body { font-family: var(--iesb-fonte); }
+.brand-logo { width: 28px; height: auto; flex-shrink: 0; }
+
+/* Menu: linha vermelha separando o menu da página, nos dois temas */
+.sidebar { border-right: 3px solid var(--iesb-vermelho); }
+:root:not([data-theme]) .sidebar { color: var(--iesb-grafite); }
+:root:not([data-theme]) .nav-item:hover { background: var(--rose); }
+:root:not([data-theme]) .nav-item img { filter: brightness(0); opacity: 0.7; }
+:root:not([data-theme]) .nav-item.active img { filter: brightness(0) invert(1); opacity: 1; }
+:root:not([data-theme]) .sidebar-bottom { border-top-color: var(--line); }
+:root:not([data-theme]) .sidebar-bottom small { color: var(--iesb-cinza); }
+:root:not([data-theme]) .logout { color: var(--iesb-grafite); border-color: var(--line); }
+:root:not([data-theme]) .logout:hover { background: var(--rose); }
+/* Escuro: texto em vermelho escuro some no fundo preto; o texto usa um vermelho mais claro
+   (o fundo dos botões marcados continua no vermelho escuro, com letra branca) */
+[data-theme="dark"] { --bubble-bg: #2c2c2e; }  /* a bolha do tutor ficava clara com letra clara */
+[data-theme="dark"] :is(.assistant-row .bubble > strong, .button-outline, .text-button, .eyebrow, .demo-pill, .preview-pill,
+  .modo-troca button[aria-pressed="false"], .jarvis-barra button[aria-pressed="false"],
+  .btn-professor, .md .md-cita, .md .md-fontes strong, .md .md-fontes summary) { color: #ff8f8f; }
+.tema-botao { margin-top: 10px; width: 100%; }
+.tema-botao + form .logout { width: 100%; }
+@media (max-width: 760px) {
+  .sidebar { border-right: 0; border-bottom: 3px solid var(--iesb-vermelho); }
+  .tema-botao { margin-top: 0; width: auto; }
+}
+/* Faixa do topo do chat: vermelho IESB com a diagonal do logo, no lugar do padrão cinza */
+body[data-view="chat"] .topbar {
+  background: linear-gradient(162deg, rgba(255, 255, 255, 0.14) 0 40%, transparent 40%), var(--iesb-vermelho);
+  border-bottom: 0;
+}
+
+/* Celular: a faixa vermelha vai para cima, mais baixa */
+@media (max-width: 760px) {
+  .login-wrap.login-iesb { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .login-destaque { padding: 30px 20px; gap: 8px; }
+  .login-destaque p { font-size: 15px; }
+  .login-iesb .login-panel { padding: 28px 0 40px; }
+  .login-logo { margin-bottom: 22px; }
+}
