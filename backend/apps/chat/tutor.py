@@ -23,7 +23,7 @@ from apps.knowledge.embeddings import embed_texts
 from apps.knowledge.vector_store import search_chunks
 from apps.materials.models import Material
 
-from .llm import complete_chat
+from .llm import InvalidCompletionError, complete_chat
 from .message_store import (
     Author,
     InputType,
@@ -48,6 +48,7 @@ SERVICE_ERRORS = (
     httpx.HTTPError,
     ResponseHandlingException,
     UnexpectedResponse,
+    InvalidCompletionError,
 )
 
 SYSTEM_PROMPT = """\

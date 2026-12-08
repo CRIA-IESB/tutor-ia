@@ -17,6 +17,8 @@ from pymongo import ASCENDING, DESCENDING, MongoClient
 from .models import Conversation
 
 COLLECTION_NAME = 'chat_messages'
+# Nome que o MongoDB dá ao índice TTL de created_at
+RETENTION_INDEX = 'created_at_1'
 
 
 class Author(models.TextChoices):
@@ -53,12 +55,27 @@ def get_collection():
             ('created_at', ASCENDING),
         ]
     )
-    # Índice TTL: o MongoDB apaga sozinho as mensagens mais antigas que o prazo
     retention = timedelta(days=settings.MESSAGE_RETENTION_DAYS)
-    collection.create_index(
-        'created_at', expireAfterSeconds=int(retention.total_seconds())
-    )
+    ensure_retention(collection, int(retention.total_seconds()))
     return collection
+
+
+def ensure_retention(collection, seconds):
+    """Garante o índice TTL que apaga as mensagens mais antigas que o prazo.
+
+    Se o prazo (MESSAGE_RETENTION_DAYS) mudou, ajusta o índice que já
+    existe: o create_index recusa o mesmo índice com outro prazo, e o chat
+    inteiro pararia na primeira mensagem.
+    """
+    current = collection.index_information().get(RETENTION_INDEX)
+    if current is None:
+        collection.create_index('created_at', expireAfterSeconds=seconds)
+    elif current.get('expireAfterSeconds') != seconds:
+        collection.database.command(
+            'collMod',
+            collection.name,
+            index={'name': RETENTION_INDEX, 'expireAfterSeconds': seconds},
+        )
 
 
 def add_message(
