@@ -31,7 +31,7 @@ from .message_store import (
     count_student_questions,
     list_messages,
 )
-from .models import Conversation
+from .models import Conversation, StudyObjective
 from .usage import record_usage
 
 # Trechos e mensagens anteriores que entram em cada pergunta. Somados às
@@ -52,6 +52,7 @@ SERVICE_ERRORS = (
 
 SYSTEM_PROMPT = """\
 Você é o tutor de {subject} do IESB, no modo {mode}.
+Objetivo do aluno nesta conversa: {objective}.
 
 {mode_rules}
 
@@ -248,6 +249,7 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
             chunks,
             question,
             exam_rules=exam_rules(conversation),
+            objective=conversation.objective,
         )
         completion = complete_chat(
             messages,
@@ -354,10 +356,19 @@ def cite_sources(chunks):
     ]
 
 
-def build_messages(subject, mode, history, chunks, question, exam_rules=''):
+def build_messages(
+    subject,
+    mode,
+    history,
+    chunks,
+    question,
+    exam_rules='',
+    objective=StudyObjective.ASK_QUESTIONS,
+):
     """Monta a conversa enviada ao modelo, com as regras do modo de estudo.
 
-    No treino pela prova, as regras do treino vêm logo depois das do modo.
+    O objetivo que o aluno escolheu vai logo depois do modo. No treino pela
+    prova, as regras do treino vêm logo depois das do modo.
 
     Os trechos vão junto da pergunta, no fim: as regras e o histórico
     mudam pouco de uma pergunta para outra, e o servidor do modelo
@@ -366,6 +377,7 @@ def build_messages(subject, mode, history, chunks, question, exam_rules=''):
     system = SYSTEM_PROMPT.format(
         subject=subject,
         mode=Conversation.Mode(mode).label,
+        objective=StudyObjective(objective).label,
         mode_rules=MODE_RULES[mode],
     )
     if exam_rules:
