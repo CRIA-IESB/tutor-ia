@@ -43,6 +43,15 @@ def ingest_material(job_id):
         job.save(update_fields=['status', 'error', 'updated_at'])
         raise
 
+    # Recusado, desativado ou apagado durante a indexação: a remoção pode
+    # ter rodado antes da gravação no Qdrant e não ter achado nada
+    still_usable = Material.objects.filter(
+        pk=material.pk, status=Material.Status.APPROVED, active=True
+    ).exists()
+    if not still_usable:
+        remove_material_from_index(material.pk)
+        return
+
     job.status = IngestionJob.Status.INDEXED
     job.chunk_count = len(chunks)
     job.finished_at = timezone.now()

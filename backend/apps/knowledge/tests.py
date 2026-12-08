@@ -6,6 +6,7 @@ import httpx
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.accounts.profiles import TEACHER_GROUP
@@ -175,9 +176,21 @@ class VectorStoreTests(MaterialTestMixin, TestCase):
     def setUp(self):
         get_client().delete_collection(TEST_COLLECTION)
 
+    def create_approved_material(self):
+        """A busca só usa material aprovado e ativo."""
+        material = self.create_material()
+        reviewer, _ = User.objects.get_or_create(username='administrador')
+        Material.objects.filter(pk=material.pk).update(
+            status=Material.Status.APPROVED,
+            reviewed_by=reviewer,
+            reviewed_at=timezone.now(),
+        )
+        material.refresh_from_db()
+        return material
+
     def test_search_stays_inside_the_subject(self):
-        physics = self.create_material()
-        chemistry = self.create_material()
+        physics = self.create_approved_material()
+        chemistry = self.create_approved_material()
         chemistry.subject = Subject.objects.create(
             code='QUI101', name='Química'
         )
@@ -191,7 +204,7 @@ class VectorStoreTests(MaterialTestMixin, TestCase):
         self.assertEqual(results[0]['material_id'], physics.pk)
 
     def test_replacing_does_not_duplicate_and_delete_removes(self):
-        material = self.create_material()
+        material = self.create_approved_material()
         vectors = [[1.0, 0.0], [0.0, 1.0]]
         replace_material_chunks(material, ['um', 'dois'], vectors)
         replace_material_chunks(material, ['um', 'dois'], vectors)
@@ -203,7 +216,32 @@ class VectorStoreTests(MaterialTestMixin, TestCase):
         self.assertEqual(search_chunks(material.subject_id, [1.0, 0.0]), [])
 
     def test_search_without_collection_finds_nothing(self):
-        self.assertEqual(search_chunks(1, [1.0, 0.0]), [])
+        material = self.create_approved_material()
+        self.assertEqual(search_chunks(material.subject_id, [1.0, 0.0]), [])
+
+    def test_search_ignores_leftovers_of_unusable_materials(self):
+        """Sobras no índice de material recusado, desativado ou apagado."""
+        usable = self.create_approved_material()
+        leftovers = [self.create_approved_material() for _ in range(3)]
+        for material in [usable, *leftovers]:
+            replace_material_chunks(
+                material, [f'trecho {material.pk}'], [[1.0, 0.0]]
+            )
+        rejected, disabled, deleted = leftovers
+        Material.objects.filter(pk=rejected.pk).update(
+            status=Material.Status.REJECTED, rejection_reason='Erro.'
+        )
+        Material.objects.filter(pk=disabled.pk).update(active=False)
+        deleted.delete()
+
+        results = search_chunks(usable.subject_id, [1.0, 0.0])
+
+        self.assertEqual([r['material_id'] for r in results], [usable.pk])
+
+    def test_subject_without_usable_material_finds_nothing(self):
+        material = self.create_material()
+        replace_material_chunks(material, ['pendente'], [[1.0, 0.0]])
+        self.assertEqual(search_chunks(material.subject_id, [1.0, 0.0]), [])
 
     def test_changing_vector_size_is_refused(self):
         material = self.create_material()
@@ -345,3 +383,36 @@ class IngestionFlowTests(MaterialTestMixin, TestCase):
         Material.objects.filter(pk=self.material.pk).update(active=False)
         ingest_material(job.pk)
         extract.assert_not_called()
+
+    @patch('apps.knowledge.tasks.delete_material_chunks')
+    @patch('apps.knowledge.tasks.replace_material_chunks')
+    def test_material_disabled_during_indexing_leaves_the_index(
+        self, replace, delete
+    ):
+        """A remoção rodou antes da gravação: a própria tarefa limpa."""
+        self.approve()
+        job = IngestionJob.objects.get(material=self.material)
+
+        def disable_while_embedding(chunks):
+            Material.objects.filter(pk=self.material.pk).update(active=False)
+            return [[0.1, 0.2]] * len(chunks)
+
+        with patch(
+            'apps.knowledge.tasks.embed_texts',
+            side_effect=disable_while_embedding,
+        ):
+            ingest_material(job.pk)
+
+        replace.assert_called_once()
+        delete.assert_called_once_with(self.material.pk)
+        job.refresh_from_db()
+        self.assertEqual(job.status, IngestionJob.Status.REMOVED)
+
+    def test_deleting_material_removes_it_from_index(self):
+        material_id = self.material.pk
+        with (
+            patch.object(remove_material_from_index, 'delay') as delay,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.material.delete()
+        delay.assert_called_once_with(material_id)
