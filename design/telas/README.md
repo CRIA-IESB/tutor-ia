@@ -2,7 +2,7 @@
 
 Desenho das telas para a entrega de arquitetura e interface de 16/11. Segue o documento de respostas oficiais (*Tutor_IESB_Respostas*) e usa o design system [Organic](../organic/README.md).
 
-Os arquivos `.dc.html` são a fonte do canvas no editor de design do Claude (dependem do `support.js` do editor e não abrem direto no navegador). O canvas publicado é privado: <https://claude.ai/artifact/8XfXm4aoyMKjbZ5YqaQYto>. Compartilhe pelo menu Share para outras pessoas verem.
+Os arquivos `.dc.html` são a fonte do canvas no editor de design (dependem do `support.js` do editor e não abrem direto no navegador). O canvas publicado é privado: <https://claude.ai/artifact/8XfXm4aoyMKjbZ5YqaQYto>. Compartilhe pelo menu Share para outras pessoas verem.
 
 ## As 12 telas
 
