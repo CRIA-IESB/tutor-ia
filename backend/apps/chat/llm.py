@@ -9,6 +9,15 @@ from dataclasses import dataclass
 import httpx
 from django.conf import settings
 
+# Corpo que não é JSON (ValueError) ou JSON sem o caminho até o texto
+OUT_OF_FORMAT_ERRORS = (
+    ValueError,
+    KeyError,
+    IndexError,
+    TypeError,
+    AttributeError,
+)
+
 
 @dataclass(frozen=True)
 class ChatCompletion:
@@ -20,8 +29,20 @@ class ChatCompletion:
     output_tokens: int
 
 
+class InvalidCompletionError(Exception):
+    """A API respondeu, mas sem o texto da resposta.
+
+    Acontece quando o modelo gasta todos os tokens pensando, antes de
+    escrever, ou quando o servidor devolve algo fora do formato da API.
+    """
+
+
 def complete_chat(messages, temperature, max_tokens):
-    """Envia a conversa ao modelo e devolve a resposta com os tokens."""
+    """Envia a conversa ao modelo e devolve a resposta com os tokens.
+
+    Resposta sem texto é erro, e não uma resposta vazia: assim o tutor
+    não grava a mensagem em branco nem gasta o crédito do aluno.
+    """
     headers = {}
     if settings.LLM_API_KEY:
         headers['Authorization'] = f'Bearer {settings.LLM_API_KEY}'
@@ -41,11 +62,23 @@ def complete_chat(messages, temperature, max_tokens):
             },
         )
         response.raise_for_status()
-    body = response.json()
+    try:
+        body = response.json()
+        choice = body['choices'][0]
+        text = (choice['message'].get('content') or '').strip()
+    except OUT_OF_FORMAT_ERRORS as exc:
+        raise InvalidCompletionError(
+            'A resposta do modelo veio fora do formato esperado.'
+        ) from exc
+    if not text:
+        reason = choice.get('finish_reason') or 'não informado'
+        raise InvalidCompletionError(
+            f'O modelo não escreveu a resposta (motivo do fim: {reason}).'
+        )
     # Toda API compatível com OpenAI informa o uso; se faltar, conta zero
     usage = body.get('usage') or {}
     return ChatCompletion(
-        text=body['choices'][0]['message']['content'].strip(),
+        text=text,
         model=body.get('model') or settings.LLM_MODEL,
         input_tokens=usage.get('prompt_tokens', 0),
         output_tokens=usage.get('completion_tokens', 0),
