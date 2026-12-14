@@ -9,7 +9,7 @@ O que a API cobre nesta sprint: entrada de teste com usuários fictícios, as ma
 - **Endereço:** todas as rotas começam com `/api/`. O front é servido pelo mesmo endereço do Django (mesma origem), para o cookie de sessão funcionar sem CORS.
 - **Formato:** o corpo vai e volta em JSON (`Content-Type: application/json`). Nomes de campos em inglês, como no código; textos para mostrar ao aluno vêm prontos em português.
 - **Sessão:** depois da entrada, o navegador guarda o cookie `sessionid`. As chamadas usam `credentials: 'same-origin'`.
-- **CSRF:** todo `POST`, `PUT` e `DELETE` manda o cabeçalho `X-CSRFToken` com o valor do cookie `csrftoken`. O cookie é criado pela rota `GET /api/auth/session/`, que o front chama ao abrir a página.
+- **CSRF:** todo `POST`, `PUT` e `DELETE` manda o cabeçalho `X-CSRFToken` com o valor do cookie `csrftoken`. O cookie é criado pela rota `GET /api/auth/session/`, que o front chama ao abrir a página. O valor muda depois da entrada: leia o cookie a cada chamada, sem guardar numa variável.
 - **Datas:** ISO 8601 com o fuso de Brasília, como `2026-12-16T14:12:05-03:00`.
 - **IDs:** matérias, turmas e conversas têm ID numérico. Mensagens têm ID em texto (24 caracteres), porque ficam no MongoDB.
 - **Perfil:** as rotas desta página são do aluno. Professor ou administrador recebe `403`.
@@ -36,12 +36,15 @@ Todo erro volta no mesmo formato, com uma mensagem pronta para mostrar na tela:
 | 403 | `consent_required` | O aluno ainda não aceitou os termos de uso do tutor |
 | 403 | `csrf_failed` | Faltou o cabeçalho `X-CSRFToken` ou ele não confere |
 | 404 | `not_found` | Não existe, **ou é de outro aluno**: a API não diz qual dos dois |
+| 405 | `method_not_allowed` | Método errado para a rota (ex.: `GET` no login). O cabeçalho `Allow` diz os aceitos |
 | 429 | `credit_limit_reached` | O aluno não tem mais créditos no período |
-| 503 | `tutor_unavailable` | O modelo, os embeddings ou a busca falharam. O aluno pode tentar de novo, e o crédito não é gasto |
+| 503 | `tutor_unavailable` | O modelo, os embeddings ou a busca falharam ou demoraram demais. O aluno pode tentar de novo, e o crédito não é gasto |
 
 ## Entrada de teste
 
-Enquanto o login do IESB não chega (previsão de teste: 15/01), a entrada é com usuário e senha de **usuários fictícios**. Ela só funciona com `TUTOR_TEST_LOGIN=true` no `.env` e some quando o SSO entrar.
+Enquanto o login do IESB não chega (previsão de teste: 15/01), a entrada é com usuário e senha de **usuários fictícios**. Ela só funciona com `TUTOR_TEST_LOGIN=true` no `.env` (desligada por padrão) e some quando o SSO entrar.
+
+Os usuários vêm dos [scripts de dados fictícios](../docker/sqlserver/dados-ficticios/README.md): os alunos `aluno001` a `aluno090`, 30 em cada matéria, e os professores `prof.helena`, `prof.otavio` e `prof.beatriz`. A senha está no README dos scripts.
 
 ### `GET /api/auth/session/`
 
