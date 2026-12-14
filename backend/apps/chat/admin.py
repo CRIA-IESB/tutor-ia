@@ -16,14 +16,22 @@ from .usage import usage_summary
 class ConversationAdmin(admin.ModelAdmin):
     """Administrador consulta as conversas para refinar o modelo (LGPD)."""
 
-    list_display = ['__str__', 'student', 'subject', 'mode', 'updated_at']
-    list_filter = ['subject', 'mode']
+    list_display = [
+        '__str__',
+        'student',
+        'subject',
+        'mode',
+        'objective',
+        'updated_at',
+    ]
+    list_filter = ['subject', 'mode', 'objective']
     search_fields = ['title', 'student__username']
     readonly_fields = [
         'student',
         'subject',
         'title',
         'mode',
+        'objective',
         'exam',
         'exam_topics',
         'created_at',

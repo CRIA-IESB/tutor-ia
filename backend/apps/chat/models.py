@@ -65,6 +65,17 @@ class Conversation(models.Model):
         default=Mode.SOCRATIC,
         db_default=Mode.SOCRATIC,
     )
+    # Objetivo que o aluno escolheu ao abrir a conversa; vai no prompt do
+    # tutor. db_default pelo mesmo motivo do modo. Conferir se a turma
+    # habilita o objetivo depende de saber a turma do aluno (documento de
+    # arquitetura)
+    objective = models.CharField(
+        'objetivo',
+        max_length=30,
+        choices=StudyObjective,
+        default=StudyObjective.ASK_QUESTIONS,
+        db_default=StudyObjective.ASK_QUESTIONS,
+    )
     # Treino pela prova: a prova escolhida e os tópicos que o tutor listou
     # (um por linha). Vazios na conversa comum
     exam = models.ForeignKey(

@@ -38,6 +38,7 @@ from .models import (
     ConversationAccessLog,
     InteractionUsage,
     ReplyFeedback,
+    StudyObjective,
 )
 from .tutor import (
     CONTEXT_CHUNKS,
@@ -493,6 +494,31 @@ class TutorTests(MongoTestCase):
             )
         inserted = Conversation.objects.get(title='Inserida por SQL')
         self.assertEqual(inserted.mode, Conversation.Mode.SOCRATIC)
+        # O objetivo também tem default no banco
+        self.assertEqual(inserted.objective, StudyObjective.ASK_QUESTIONS)
+
+    def test_new_conversation_starts_asking_questions(
+        self, embed, search, complete
+    ):
+        self.assertEqual(
+            self.conversation.objective, StudyObjective.ASK_QUESTIONS
+        )
+
+    def test_objective_goes_into_the_prompt(self, embed, search, complete):
+        """O objetivo escolhido pelo aluno vai no prompt, depois do modo."""
+        for objective in StudyObjective:
+            with self.subTest(objective=objective):
+                Conversation.objects.filter(pk=self.conversation.pk).update(
+                    objective=objective
+                )
+                self.conversation.refresh_from_db()
+                answer_question(self.conversation, 'O que é inércia?')
+                system = complete.call_args.args[0][0]['content']
+                line = f'Objetivo do aluno nesta conversa: {objective.label}.'
+                self.assertIn(line, system)
+                self.assertLess(
+                    system.index('no modo Socrático'), system.index(line)
+                )
 
     def test_socratic_mode_guides_with_questions(
         self, embed, search, complete
