@@ -539,6 +539,22 @@ class TutorTests(MongoTestCase):
             question.index('Pergunta do aluno:'),
         )
 
+    def test_socratic_says_if_the_student_got_it_right(
+        self, embed, search, complete
+    ):
+        """Quando o aluno responde, o tutor diz se ele acertou ou errou."""
+        answer_question(self.conversation, 'É a soma dividida por 2, certo?')
+
+        messages = complete.call_args.args[0]
+        system = messages[0]['content']
+        self.assertIn('certa, parcialmente certa ou errada', system)
+        self.assertNotIn('Boa tentativa', system)
+        self.assertNotIn('não corrija direto', system)
+        # O lembrete perto da pergunta repete a conferência
+        self.assertIn(
+            'certo, parcialmente certo ou errado', messages[-1]['content']
+        )
+
     def test_each_mode_has_its_rules_and_checklist(
         self, embed, search, complete
     ):
