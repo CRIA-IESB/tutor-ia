@@ -5,7 +5,13 @@ from django.core.exceptions import ObjectDoesNotExist
 from apps.chat.models import Conversation, StudyObjective
 
 from .classrooms import copy_from_previous, copy_tutor_settings
-from .models import Classroom, Material, Subject, TeachingGuidance
+from .models import (
+    Classroom,
+    Enrollment,
+    Material,
+    Subject,
+    TeachingGuidance,
+)
 from .services import review_material, set_material_active
 
 
@@ -62,11 +68,21 @@ class ClassroomAdminForm(forms.ModelForm):
         return cleaned_data
 
 
+class EnrollmentInline(admin.TabularInline):
+    """Alunos matriculados na turma (dados fictícios até as APIs do IESB)."""
+
+    model = Enrollment
+    extra = 0
+    raw_id_fields = ['student']
+    readonly_fields = ['created_at']
+
+
 @admin.register(Classroom)
 class ClassroomAdmin(admin.ModelAdmin):
-    """Turmas e a configuração do tutor em cada uma."""
+    """Turmas, a configuração do tutor em cada uma e os alunos matriculados."""
 
     form = ClassroomAdminForm
+    inlines = [EnrollmentInline]
     list_display = ['__str__', 'teacher', 'objectives_count', 'modes_label']
     list_filter = ['period', 'subject']
     search_fields = ['subject__name', 'code', 'teacher__username']

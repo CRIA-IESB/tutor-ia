@@ -41,6 +41,16 @@ WHERE material_id IN (SELECT id FROM #materiais);
 DELETE FROM materials_teachingguidance
 WHERE material_id IN (SELECT id FROM #materiais);
 DELETE FROM materials_material WHERE id IN (SELECT id FROM #materiais);
+DELETE FROM materials_enrollment
+WHERE student_id IN (SELECT id FROM #usuarios)
+   OR classroom_id IN (
+       SELECT id FROM materials_classroom
+       WHERE subject_id IN (SELECT id FROM #materias)
+          OR teacher_id IN (SELECT id FROM #usuarios)
+   );
+DELETE FROM materials_classroom
+WHERE subject_id IN (SELECT id FROM #materias)
+   OR teacher_id IN (SELECT id FROM #usuarios);
 DELETE FROM materials_subject WHERE id IN (SELECT id FROM #materias);
 
 DELETE FROM accounts_consent WHERE user_id IN (SELECT id FROM #usuarios);

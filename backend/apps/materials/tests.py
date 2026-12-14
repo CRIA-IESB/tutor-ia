@@ -6,7 +6,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.accounts.models import User
-from apps.accounts.profiles import ADMIN_GROUP, TEACHER_GROUP
+from apps.accounts.profiles import ADMIN_GROUP, STUDENT_GROUP, TEACHER_GROUP
 from apps.chat.models import Conversation, StudyObjective
 from apps.knowledge.models import IngestionJob
 
@@ -16,7 +16,7 @@ from .classrooms import (
     is_enabled,
     previous_classroom,
 )
-from .models import Classroom, Material, Subject
+from .models import Classroom, Enrollment, Material, Subject
 from .services import review_material
 
 # Nos testes os arquivos ficam em memória, sem gravar no RustFS
@@ -350,6 +350,9 @@ class ClassroomAdminTests(TestCase):
             'code': 'A',
             'enabled_objectives': ['ask_questions', 'test_knowledge'],
             'enabled_modes': ['socratic'],
+            # Formulário das matrículas (inline), vazio
+            'enrollments-TOTAL_FORMS': '0',
+            'enrollments-INITIAL_FORMS': '0',
         }
         data.update(changes)
         return data
@@ -364,6 +367,23 @@ class ClassroomAdminTests(TestCase):
             classroom.enabled_objectives, ['ask_questions', 'test_knowledge']
         )
         self.assertEqual(classroom.enabled_modes, ['socratic'])
+
+    def test_enroll_students_in_the_classroom(self):
+        student = User.objects.create(username='aluno')
+        student.groups.add(Group.objects.get(name=STUDENT_GROUP))
+        response = self.client.post(
+            reverse('admin:materials_classroom_add'),
+            self.form_data(
+                **{
+                    'enrollments-TOTAL_FORMS': '1',
+                    'enrollments-0-student': student.pk,
+                }
+            ),
+        )
+        self.assertEqual(response.status_code, 302)
+        enrollment = Enrollment.objects.get()
+        self.assertEqual(enrollment.student, student)
+        self.assertEqual(enrollment.classroom, Classroom.objects.get())
 
     def test_no_mode_checked_is_blocked(self):
         response = self.client.post(

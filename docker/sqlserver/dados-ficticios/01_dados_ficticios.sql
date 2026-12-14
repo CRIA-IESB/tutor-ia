@@ -1,6 +1,7 @@
 -- Dados fictícios para o banco do Tutor IA (SQL Server).
--- Gerado para o piloto: 3 matérias, 3 professores, 90 alunos (30 por
--- matéria) e 2 pessoas da coordenação. Nenhum dado é real.
+-- Gerado para o piloto: 3 matérias (uma turma em cada), 3 professores,
+-- 90 alunos (30 matriculados por matéria) e 2 pessoas da coordenação.
+-- Nenhum dado é real.
 --
 -- Como rodar: ver README.md desta pasta. No DBeaver, selecione o script
 -- inteiro e execute como um comando só (Ctrl+Enter), não com Alt+X.
@@ -170,6 +171,30 @@ INSERT INTO #materias VALUES
 
 INSERT INTO materials_subject (code, name)
 SELECT code, name FROM #materias;
+
+-- 3b. Turmas e matrículas: uma turma por matéria (2026.2, turma A), com
+--     todos os objetivos e o modo Socrático, e 30 alunos em cada uma
+--     (001-030 LGPD, 031-060 Algoritmos, 061-090 Estatística)
+INSERT INTO materials_classroom (subject_id, teacher_id, period, code,
+    enabled_objectives, enabled_modes, created_at, updated_at)
+SELECT s.id, u.id, N'2026.2', N'A',
+    N'["ask_questions", "learn_from_scratch", "test_knowledge", "prepare_presentation", "study_plan", "generate_prompts"]',
+    N'["socratic"]', @agora, @agora
+FROM #materias m
+JOIN materials_subject s ON s.code = m.code
+JOIN accounts_user u ON u.username = m.professor;
+
+INSERT INTO materials_enrollment (classroom_id, student_id, created_at)
+SELECT c.id, u.id, @agora
+FROM #pessoas p
+JOIN accounts_user u ON u.username = p.username
+JOIN materials_subject s ON s.code = CASE
+    WHEN TRY_CAST(RIGHT(p.username, 3) AS INT) <= 30 THEN N'FIC-LGPD101'
+    WHEN TRY_CAST(RIGHT(p.username, 3) AS INT) <= 60 THEN N'FIC-ALG101'
+    ELSE N'FIC-EST101' END
+JOIN materials_classroom c ON c.subject_id = s.id
+    AND c.period = N'2026.2' AND c.code = N'A'
+WHERE p.grupo = N'Aluno';
 
 -- 4. Materiais: matéria, título, tipo, status, arquivo, motivo da recusa,
 --    status da indexação, nº de trechos, erro da indexação, dias atrás
@@ -437,6 +462,11 @@ UNION ALL SELECT N'aceites', COUNT(*) FROM accounts_consent c
     WHERE u.email LIKE N'%@exemplo.test'
 UNION ALL SELECT N'matérias', COUNT(*) FROM materials_subject
     WHERE code LIKE N'FIC-%'
+UNION ALL SELECT N'turmas', COUNT(*) FROM materials_classroom c
+    JOIN materials_subject s ON s.id = c.subject_id WHERE s.code LIKE N'FIC-%'
+UNION ALL SELECT N'matrículas', COUNT(*) FROM materials_enrollment e
+    JOIN materials_classroom c ON c.id = e.classroom_id
+    JOIN materials_subject s ON s.id = c.subject_id WHERE s.code LIKE N'FIC-%'
 UNION ALL SELECT N'materiais', COUNT(*) FROM materials_material m
     JOIN materials_subject s ON s.id = m.subject_id WHERE s.code LIKE N'FIC-%'
 UNION ALL SELECT N'conversas', COUNT(*) FROM chat_conversation c
