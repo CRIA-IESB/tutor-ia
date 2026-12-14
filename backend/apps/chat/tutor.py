@@ -8,6 +8,7 @@ com as fontes usadas, cada uma com o link do material.
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 
 import httpx
 from django.conf import settings
@@ -328,20 +329,38 @@ def credit_period_start():
     return start
 
 
-def cite_sources(chunks):
+def credit_period_end():
+    """Quando os créditos renovam: o início do próximo período."""
+    start = credit_period_start()
+    if settings.TUTOR_CREDIT_PERIOD == 'day':
+        return start + timedelta(days=1)
+    if start.month == 12:
+        return start.replace(year=start.year + 1, month=1)
+    return start.replace(month=start.month + 1)
+
+
+def approved_materials(material_ids):
+    """Materiais aprovados e ativos, por ID, entre os informados."""
+    return Material.objects.filter(
+        pk__in=material_ids, status=Material.Status.APPROVED, active=True
+    ).in_bulk()
+
+
+def cite_sources(chunks, approved=None):
     """Lista as fontes dos trechos, uma por material, com o link do arquivo.
 
     Serve tanto para a resposta nova quanto para as do histórico (campo
     sources da mensagem). O link é gerado na hora porque o do S3 expira.
     Material que deixou de estar aprovado, ou foi desativado, continua
-    citado, mas sem link.
+    citado, mas sem link. Para várias mensagens de uma vez, passe em
+    approved o resultado de approved_materials(), que consulta o banco
+    uma vez só.
     """
     titles = {}
     for chunk in chunks:
         titles.setdefault(chunk['material_id'], chunk['title'])
-    approved = Material.objects.filter(
-        pk__in=titles, status=Material.Status.APPROVED, active=True
-    ).in_bulk()
+    if approved is None:
+        approved = approved_materials(titles)
     return [
         {
             'material_id': material_id,

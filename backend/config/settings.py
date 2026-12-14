@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'apps.chat',
     'apps.knowledge',
     'apps.speech',
+    'apps.api',
 ]
 
 # Modelo de usuário próprio do Tutor (precisa existir desde a primeira migration)
@@ -227,6 +228,15 @@ if TUTOR_CREDIT_PERIOD not in ('month', 'day'):
     raise ImproperlyConfigured(
         "TUTOR_CREDIT_PERIOD deve ser 'month' ou 'day'."
     )
+
+# Entrada de teste da API com usuário e senha, só para os usuários
+# fictícios. Fica desligada por padrão e sai quando o SSO do IESB entrar
+TUTOR_TEST_LOGIN = (
+    os.environ.get('TUTOR_TEST_LOGIN', 'false').lower() == 'true'
+)
+
+# Falha de CSRF nas rotas da API volta como JSON, no formato de erro dela
+CSRF_FAILURE_VIEW = 'apps.api.responses.csrf_failure'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
