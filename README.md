@@ -44,7 +44,7 @@ backend/
     └── speech/      transcrição de áudio com Whisper
 ```
 
-O modelo de usuário é próprio (`accounts.User`, configurado em `AUTH_USER_MODEL`), para receber depois os campos de perfil e a identificação do SSO do IESB. Os modelos de cada app e onde cada dado fica estão em [docs/modelo-de-dados.md](docs/modelo-de-dados.md).
+O modelo de usuário é próprio (`accounts.User`, configurado em `AUTH_USER_MODEL`), para receber depois os campos de perfil e a identificação do SSO do IESB. Os modelos de cada app e onde cada dado fica estão em [docs/modelo-de-dados.md](docs/modelo-de-dados.md). As rotas da API do aluno, com exemplos de resposta para o front, estão em [docs/api.md](docs/api.md).
 
 ## Testes e padrão de código
 
