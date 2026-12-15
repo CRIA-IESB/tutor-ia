@@ -1,8 +1,8 @@
-# API do aluno (Sprint 3)
+# API do aluno e do professor (Sprint 3)
 
-> **Rascunho do contrato (S3-01)**, para a Sofia ligar as telas com respostas de exemplo enquanto as rotas não ficam prontas. Os pontos marcados com **(em aberto)** ainda dependem de decisão; o resto só muda combinando com o front.
+> **Rascunho do contrato (S3-01 a S3-03)**, para a Sofia ligar as telas com respostas de exemplo enquanto as rotas não ficam prontas. Os pontos marcados com **(em aberto)** ainda dependem de decisão; o resto só muda combinando com o front.
 
-O que a API cobre nesta sprint: entrada de teste com usuários fictícios, as matérias do aluno, conversas por matéria com histórico próprio, perguntar e receber a resposta com as fontes, avaliar a resposta e o saldo de créditos. Cada aluno só vê as próprias conversas.
+O que a API cobre nesta sprint: entrada de teste com usuários fictícios, as matérias do aluno, conversas por matéria com histórico próprio, perguntar e receber a resposta com as fontes, avaliar a resposta, pedir ajuda ao professor e o saldo de créditos. Cada aluno só vê as próprias conversas. Para o professor, a fila de dúvidas da turma (tela de Avisos): ver a troca que gerou cada aviso, responder ao aluno ou marcar como resolvido.
 
 ## Regras gerais
 
@@ -12,7 +12,7 @@ O que a API cobre nesta sprint: entrada de teste com usuários fictícios, as ma
 - **CSRF:** todo `POST`, `PUT` e `DELETE` manda o cabeçalho `X-CSRFToken` com o valor do cookie `csrftoken`. O cookie é criado pela rota `GET /api/auth/session/`, que o front chama ao abrir a página. O valor muda depois da entrada: leia o cookie a cada chamada, sem guardar numa variável.
 - **Datas:** ISO 8601 com o fuso de Brasília, como `2026-12-16T14:12:05-03:00`.
 - **IDs:** matérias, turmas e conversas têm ID numérico. Mensagens têm ID em texto (24 caracteres), porque ficam no MongoDB.
-- **Perfil:** as rotas desta página são do aluno. Professor ou administrador recebe `403`.
+- **Perfil:** as rotas em `/api/teacher/` são do professor; as outras (fora a entrada) são do aluno. Quem não tem o perfil da rota recebe `403`.
 - **Tempo de resposta:** perguntar leva alguns segundos (meta: até 30 s). O front mostra o aviso de espera e não deixa mandar outra pergunta enquanto isso.
 
 ### Erros
@@ -37,6 +37,7 @@ Todo erro volta no mesmo formato, com uma mensagem pronta para mostrar na tela:
 | 403 | `csrf_failed` | Faltou o cabeçalho `X-CSRFToken` ou ele não confere |
 | 404 | `not_found` | Não existe, **ou é de outro aluno**: a API não diz qual dos dois |
 | 405 | `method_not_allowed` | Método errado para a rota (ex.: `GET` no login). O cabeçalho `Allow` diz os aceitos |
+| 409 | `alert_closed` | O professor tentou responder ou resolver um aviso que já foi tratado |
 | 429 | `credit_limit_reached` | O aluno não tem mais créditos no período |
 | 503 | `tutor_unavailable` | O modelo, os embeddings ou a busca falharam ou demoraram demais. O aluno pode tentar de novo, e o crédito não é gasto |
 
@@ -193,7 +194,7 @@ A conversa com o histórico (as últimas 100 mensagens, em ordem cronológica). 
 }
 ```
 
-- `author` é `student` ou `tutor`. No S3-03 entra `teacher`, para a resposta do professor.
+- `author` é `student`, `tutor` ou `teacher`. A mensagem `teacher` é a resposta do professor a um aviso (S3-03): a tela mostra como dele. Ela traz só `id`, `author`, `content` e `created_at`.
 - `input_type` é `text` ou `audio` (pergunta falada, guardada só como texto).
 - `sources` lista uma fonte por material. `url` expira em pouco tempo (link do armazenamento), por isso é gerado a cada chamada; vem `null` quando o material foi recusado ou desativado depois da resposta, e aí a tela mostra o título sem link.
 - `rating` é `useful`, `not_useful` ou `null` (ainda não avaliada). Só aparece nas mensagens do tutor.
@@ -237,7 +238,11 @@ A pergunta tem até 2.000 caracteres. Volta `201`:
 }
 ```
 
-**Sem fonte, sem resposta (S3-02):** quando nenhum trecho do material passa da nota mínima de relevância, o tutor recusa sem chamar o modelo. A volta é a mesma, com `"grounded": false`, `"sources": []` e o texto de recusa em `content`. A recusa fica no histórico e vira dúvida na fila do professor (S3-03). **(em aberto)** Se a recusa gasta crédito.
+**Sem fonte, sem resposta (S3-02):** quando nenhum trecho do material chega à nota mínima de relevância, o tutor recusa sem chamar o modelo. A volta é a mesma, com `"grounded": false`, `"sources": []` e o texto de recusa em `content`:
+
+> Não encontrei esse assunto nos materiais de Física I, e eu só respondo com base neles. A sua pergunta ficou registrada para o professor.
+
+A recusa fica no histórico e abre um aviso na fila do professor. Por enquanto ela **não gasta crédito** (o saldo em `credits` não muda). **(em aberto)** Se o Pablo decidir que gasta, muda só a configuração, não o formato.
 
 Erros: `400` (pergunta vazia ou longa demais), `403 consent_required`, `404`, `429 credit_limit_reached` e `503 tutor_unavailable`. Em todos eles nada é gravado: o histórico não fica com pergunta sem resposta.
 
@@ -255,7 +260,112 @@ Erros: `400` (pergunta vazia ou longa demais), `403 consent_required`, `404`, `4
 { "message_id": "6761a2f5c1d2e3f4a5b6c7d9", "rating": "not_useful" }
 ```
 
-Mensagem que não é resposta do tutor nessa conversa: `404`.
+Mensagem que não é resposta do tutor nessa conversa: `404`. A avaliação `not_useful` também abre um aviso "Aluno não entendeu a resposta" na fila do professor (S3-03).
+
+## Pedir ajuda ao professor
+
+### `POST /api/conversations/{conversation_id}/messages/{message_id}/help/`
+
+Botão "Pedir ajuda à professora" numa resposta do tutor. O comentário é opcional (até 1.000 caracteres):
+
+```json
+{ "comment": "Não entendi por que 500 g vira 0,5 kg." }
+```
+
+Volta `201`. A avaliação que o aluno já tinha dado continua valendo:
+
+```json
+{ "message_id": "6761a2f5c1d2e3f4a5b6c7d9", "rating": null, "help_requested": true }
+```
+
+Abre um aviso "Pedido de ajuda" na fila do professor. Pedir de novo não duplica o aviso. Mensagem que não é resposta do tutor nessa conversa: `404`.
+
+## Fila de dúvidas do professor (S3-03)
+
+Rotas da tela de Avisos, só para o professor e só com os avisos das turmas dele (aviso de outra turma: `404`). Os gatilhos são:
+
+| `reason.value` | `reason.label` | Quando abre |
+|---|---|---|
+| `no_source` | Sem resposta no material | O tutor recusou por falta de fonte |
+| `not_understood` | Aluno não entendeu a resposta | O aluno avaliou como `not_useful` |
+| `help_request` | Pedido de ajuda | O aluno pediu ajuda numa resposta |
+
+**Sem item duplicado:** cada conversa tem no máximo um aviso aberto. Enquanto ele não é respondido ou resolvido, um gatilho novo na mesma conversa não entra de novo na fila. O aviso aparece só nesta tela; o e-mail espera a TI liberar o SMTP.
+
+### `GET /api/teacher/alerts/`
+
+A fila, dos avisos mais novos para os mais antigos (até 200). `?status=open` traz só os novos; `status` é `open`, `replied` ou `resolved`.
+
+```json
+[
+  {
+    "id": 7,
+    "reason": { "value": "no_source", "label": "Sem resposta no material" },
+    "status": { "value": "open", "label": "Novo" },
+    "student_name": "Ana Souza",
+    "topic": "Qual a diferença entre atrito estático e dinâmico?",
+    "mode": { "value": "socratic", "label": "Socrático" },
+    "classroom": { "id": 1, "subject_name": "Física I", "period": "2026.2", "code": "A" },
+    "created_at": "2026-12-16T14:12:05-03:00",
+    "handled_at": null
+  }
+]
+```
+
+`topic` é o título da conversa (o começo da primeira pergunta). O contador de avisos do menu é o tamanho da lista com `?status=open`.
+
+### `GET /api/teacher/alerts/{alert_id}/`
+
+O aviso com **só a troca que o gerou**: a pergunta do aluno e a resposta do tutor. O professor não vê o resto da conversa, e o acesso fica registrado (LGPD).
+
+```json
+{
+  "id": 7,
+  "reason": { "value": "no_source", "label": "Sem resposta no material" },
+  "status": { "value": "open", "label": "Novo" },
+  "student_name": "Ana Souza",
+  "topic": "Qual a diferença entre atrito estático e dinâmico?",
+  "mode": { "value": "socratic", "label": "Socrático" },
+  "classroom": { "id": 1, "subject_name": "Física I", "period": "2026.2", "code": "A" },
+  "created_at": "2026-12-16T14:12:05-03:00",
+  "handled_at": null,
+  "question": {
+    "id": "6761a2f0c1d2e3f4a5b6c7d8",
+    "author": "student",
+    "content": "Qual a diferença entre atrito estático e dinâmico?",
+    "input_type": "text",
+    "created_at": "2026-12-16T14:12:00-03:00"
+  },
+  "answer": {
+    "id": "6761a2f5c1d2e3f4a5b6c7d9",
+    "author": "tutor",
+    "content": "Não encontrei esse assunto nos materiais de Física I, e eu só respondo com base neles. A sua pergunta ficou registrada para o professor.",
+    "created_at": "2026-12-16T14:12:05-03:00",
+    "sources": [],
+    "rating": null,
+    "grounded": false
+  },
+  "teacher_reply": null
+}
+```
+
+- `answer.grounded` falso é o caso "Fora do material desta disciplina" da tela.
+- Depois de respondido, `teacher_reply` traz a mensagem do professor (`author: "teacher"`).
+- Passado o prazo de guarda das mensagens, `question` e `answer` vêm `null`.
+
+### `POST /api/teacher/alerts/{alert_id}/reply/`
+
+"Responder ao aluno". A resposta tem até 4.000 caracteres e entra no histórico do aluno como do professor:
+
+```json
+{ "text": "A diferença está no slide 4 da aula 5. Veja e me diga se ficou claro." }
+```
+
+Volta `201` com o aviso no formato acima, `status` `replied` e `teacher_reply` preenchido. Aviso já tratado: `409 alert_closed`.
+
+### `POST /api/teacher/alerts/{alert_id}/resolve/`
+
+"Marcar como resolvido", sem mandar resposta ao aluno. Sem corpo. Volta `200` com o aviso no formato da fila e `status` `resolved`. Aviso já tratado: `409 alert_closed`.
 
 ## Do `tutor.php` para a API
 
@@ -273,7 +383,8 @@ Para trocar as chamadas do `tutor.js` e do `avaliacao.js`:
 
 ## Depois desta parte
 
-- **Dúvidas para o professor (S3-03):** pedido de ajuda pela resposta, fila de dúvidas do professor e resposta do professor no histórico. As rotas entram nesta página quando o S3-03 começar; até lá, a tela de Avisos segue com os dados de exemplo.
+- **Tema sensível:** o quarto gatilho da fila espera a regra de detecção.
+- **Aviso por e-mail:** espera a TI liberar o SMTP.
 - **Treino pela prova:** a lógica já existe (`chat/exam_practice.py`), mas a rota fica fora do S3-01. Entra se sobrar tempo.
 - **Pergunta falada:** a transcrição existe (`apps/speech`), mas a rota fica fora do S3-01.
 
@@ -282,5 +393,5 @@ Para trocar as chamadas do `tutor.js` e do `avaliacao.js`:
 | Ponto | Quem decide |
 |---|---|
 | Regra de créditos: 100 por mês ou 50 iniciais e 5 por pergunta | Pablo |
-| A recusa por falta de fonte gasta crédito? | Pablo |
+| A recusa por falta de fonte gasta crédito? (hoje não gasta) | Pablo |
 | Como detectar tema sensível (um dos 4 gatilhos do S3-03) | Gabriel e Pablo |
