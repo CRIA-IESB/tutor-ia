@@ -430,8 +430,11 @@ class QuestionTests(ApiTestCase):
     ):
         search.return_value = []
         response = self.send('post', self.url, {'question': 'Algo?'})
+        self.assertEqual(response.status_code, 201)
         self.assertFalse(response.json()['reply']['grounded'])
         self.assertEqual(response.json()['reply']['sources'], [])
+        # Recusa do próprio tutor (S3-02): o modelo não é chamado
+        complete.assert_not_called()
 
     def test_empty_question(self, embed, search, complete):
         for data in ({'question': '   '}, {}):

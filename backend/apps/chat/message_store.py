@@ -62,12 +62,19 @@ def get_collection():
 
 
 def add_message(
-    conversation, author, content, input_type=InputType.TEXT, sources=None
+    conversation,
+    author,
+    content,
+    input_type=InputType.TEXT,
+    sources=None,
+    uses_credit=True,
 ):
     """Grava uma mensagem na conversa e atualiza a data da conversa.
 
     As respostas do tutor guardam em sources os trechos dos materiais
-    usados para responder (B04).
+    usados para responder (B04). Pergunta gravada com uses_credit=False
+    (a recusa por falta de fonte, conforme a configuração) não entra na
+    conta dos créditos.
     """
     if author not in Author.values:
         raise ValueError(f'Autor de mensagem inválido: {author}')
@@ -88,6 +95,8 @@ def add_message(
     }
     if sources is not None:
         document['sources'] = sources
+    if not uses_credit:
+        document['uses_credit'] = False
     result = get_collection().insert_one(document)
     # update() não dispara o auto_now, por isso a data vai explícita
     Conversation.objects.filter(pk=conversation.pk).update(updated_at=now)
@@ -110,12 +119,16 @@ def list_messages(conversation, limit=100):
 
 
 def count_student_questions(student_id, since):
-    """Conta as perguntas do aluno, em todas as conversas, desde a data."""
+    """Conta as perguntas do aluno, em todas as conversas, desde a data.
+
+    Não conta as gravadas sem gastar crédito (ver add_message).
+    """
     return get_collection().count_documents(
         {
             'student_id': student_id,
             'author': Author.STUDENT,
             'created_at': {'$gte': since},
+            'uses_credit': {'$ne': False},
         }
     )
 

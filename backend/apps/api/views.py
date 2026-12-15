@@ -172,9 +172,8 @@ def questions(request, conversation_id):
     # A pergunta é a mensagem do aluno gravada logo antes da resposta
     saved_question = list_messages(conversation, limit=2)[0]
     reply_body = message_body(get_message(conversation, reply.message_id))
-    # Sem trecho do material, a resposta não tem fonte (S3-02 refina isso
-    # com a nota mínima de relevância)
-    reply_body['grounded'] = bool(reply.sources)
+    # Falso na recusa por falta de fonte no material (S3-02)
+    reply_body['grounded'] = reply.grounded
     return JsonResponse(
         {
             'question': message_body(saved_question),

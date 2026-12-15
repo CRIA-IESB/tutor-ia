@@ -186,6 +186,48 @@ class ReplyFeedback(models.Model):
         return f'Avaliação da resposta {self.message_id}'
 
 
+class TeacherAlert(models.Model):
+    """Aviso ao professor sobre uma pergunta do aluno (tela de Avisos).
+
+    O primeiro motivo é o do S3-02: a pergunta sem fonte no material, que
+    o tutor recusou sem chamar o modelo. Os outros gatilhos da fila de
+    dúvidas (aluno não entendeu, pedido de ajuda e tema sensível) e a
+    resposta do professor entram no S3-03.
+
+    O texto da pergunta fica só no MongoDB, com o prazo de retenção; aqui
+    fica o ID da resposta do tutor, e a pergunta é a mensagem do aluno
+    logo antes dela.
+    """
+
+    class Reason(models.TextChoices):
+        NO_SOURCE = 'no_source', 'Sem resposta no material'
+
+    # PROTECT: os avisos são guardados junto com a conversa
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.PROTECT,
+        related_name='alerts',
+        verbose_name='conversa',
+    )
+    reason = models.CharField('motivo', max_length=20, choices=Reason)
+    # ID da resposta do tutor no MongoDB (ObjectId em texto)
+    message_id = models.CharField('resposta', max_length=24, unique=True)
+    # Maior nota de relevância entre os trechos encontrados e a nota mínima
+    # da hora: servem para calibrar TUTOR_MIN_RELEVANCE. A maior fica vazia
+    # quando a matéria não tem nenhum trecho indexado
+    best_score = models.FloatField('maior relevância', null=True, blank=True)
+    min_relevance = models.FloatField('relevância mínima')
+    created_at = models.DateTimeField('aberto em', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'aviso ao professor'
+        verbose_name_plural = 'avisos ao professor'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.get_reason_display()} em {self.conversation}'
+
+
 class InteractionUsage(models.Model):
     """Tokens e custo de cada interação com o tutor (pergunta e resposta).
 

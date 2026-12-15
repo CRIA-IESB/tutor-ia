@@ -5,6 +5,10 @@ dos materiais da matéria, monta o prompt com as regras do modo de estudo
 escolhido pelo aluno e o histórico da conversa e pede a resposta ao
 modelo de conversa, registrando os tokens e o custo. A resposta volta
 com as fontes usadas, cada uma com o link do material.
+
+Sem fonte, sem resposta (S3-02): se nenhum trecho chega à nota mínima de
+relevância (TUTOR_MIN_RELEVANCE), o tutor recusa sem chamar o modelo e
+abre um aviso ao professor.
 """
 
 from dataclasses import dataclass
@@ -32,7 +36,7 @@ from .message_store import (
     count_student_questions,
     list_messages,
 )
-from .models import Conversation, StudyObjective
+from .models import Conversation, StudyObjective, TeacherAlert
 from .usage import record_usage
 
 # Trechos e mensagens anteriores que entram em cada pergunta. Somados às
@@ -180,7 +184,17 @@ estudar. Ele pode responder com os números.
 perguntas no estilo da prova.
 - Nunca resolva nem dê a resposta das questões da prova."""
 
-NO_CHUNKS = 'Nenhum trecho dos materiais da matéria trata desta pergunta.'
+# Recusa feita pelo código, sem o modelo, quando nenhum trecho chega à nota
+# mínima de relevância
+NO_SOURCE_REPLY = (
+    'Não encontrei esse assunto nos materiais de {subject}, e eu só '
+    'respondo com base neles. A sua pergunta ficou registrada para o '
+    'professor.'
+)
+
+UNAVAILABLE_MESSAGE = (
+    'O tutor está indisponível agora. Tente de novo em instantes.'
+)
 
 ROLES = {Author.STUDENT: 'user', Author.TUTOR: 'assistant'}
 
@@ -208,11 +222,15 @@ CREDIT_LIMIT_MESSAGES = {
 
 @dataclass(frozen=True)
 class TutorReply:
-    """Resposta do tutor, o ID dela (para a avaliação) e as fontes citadas."""
+    """Resposta do tutor, o ID dela (para a avaliação) e as fontes citadas.
+
+    grounded é falso na recusa por falta de fonte no material.
+    """
 
     text: str
     message_id: str
     sources: list
+    grounded: bool = True
 
 
 def answer_question(conversation, question, input_type=InputType.TEXT):
@@ -220,7 +238,8 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
 
     Só grava se o tutor conseguir responder: assim o histórico não fica
     com perguntas sem resposta. A resposta gravada guarda os trechos
-    usados, para auditoria e para refazer as fontes no histórico.
+    usados, para auditoria e para refazer as fontes no histórico. Sem
+    trecho que chegue à nota mínima, a resposta é a recusa (S3-02).
     """
     question = question.strip()
     if not question:
@@ -237,12 +256,19 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
             )
         )
 
-    history = list_messages(conversation, limit=HISTORY_MESSAGES)
     try:
         [vector] = embed_texts([question])
-        chunks = search_chunks(
+        found = search_chunks(
             conversation.subject_id, vector, limit=CONTEXT_CHUNKS
         )
+    except SERVICE_ERRORS as exc:
+        raise TutorUnavailableError(UNAVAILABLE_MESSAGE) from exc
+    chunks = relevant_chunks(found)
+    if not chunks:
+        return refuse_without_source(conversation, question, input_type, found)
+
+    history = list_messages(conversation, limit=HISTORY_MESSAGES)
+    try:
         messages = build_messages(
             conversation.subject,
             conversation.mode,
@@ -258,9 +284,7 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
             max_tokens=MAX_REPLY_TOKENS,
         )
     except SERVICE_ERRORS as exc:
-        raise TutorUnavailableError(
-            'O tutor está indisponível agora. Tente de novo em instantes.'
-        ) from exc
+        raise TutorUnavailableError(UNAVAILABLE_MESSAGE) from exc
 
     used_chunks = [
         {
@@ -281,6 +305,43 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
         text=completion.text,
         message_id=str(message_id),
         sources=cite_sources(used_chunks),
+    )
+
+
+def relevant_chunks(chunks):
+    """Os trechos que chegam à nota mínima de relevância (S3-02)."""
+    return [
+        chunk
+        for chunk in chunks
+        if chunk['score'] >= settings.TUTOR_MIN_RELEVANCE
+    ]
+
+
+def refuse_without_source(conversation, question, input_type, found):
+    """Recusa a pergunta sem fonte no material, sem chamar o modelo.
+
+    A pergunta e a recusa ficam no histórico, e o aviso ao professor
+    guarda a maior nota encontrada, para calibrar a nota mínima. Se a
+    recusa gasta crédito depende de TUTOR_REFUSAL_USES_CREDIT.
+    """
+    text = NO_SOURCE_REPLY.format(subject=conversation.subject.name)
+    add_message(
+        conversation,
+        Author.STUDENT,
+        question,
+        input_type,
+        uses_credit=settings.TUTOR_REFUSAL_USES_CREDIT,
+    )
+    message_id = str(add_message(conversation, Author.TUTOR, text, sources=[]))
+    TeacherAlert.objects.create(
+        conversation=conversation,
+        reason=TeacherAlert.Reason.NO_SOURCE,
+        message_id=message_id,
+        best_score=max((chunk['score'] for chunk in found), default=None),
+        min_relevance=settings.TUTOR_MIN_RELEVANCE,
+    )
+    return TutorReply(
+        text=text, message_id=message_id, sources=[], grounded=False
     )
 
 
@@ -406,13 +467,11 @@ def build_messages(
         {'role': ROLES[message['author']], 'content': message['content']}
         for message in history
     )
-    if chunks:
-        excerpts = '\n\n'.join(
-            f'[{number}] {chunk["title"]}\n{chunk["text"]}'
-            for number, chunk in enumerate(chunks, start=1)
-        )
-    else:
-        excerpts = NO_CHUNKS
+    # Sem trechos o tutor já recusou antes (refuse_without_source)
+    excerpts = '\n\n'.join(
+        f'[{number}] {chunk["title"]}\n{chunk["text"]}'
+        for number, chunk in enumerate(chunks, start=1)
+    )
     messages.append(
         {
             'role': 'user',

@@ -229,6 +229,22 @@ if TUTOR_CREDIT_PERIOD not in ('month', 'day'):
         "TUTOR_CREDIT_PERIOD deve ser 'month' ou 'day'."
     )
 
+# Sem fonte, sem resposta (S3-02): nota mínima de relevância de um trecho
+# (similaridade de cosseno do Qdrant, de 0 a 1) para ele entrar na
+# resposta. Se nenhum trecho chega nela, o tutor recusa sem chamar o
+# modelo. O valor certo depende do modelo de embeddings: calibrar com as
+# perguntas sem base e com a maior nota guardada em cada aviso de recusa.
+# 0.48 veio de um teste com o bge-m3 e as aulas fictícias de Física (em
+# 15/12/2026): perguntas da matéria de 0.50 a 0.63, de fora até 0.46
+TUTOR_MIN_RELEVANCE = float(os.environ.get('TUTOR_MIN_RELEVANCE') or '0.48')
+if not 0 <= TUTOR_MIN_RELEVANCE <= 1:
+    raise ImproperlyConfigured('TUTOR_MIN_RELEVANCE deve ficar entre 0 e 1.')
+# Se a recusa por falta de fonte gasta crédito ainda está em aberto
+# (Pablo). Por padrão não gasta, porque o modelo não é chamado
+TUTOR_REFUSAL_USES_CREDIT = (
+    os.environ.get('TUTOR_REFUSAL_USES_CREDIT', 'false').lower() == 'true'
+)
+
 # Entrada de teste da API com usuário e senha, só para os usuários
 # fictícios. Fica desligada por padrão e sai quando o SSO do IESB entrar
 TUTOR_TEST_LOGIN = (

@@ -38,6 +38,7 @@ from .models import (
     InteractionUsage,
     ReplyFeedback,
     StudyObjective,
+    TeacherAlert,
 )
 from .tutor import (
     CONTEXT_CHUNKS,
@@ -45,7 +46,7 @@ from .tutor import (
     MAX_QUESTION_LENGTH,
     MODE_CHECKLISTS,
     MODE_RULES,
-    NO_CHUNKS,
+    NO_SOURCE_REPLY,
     SOCRATIC_CHECKLIST,
     SOCRATIC_RULES,
     CreditLimitReachedError,
@@ -521,12 +522,98 @@ class TutorTests(MongoTestCase):
         self.assertEqual(len(messages), HISTORY_MESSAGES + 2)
         self.assertEqual(messages[1]['content'], 'mensagem 2')
 
-    def test_model_is_told_when_nothing_was_found(
+    @override_settings(TUTOR_MIN_RELEVANCE=0.5)
+    def test_question_without_source_is_refused_without_the_model(
+        self, embed, search, complete
+    ):
+        """Sem fonte, sem resposta (S3-02): a recusa é do código."""
+        search.return_value = [{**CHUNKS[0], 'score': 0.31}]
+
+        reply = answer_question(self.conversation, 'Quem descobriu o Brasil?')
+
+        complete.assert_not_called()
+        self.assertFalse(reply.grounded)
+        self.assertEqual(reply.sources, [])
+        self.assertEqual(
+            reply.text, NO_SOURCE_REPLY.format(subject='Física I')
+        )
+        # A pergunta e a recusa ficam no histórico, sem fonte
+        question, refusal = list_messages(self.conversation)
+        self.assertEqual(question['content'], 'Quem descobriu o Brasil?')
+        self.assertEqual(refusal['id'], reply.message_id)
+        self.assertEqual(refusal['sources'], [])
+        # Sem modelo, não há tokens nem custo
+        self.assertFalse(InteractionUsage.objects.exists())
+
+    @override_settings(TUTOR_MIN_RELEVANCE=0.5)
+    def test_refusal_opens_an_alert_with_the_best_score(
+        self, embed, search, complete
+    ):
+        search.return_value = [
+            {**CHUNKS[0], 'score': 0.42},
+            {**CHUNKS[0], 'score': 0.2},
+        ]
+        reply = answer_question(self.conversation, 'Quem descobriu o Brasil?')
+
+        alert = TeacherAlert.objects.get()
+        self.assertEqual(alert.conversation, self.conversation)
+        self.assertEqual(alert.reason, TeacherAlert.Reason.NO_SOURCE)
+        self.assertEqual(alert.message_id, reply.message_id)
+        self.assertEqual((alert.best_score, alert.min_relevance), (0.42, 0.5))
+
+    def test_subject_without_chunks_is_refused(self, embed, search, complete):
+        search.return_value = []
+        reply = answer_question(self.conversation, 'O que é inércia?')
+        complete.assert_not_called()
+        self.assertFalse(reply.grounded)
+        self.assertIsNone(TeacherAlert.objects.get().best_score)
+
+    @override_settings(TUTOR_MIN_RELEVANCE=0.5)
+    def test_only_relevant_chunks_reach_the_model(
+        self, embed, search, complete
+    ):
+        search.return_value = [
+            {**CHUNKS[0], 'score': 0.5},
+            {**CHUNKS[0], 'material_id': 2, 'title': 'Lista 1', 'score': 0.49},
+        ]
+        reply = answer_question(self.conversation, 'O que é inércia?')
+
+        self.assertTrue(reply.grounded)
+        self.assertEqual(
+            [s['title'] for s in reply.sources], [CHUNKS[0]['title']]
+        )
+        prompt = complete.call_args.args[0][-1]['content']
+        self.assertIn(CHUNKS[0]['title'], prompt)
+        self.assertNotIn('Lista 1', prompt)
+        self.assertEqual(
+            [
+                c['score']
+                for c in list_messages(self.conversation)[1]['sources']
+            ],
+            [0.5],
+        )
+        self.assertFalse(TeacherAlert.objects.exists())
+
+    @override_settings(TUTOR_CREDIT_LIMIT=1)
+    def test_refusal_does_not_use_credit_by_default(
         self, embed, search, complete
     ):
         search.return_value = []
         answer_question(self.conversation, 'Quem descobriu o Brasil?')
-        self.assertIn(NO_CHUNKS, complete.call_args.args[0][-1]['content'])
+        self.assertEqual(remaining_credits(self.conversation.student_id), 1)
+
+    @override_settings(TUTOR_CREDIT_LIMIT=1, TUTOR_REFUSAL_USES_CREDIT=True)
+    def test_refusal_can_be_set_to_use_credit(self, embed, search, complete):
+        search.return_value = []
+        answer_question(self.conversation, 'Quem descobriu o Brasil?')
+        self.assertEqual(remaining_credits(self.conversation.student_id), 0)
+
+    def test_search_failure_saves_nothing(self, embed, search, complete):
+        search.side_effect = httpx.ConnectError('sem conexão')
+        with self.assertRaises(TutorUnavailableError):
+            answer_question(self.conversation, 'O que é inércia?')
+        self.assertEqual(list_messages(self.conversation), [])
+        self.assertFalse(TeacherAlert.objects.exists())
 
     def test_student_without_consent_is_refused(self, embed, search, complete):
         Consent.objects.update(revoked_at=timezone.now())

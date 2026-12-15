@@ -8,6 +8,7 @@ from .models import (
     ConversationAccessLog,
     InteractionUsage,
     ReplyFeedback,
+    TeacherAlert,
 )
 from .usage import usage_summary
 
@@ -112,6 +113,33 @@ class ReplyFeedbackAdmin(admin.ModelAdmin):
     ]
     list_filter = ['rating', 'report_to_teacher', 'conversation__subject']
     search_fields = ['comment', 'conversation__student__username']
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(TeacherAlert)
+class TeacherAlertAdmin(admin.ModelAdmin):
+    """Avisos ao professor: só consulta, quem abre é o tutor.
+
+    A maior relevância de cada recusa ajuda a calibrar a nota mínima.
+    """
+
+    list_display = [
+        'created_at',
+        'conversation',
+        'reason',
+        'best_score',
+        'min_relevance',
+    ]
+    list_filter = ['reason', 'conversation__subject', 'created_at']
+    search_fields = ['conversation__student__username']
 
     def has_add_permission(self, request):
         return False
