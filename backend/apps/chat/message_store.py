@@ -22,6 +22,8 @@ COLLECTION_NAME = 'chat_messages'
 class Author(models.TextChoices):
     STUDENT = 'student', 'Aluno'
     TUTOR = 'tutor', 'Tutor'
+    # Resposta do professor a um aviso (S3-03), no histórico do aluno
+    TEACHER = 'teacher', 'Professor'
 
 
 class InputType(models.TextChoices):
@@ -143,6 +145,25 @@ def get_message(conversation, message_id):
         {'_id': object_id, 'conversation_id': conversation.pk}
     )
     return with_text_id(message) if message else None
+
+
+def question_before(conversation, message):
+    """A pergunta do aluno que veio logo antes da mensagem, ou None."""
+    question = (
+        get_collection()
+        .find(
+            {
+                'conversation_id': conversation.pk,
+                'author': Author.STUDENT,
+                'created_at': {'$lte': message['created_at']},
+                '_id': {'$lt': ObjectId(message['id'])},
+            }
+        )
+        .sort([('created_at', DESCENDING), ('_id', DESCENDING)])
+        .limit(1)
+    )
+    found = next(iter(question), None)
+    return with_text_id(found) if found else None
 
 
 def with_text_id(message):

@@ -28,6 +28,7 @@ from apps.knowledge.embeddings import embed_texts
 from apps.knowledge.vector_store import search_chunks
 from apps.materials.models import Material
 
+from .alerts import open_alert
 from .llm import complete_chat
 from .message_store import (
     Author,
@@ -196,7 +197,14 @@ UNAVAILABLE_MESSAGE = (
     'O tutor está indisponível agora. Tente de novo em instantes.'
 )
 
-ROLES = {Author.STUDENT: 'user', Author.TUTOR: 'assistant'}
+ROLES = {
+    Author.STUDENT: 'user',
+    Author.TUTOR: 'assistant',
+    Author.TEACHER: 'assistant',
+}
+# A resposta do professor a um aviso (S3-03) vai no histórico marcada como
+# dele, para o modelo não tomá-la como sua
+TEACHER_PREFIX = 'Resposta do professor ao aluno: '
 
 
 class TutorUnavailableError(Exception):
@@ -333,10 +341,10 @@ def refuse_without_source(conversation, question, input_type, found):
         uses_credit=settings.TUTOR_REFUSAL_USES_CREDIT,
     )
     message_id = str(add_message(conversation, Author.TUTOR, text, sources=[]))
-    TeacherAlert.objects.create(
-        conversation=conversation,
-        reason=TeacherAlert.Reason.NO_SOURCE,
-        message_id=message_id,
+    open_alert(
+        conversation,
+        TeacherAlert.Reason.NO_SOURCE,
+        message_id,
         best_score=max((chunk['score'] for chunk in found), default=None),
         min_relevance=settings.TUTOR_MIN_RELEVANCE,
     )
@@ -464,7 +472,14 @@ def build_messages(
         system = f'{system}\n\n{exam_rules}'
     messages = [{'role': 'system', 'content': system}]
     messages.extend(
-        {'role': ROLES[message['author']], 'content': message['content']}
+        {
+            'role': ROLES[message['author']],
+            'content': (
+                TEACHER_PREFIX + message['content']
+                if message['author'] == Author.TEACHER
+                else message['content']
+            ),
+        }
         for message in history
     )
     # Sem trechos o tutor já recusou antes (refuse_without_source)

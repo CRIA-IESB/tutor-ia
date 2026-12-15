@@ -213,3 +213,42 @@ def rating(request, conversation_id, message_id):
     return JsonResponse(
         {'message_id': feedback.message_id, 'rating': feedback.rating}
     )
+
+
+@api_route('POST')
+@student_required
+def help_request(request, conversation_id, message_id):
+    """Pedido de ajuda ao professor sobre uma resposta do tutor (S3-03).
+
+    Abre um aviso na fila do professor, sem duplicar na mesma conversa. A
+    avaliação que o aluno já tinha dado continua valendo.
+    """
+    conversation = own_conversation(request.user, conversation_id)
+    if conversation is None:
+        return not_found('Conversa não encontrada.')
+    comment = read_json(request).get('comment', '')
+    if not isinstance(comment, str):
+        raise InvalidRequestError('O comentário precisa ser um texto.')
+    previous = ReplyFeedback.objects.filter(
+        conversation=conversation, message_id=message_id
+    ).first()
+    try:
+        feedback = rate_reply(
+            conversation,
+            message_id,
+            rating=previous.rating if previous else '',
+            report_to_teacher=True,
+            comment=comment,
+        )
+    except ValueError as exc:
+        raise InvalidRequestError(str(exc)) from exc
+    except ObjectDoesNotExist:
+        return not_found('Resposta não encontrada.')
+    return JsonResponse(
+        {
+            'message_id': feedback.message_id,
+            'rating': feedback.rating or None,
+            'help_requested': True,
+        },
+        status=201,
+    )

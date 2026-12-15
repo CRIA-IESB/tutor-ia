@@ -3,7 +3,12 @@
 from django.conf import settings
 
 from apps.chat.message_store import Author, InputType
-from apps.chat.models import Conversation, ReplyFeedback, StudyObjective
+from apps.chat.models import (
+    Conversation,
+    ReplyFeedback,
+    StudyObjective,
+    TeacherAlert,
+)
 from apps.chat.tutor import (
     approved_materials,
     cite_sources,
@@ -103,6 +108,51 @@ def message_body(message, approved=None, rating=None):
     if message['author'] == Author.TUTOR:
         body['sources'] = cite_sources(message.get('sources', []), approved)
         body['rating'] = rating
+    return body
+
+
+def alert_body(alert):
+    """Aviso na fila do professor, sem os textos da troca."""
+    conversation = alert.conversation
+    classroom = alert.classroom
+    return {
+        'id': alert.pk,
+        'reason': choice(TeacherAlert.Reason, alert.reason),
+        'status': choice(TeacherAlert.Status, alert.status),
+        'student_name': display_name(conversation.student),
+        # O título da conversa é o começo da primeira pergunta
+        'topic': conversation.title,
+        'mode': choice(Conversation.Mode, conversation.mode),
+        'classroom': {
+            'id': classroom.pk,
+            'subject_name': classroom.subject.name,
+            'period': classroom.period,
+            'code': classroom.code,
+        }
+        if classroom
+        else None,
+        'created_at': iso(alert.created_at),
+        'handled_at': iso(alert.handled_at) if alert.handled_at else None,
+    }
+
+
+def alert_detail_body(alert, exchange):
+    """Aviso com a troca que o gerou e a resposta do professor, se houver.
+
+    A resposta do tutor some do MongoDB depois do prazo de retenção: aí
+    pergunta e resposta vêm null.
+    """
+    body = alert_body(alert)
+    question = exchange['question']
+    answer = exchange['answer']
+    body['question'] = message_body(question) if question else None
+    if answer:
+        body['answer'] = message_body(answer)
+        body['answer']['grounded'] = bool(answer.get('sources'))
+    else:
+        body['answer'] = None
+    reply = exchange['teacher_reply']
+    body['teacher_reply'] = message_body(reply) if reply else None
     return body
 
 
