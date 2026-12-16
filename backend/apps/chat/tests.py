@@ -9,15 +9,22 @@ from django.conf import settings
 from django.contrib.auth.models import Group
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.core.management import call_command
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import Consent, User
 from apps.accounts.profiles import ADMIN_GROUP
-from apps.materials.models import Material, Subject
+from apps.materials.models import Classroom, Enrollment, Material, Subject
 
+from .alerts import (
+    AlertClosedError,
+    alert_exchange,
+    open_alert,
+    reply_to_alert,
+    resolve_alert,
+)
 from .exam_practice import (
     ExamPracticeError,
     parse_topics,
@@ -39,6 +46,7 @@ from .models import (
     InteractionUsage,
     ReplyFeedback,
     StudyObjective,
+    TeacherAlert,
 )
 from .tutor import (
     CONTEXT_CHUNKS,
@@ -46,12 +54,14 @@ from .tutor import (
     MAX_QUESTION_LENGTH,
     MODE_CHECKLISTS,
     MODE_RULES,
-    NO_CHUNKS,
+    NO_SOURCE_REPLY,
     SOCRATIC_CHECKLIST,
     SOCRATIC_RULES,
+    TEACHER_PREFIX,
     CreditLimitReachedError,
     TutorUnavailableError,
     answer_question,
+    build_messages,
     credit_period_start,
     remaining_credits,
 )
@@ -583,12 +593,98 @@ class TutorTests(MongoTestCase):
         self.assertEqual(len(messages), HISTORY_MESSAGES + 2)
         self.assertEqual(messages[1]['content'], 'mensagem 2')
 
-    def test_model_is_told_when_nothing_was_found(
+    @override_settings(TUTOR_MIN_RELEVANCE=0.5)
+    def test_question_without_source_is_refused_without_the_model(
+        self, embed, search, complete
+    ):
+        """Sem fonte, sem resposta (S3-02): a recusa é do código."""
+        search.return_value = [{**CHUNKS[0], 'score': 0.31}]
+
+        reply = answer_question(self.conversation, 'Quem descobriu o Brasil?')
+
+        complete.assert_not_called()
+        self.assertFalse(reply.grounded)
+        self.assertEqual(reply.sources, [])
+        self.assertEqual(
+            reply.text, NO_SOURCE_REPLY.format(subject='Física I')
+        )
+        # A pergunta e a recusa ficam no histórico, sem fonte
+        question, refusal = list_messages(self.conversation)
+        self.assertEqual(question['content'], 'Quem descobriu o Brasil?')
+        self.assertEqual(refusal['id'], reply.message_id)
+        self.assertEqual(refusal['sources'], [])
+        # Sem modelo, não há tokens nem custo
+        self.assertFalse(InteractionUsage.objects.exists())
+
+    @override_settings(TUTOR_MIN_RELEVANCE=0.5)
+    def test_refusal_opens_an_alert_with_the_best_score(
+        self, embed, search, complete
+    ):
+        search.return_value = [
+            {**CHUNKS[0], 'score': 0.42},
+            {**CHUNKS[0], 'score': 0.2},
+        ]
+        reply = answer_question(self.conversation, 'Quem descobriu o Brasil?')
+
+        alert = TeacherAlert.objects.get()
+        self.assertEqual(alert.conversation, self.conversation)
+        self.assertEqual(alert.reason, TeacherAlert.Reason.NO_SOURCE)
+        self.assertEqual(alert.message_id, reply.message_id)
+        self.assertEqual((alert.best_score, alert.min_relevance), (0.42, 0.5))
+
+    def test_subject_without_chunks_is_refused(self, embed, search, complete):
+        search.return_value = []
+        reply = answer_question(self.conversation, 'O que é inércia?')
+        complete.assert_not_called()
+        self.assertFalse(reply.grounded)
+        self.assertIsNone(TeacherAlert.objects.get().best_score)
+
+    @override_settings(TUTOR_MIN_RELEVANCE=0.5)
+    def test_only_relevant_chunks_reach_the_model(
+        self, embed, search, complete
+    ):
+        search.return_value = [
+            {**CHUNKS[0], 'score': 0.5},
+            {**CHUNKS[0], 'material_id': 2, 'title': 'Lista 1', 'score': 0.49},
+        ]
+        reply = answer_question(self.conversation, 'O que é inércia?')
+
+        self.assertTrue(reply.grounded)
+        self.assertEqual(
+            [s['title'] for s in reply.sources], [CHUNKS[0]['title']]
+        )
+        prompt = complete.call_args.args[0][-1]['content']
+        self.assertIn(CHUNKS[0]['title'], prompt)
+        self.assertNotIn('Lista 1', prompt)
+        self.assertEqual(
+            [
+                c['score']
+                for c in list_messages(self.conversation)[1]['sources']
+            ],
+            [0.5],
+        )
+        self.assertFalse(TeacherAlert.objects.exists())
+
+    @override_settings(TUTOR_CREDIT_LIMIT=1)
+    def test_refusal_does_not_use_credit_by_default(
         self, embed, search, complete
     ):
         search.return_value = []
         answer_question(self.conversation, 'Quem descobriu o Brasil?')
-        self.assertIn(NO_CHUNKS, complete.call_args.args[0][-1]['content'])
+        self.assertEqual(remaining_credits(self.conversation.student_id), 1)
+
+    @override_settings(TUTOR_CREDIT_LIMIT=1, TUTOR_REFUSAL_USES_CREDIT=True)
+    def test_refusal_can_be_set_to_use_credit(self, embed, search, complete):
+        search.return_value = []
+        answer_question(self.conversation, 'Quem descobriu o Brasil?')
+        self.assertEqual(remaining_credits(self.conversation.student_id), 0)
+
+    def test_search_failure_saves_nothing(self, embed, search, complete):
+        search.side_effect = httpx.ConnectError('sem conexão')
+        with self.assertRaises(TutorUnavailableError):
+            answer_question(self.conversation, 'O que é inércia?')
+        self.assertEqual(list_messages(self.conversation), [])
+        self.assertFalse(TeacherAlert.objects.exists())
 
     def test_student_without_consent_is_refused(self, embed, search, complete):
         Consent.objects.update(revoked_at=timezone.now())
@@ -723,6 +819,183 @@ class TutorTests(MongoTestCase):
                 with self.assertRaises(ValueError):
                     answer_question(self.conversation, question)
         embed.assert_not_called()
+
+    def test_refusals_in_the_same_conversation_open_one_alert(
+        self, embed, search, complete
+    ):
+        search.return_value = []
+        answer_question(self.conversation, 'Quem descobriu o Brasil?')
+        answer_question(self.conversation, 'E a capital da Austrália?')
+        self.assertEqual(TeacherAlert.objects.count(), 1)
+
+
+class AlertTests(MongoTestCase):
+    """Fila de dúvidas do professor (S3-03): gatilhos, sem duplicar."""
+
+    def setUp(self):
+        super().setUp()
+        self.teacher = User.objects.create(username='professora')
+        self.classroom = Classroom.objects.create(
+            subject=self.conversation.subject,
+            teacher=self.teacher,
+            period='2026.2',
+            code='A',
+        )
+        Enrollment.objects.create(
+            classroom=self.classroom, student=self.conversation.student
+        )
+        self.reply_id = self.add_exchange('O que é inércia?')
+
+    def add_exchange(self, question, conversation=None):
+        """Grava pergunta e resposta do tutor; devolve o ID da resposta."""
+        conversation = conversation or self.conversation
+        add_message(conversation, Author.STUDENT, question)
+        return str(add_message(conversation, Author.TUTOR, 'Vamos lá.'))
+
+    def test_not_useful_opens_an_alert_in_the_classroom(self):
+        rate_reply(self.conversation, self.reply_id, rating='not_useful')
+        alert = TeacherAlert.objects.get()
+        self.assertEqual(alert.reason, TeacherAlert.Reason.NOT_UNDERSTOOD)
+        self.assertEqual(alert.status, TeacherAlert.Status.OPEN)
+        self.assertEqual(alert.classroom, self.classroom)
+        self.assertEqual(alert.message_id, self.reply_id)
+
+    def test_help_request_wins_over_not_useful(self):
+        rate_reply(
+            self.conversation,
+            self.reply_id,
+            rating='not_useful',
+            report_to_teacher=True,
+        )
+        self.assertEqual(
+            TeacherAlert.objects.get().reason,
+            TeacherAlert.Reason.HELP_REQUEST,
+        )
+
+    def test_useful_reply_opens_nothing(self):
+        rate_reply(self.conversation, self.reply_id, rating='useful')
+        self.assertFalse(TeacherAlert.objects.exists())
+
+    def test_no_duplicate_while_the_conversation_has_an_open_alert(self):
+        other_reply = self.add_exchange('E a segunda lei?')
+        rate_reply(self.conversation, self.reply_id, rating='not_useful')
+        rate_reply(self.conversation, self.reply_id, report_to_teacher=True)
+        rate_reply(self.conversation, other_reply, rating='not_useful')
+        self.assertEqual(TeacherAlert.objects.count(), 1)
+
+    def test_other_conversations_have_their_own_alert(self):
+        other = Conversation.objects.create(
+            student=self.conversation.student,
+            subject=self.conversation.subject,
+        )
+        other_reply = self.add_exchange('E a segunda lei?', other)
+        rate_reply(self.conversation, self.reply_id, rating='not_useful')
+        rate_reply(other, other_reply, rating='not_useful')
+        self.assertEqual(TeacherAlert.objects.count(), 2)
+
+    def test_new_alert_after_the_open_one_is_handled(self):
+        rate_reply(self.conversation, self.reply_id, rating='not_useful')
+        resolve_alert(TeacherAlert.objects.get(), self.teacher)
+        # A mesma resposta não volta para a fila; outra resposta volta
+        rate_reply(self.conversation, self.reply_id, report_to_teacher=True)
+        self.assertEqual(TeacherAlert.objects.count(), 1)
+        other_reply = self.add_exchange('E a segunda lei?')
+        rate_reply(self.conversation, other_reply, rating='not_useful')
+        self.assertEqual(TeacherAlert.objects.count(), 2)
+
+    def test_database_blocks_two_open_alerts_in_a_conversation(self):
+        other_reply = self.add_exchange('E a segunda lei?')
+        TeacherAlert.objects.create(
+            conversation=self.conversation,
+            reason=TeacherAlert.Reason.HELP_REQUEST,
+            message_id=self.reply_id,
+        )
+        with self.assertRaises(IntegrityError):
+            TeacherAlert.objects.create(
+                conversation=self.conversation,
+                reason=TeacherAlert.Reason.HELP_REQUEST,
+                message_id=other_reply,
+            )
+
+    def test_student_without_enrollment_gets_alert_without_classroom(self):
+        Enrollment.objects.all().delete()
+        alert, created = open_alert(
+            self.conversation,
+            TeacherAlert.Reason.HELP_REQUEST,
+            self.reply_id,
+        )
+        self.assertTrue(created)
+        self.assertIsNone(alert.classroom)
+
+    def test_teacher_reply_goes_to_the_student_history(self):
+        alert, _ = open_alert(
+            self.conversation, TeacherAlert.Reason.HELP_REQUEST, self.reply_id
+        )
+        message_id = reply_to_alert(alert, self.teacher, '  Veja a aula 3. ')
+
+        last = list_messages(self.conversation)[-1]
+        self.assertEqual(last['id'], message_id)
+        self.assertEqual(last['author'], Author.TEACHER)
+        self.assertEqual(last['content'], 'Veja a aula 3.')
+        alert.refresh_from_db()
+        self.assertEqual(alert.status, TeacherAlert.Status.REPLIED)
+        self.assertEqual(alert.handled_by, self.teacher)
+        self.assertIsNotNone(alert.handled_at)
+        self.assertEqual(alert.reply_message_id, message_id)
+
+    def test_handled_alert_cannot_be_handled_again(self):
+        alert, _ = open_alert(
+            self.conversation, TeacherAlert.Reason.HELP_REQUEST, self.reply_id
+        )
+        resolve_alert(alert, self.teacher)
+        with self.assertRaises(AlertClosedError):
+            reply_to_alert(alert, self.teacher, 'Veja a aula 3.')
+        with self.assertRaises(AlertClosedError):
+            resolve_alert(alert, self.teacher)
+        # Nada foi gravado no histórico do aluno
+        self.assertEqual(len(list_messages(self.conversation)), 2)
+
+    def test_empty_teacher_reply_is_refused(self):
+        alert, _ = open_alert(
+            self.conversation, TeacherAlert.Reason.HELP_REQUEST, self.reply_id
+        )
+        with self.assertRaises(ValueError):
+            reply_to_alert(alert, self.teacher, '   ')
+        alert.refresh_from_db()
+        self.assertEqual(alert.status, TeacherAlert.Status.OPEN)
+
+    def test_exchange_is_the_question_before_the_reply(self):
+        self.add_exchange('E a segunda lei?')
+        alert, _ = open_alert(
+            self.conversation, TeacherAlert.Reason.HELP_REQUEST, self.reply_id
+        )
+        exchange = alert_exchange(alert, self.teacher)
+        self.assertEqual(exchange['question']['content'], 'O que é inércia?')
+        self.assertEqual(exchange['answer']['id'], self.reply_id)
+        self.assertIsNone(exchange['teacher_reply'])
+        # O acesso do professor fica registrado (LGPD)
+        log = ConversationAccessLog.objects.get()
+        self.assertEqual(
+            (log.conversation, log.viewer), (self.conversation, self.teacher)
+        )
+
+    def test_teacher_reply_goes_to_the_model_marked_as_his(self):
+        add_message(self.conversation, Author.TEACHER, 'Veja a aula 3.')
+        history = list_messages(self.conversation)
+        messages = build_messages(
+            self.conversation.subject,
+            Conversation.Mode.SOCRATIC,
+            history,
+            CHUNKS,
+            'Obrigado!',
+        )
+        self.assertEqual(
+            messages[-2],
+            {
+                'role': 'assistant',
+                'content': TEACHER_PREFIX + 'Veja a aula 3.',
+            },
+        )
 
 
 class UsageReportTests(MongoTestCase):

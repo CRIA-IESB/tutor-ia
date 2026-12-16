@@ -11,6 +11,7 @@ from django.urls import reverse
 
 from apps.accounts.models import Consent, User
 from apps.accounts.profiles import STUDENT_GROUP, TEACHER_GROUP
+from apps.chat.alerts import open_alert
 from apps.chat.conversations import TITLE_LENGTH, title_from_question
 from apps.chat.llm import ChatCompletion
 from apps.chat.message_store import (
@@ -20,7 +21,13 @@ from apps.chat.message_store import (
     get_collection,
     list_messages,
 )
-from apps.chat.models import Conversation, ReplyFeedback, StudyObjective
+from apps.chat.models import (
+    Conversation,
+    ConversationAccessLog,
+    ReplyFeedback,
+    StudyObjective,
+    TeacherAlert,
+)
 from apps.chat.tutor import credit_period_end
 from apps.materials.models import Classroom, Enrollment, Subject
 
@@ -430,8 +437,11 @@ class QuestionTests(ApiTestCase):
     ):
         search.return_value = []
         response = self.send('post', self.url, {'question': 'Algo?'})
+        self.assertEqual(response.status_code, 201)
         self.assertFalse(response.json()['reply']['grounded'])
         self.assertEqual(response.json()['reply']['sources'], [])
+        # Recusa do próprio tutor (S3-02): o modelo não é chamado
+        complete.assert_not_called()
 
     def test_empty_question(self, embed, search, complete):
         for data in ({'question': '   '}, {}):
@@ -530,6 +540,212 @@ class RatingTests(ApiTestCase):
             'put', self.url(conversation=other), {'rating': 'useful'}
         )
         self.assert_error(response, 404, 'not_found')
+
+
+class HelpRequestTests(ApiTestCase):
+    """O aluno pede ajuda ao professor sobre uma resposta (S3-03)."""
+
+    def setUp(self):
+        super().setUp()
+        self.conversation = self.new_conversation()
+        add_message(self.conversation, Author.STUDENT, 'O que é inércia?')
+        self.reply_id = str(
+            add_message(self.conversation, Author.TUTOR, 'Vamos por partes.')
+        )
+        self.url = reverse(
+            'api:help', args=[self.conversation.pk, self.reply_id]
+        )
+
+    def test_help_request_opens_one_alert(self):
+        response = self.send('post', self.url, {'comment': 'Não entendi.'})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(
+            response.json(),
+            {
+                'message_id': self.reply_id,
+                'rating': None,
+                'help_requested': True,
+            },
+        )
+        # Pedir de novo não duplica o aviso
+        self.send('post', self.url, {})
+        alert = TeacherAlert.objects.get()
+        self.assertEqual(alert.reason, TeacherAlert.Reason.HELP_REQUEST)
+        self.assertEqual(alert.classroom, self.classroom)
+
+    def test_help_request_keeps_the_rating(self):
+        self.send(
+            'put',
+            reverse('api:rating', args=[self.conversation.pk, self.reply_id]),
+            {'rating': 'useful'},
+        )
+        response = self.send('post', self.url, {})
+        self.assertEqual(response.json()['rating'], 'useful')
+        self.assertTrue(ReplyFeedback.objects.get().report_to_teacher)
+
+    def test_not_useful_rating_opens_an_alert(self):
+        self.send(
+            'put',
+            reverse('api:rating', args=[self.conversation.pk, self.reply_id]),
+            {'rating': 'not_useful'},
+        )
+        self.assertEqual(
+            TeacherAlert.objects.get().reason,
+            TeacherAlert.Reason.NOT_UNDERSTOOD,
+        )
+
+    def test_conversation_of_another_student(self):
+        other = self.new_conversation(
+            student=make_user('aluno2', STUDENT_GROUP)
+        )
+        response = self.send(
+            'post', reverse('api:help', args=[other.pk, self.reply_id]), {}
+        )
+        self.assert_error(response, 404, 'not_found')
+        self.assertFalse(TeacherAlert.objects.exists())
+
+
+class TeacherAlertTests(ApiTestCase):
+    """Fila de dúvidas do professor: ver, abrir, responder e resolver."""
+
+    def setUp(self):
+        super().setUp()
+        self.conversation = self.new_conversation()
+        Conversation.objects.filter(pk=self.conversation.pk).update(
+            title='O que é inércia?'
+        )
+        add_message(self.conversation, Author.STUDENT, 'O que é inércia?')
+        reply_id = str(
+            add_message(self.conversation, Author.TUTOR, 'Vamos por partes.')
+        )
+        self.alert, _ = open_alert(
+            self.conversation, TeacherAlert.Reason.HELP_REQUEST, reply_id
+        )
+        self.client.force_login(self.teacher)
+
+    def url(self, name='api:teacher-alert', alert=None):
+        return reverse(name, args=[(alert or self.alert).pk])
+
+    def other_teacher_alert(self):
+        """Aviso de outra turma, de outro professor."""
+        other_teacher = make_user('prof2', TEACHER_GROUP)
+        classroom = Classroom.objects.create(
+            subject=self.subject,
+            teacher=other_teacher,
+            period='2026.2',
+            code='B',
+        )
+        student = make_user('aluno2', STUDENT_GROUP)
+        Enrollment.objects.create(classroom=classroom, student=student)
+        conversation = self.new_conversation(student=student)
+        reply_id = str(add_message(conversation, Author.TUTOR, 'Olá.'))
+        alert, _ = open_alert(
+            conversation, TeacherAlert.Reason.HELP_REQUEST, reply_id
+        )
+        return alert
+
+    def test_queue_has_only_the_teacher_classrooms(self):
+        self.other_teacher_alert()
+        response = self.client.get(reverse('api:teacher-alerts'))
+        body = response.json()
+        self.assertEqual([a['id'] for a in body], [self.alert.pk])
+        self.assertEqual(
+            body[0]['reason'],
+            {'value': 'help_request', 'label': 'Pedido de ajuda'},
+        )
+        self.assertEqual(body[0]['status']['value'], 'open')
+        self.assertEqual(body[0]['student_name'], 'Ana Teste')
+        self.assertEqual(body[0]['topic'], 'O que é inércia?')
+        self.assertEqual(body[0]['classroom']['subject_name'], 'Física I')
+        # Abrir a fila não registra acesso: lá não há texto da conversa
+        self.assertFalse(ConversationAccessLog.objects.exists())
+
+    def test_queue_filtered_by_status(self):
+        url = reverse('api:teacher-alerts')
+        self.assertEqual(
+            len(self.client.get(url, {'status': 'open'}).json()), 1
+        )
+        self.assertEqual(
+            self.client.get(url, {'status': 'resolved'}).json(), []
+        )
+        response = self.client.get(url, {'status': 'todos'})
+        self.assert_error(response, 400, 'invalid_request')
+
+    def test_detail_shows_the_exchange_and_logs_access(self):
+        body = self.client.get(self.url()).json()
+        self.assertEqual(body['question']['content'], 'O que é inércia?')
+        self.assertEqual(body['answer']['content'], 'Vamos por partes.')
+        self.assertFalse(body['answer']['grounded'])
+        self.assertIsNone(body['teacher_reply'])
+        self.assertEqual(
+            ConversationAccessLog.objects.get().viewer, self.teacher
+        )
+
+    def test_reply_shows_up_in_the_student_history(self):
+        response = self.send(
+            'post',
+            self.url('api:teacher-alert-reply'),
+            {'text': 'Veja o slide 4 da aula 3.'},
+        )
+        self.assertEqual(response.status_code, 201)
+        body = response.json()
+        self.assertEqual(body['status']['value'], 'replied')
+        self.assertEqual(body['teacher_reply']['author'], 'teacher')
+
+        self.client.force_login(self.student)
+        history = self.client.get(
+            reverse('api:conversation', args=[self.conversation.pk])
+        ).json()['messages']
+        self.assertEqual(
+            (history[-1]['author'], history[-1]['content']),
+            ('teacher', 'Veja o slide 4 da aula 3.'),
+        )
+
+    def test_handled_alert_cannot_be_replied(self):
+        self.client.post(self.url('api:teacher-alert-resolve'))
+        response = self.send(
+            'post', self.url('api:teacher-alert-reply'), {'text': 'Oi'}
+        )
+        self.assert_error(response, 409, 'alert_closed')
+
+    def test_resolve(self):
+        response = self.client.post(self.url('api:teacher-alert-resolve'))
+        self.assertEqual(response.json()['status']['value'], 'resolved')
+        self.alert.refresh_from_db()
+        self.assertEqual(self.alert.handled_by, self.teacher)
+        self.assertEqual(self.alert.reply_message_id, '')
+
+    def test_empty_reply(self):
+        response = self.send(
+            'post', self.url('api:teacher-alert-reply'), {'text': '  '}
+        )
+        self.assert_error(response, 400, 'invalid_request')
+
+    def test_alert_of_another_teacher(self):
+        other = self.other_teacher_alert()
+        for name in (
+            'api:teacher-alert',
+            'api:teacher-alert-reply',
+            'api:teacher-alert-resolve',
+        ):
+            with self.subTest(route=name):
+                if name == 'api:teacher-alert':
+                    response = self.client.get(self.url(name, other))
+                else:
+                    response = self.send(
+                        'post', self.url(name, other), {'text': 'Oi'}
+                    )
+                self.assert_error(response, 404, 'not_found')
+        other.refresh_from_db()
+        self.assertEqual(other.status, TeacherAlert.Status.OPEN)
+
+    def test_students_cannot_see_the_queue(self):
+        self.client.force_login(self.student)
+        response = self.client.get(reverse('api:teacher-alerts'))
+        self.assert_error(response, 403, 'forbidden')
+        self.client.logout()
+        response = self.client.get(reverse('api:teacher-alerts'))
+        self.assert_error(response, 401, 'not_authenticated')
 
 
 class CreditsTests(ApiTestCase):

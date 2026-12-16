@@ -24,6 +24,8 @@ RETENTION_INDEX = 'created_at_1'
 class Author(models.TextChoices):
     STUDENT = 'student', 'Aluno'
     TUTOR = 'tutor', 'Tutor'
+    # Resposta do professor a um aviso (S3-03), no histórico do aluno
+    TEACHER = 'teacher', 'Professor'
 
 
 class InputType(models.TextChoices):
@@ -79,12 +81,19 @@ def ensure_retention(collection, seconds):
 
 
 def add_message(
-    conversation, author, content, input_type=InputType.TEXT, sources=None
+    conversation,
+    author,
+    content,
+    input_type=InputType.TEXT,
+    sources=None,
+    uses_credit=True,
 ):
     """Grava uma mensagem na conversa e atualiza a data da conversa.
 
     As respostas do tutor guardam em sources os trechos dos materiais
-    usados para responder (B04).
+    usados para responder (B04). Pergunta gravada com uses_credit=False
+    (a recusa por falta de fonte, conforme a configuração) não entra na
+    conta dos créditos.
     """
     if author not in Author.values:
         raise ValueError(f'Autor de mensagem inválido: {author}')
@@ -105,6 +114,8 @@ def add_message(
     }
     if sources is not None:
         document['sources'] = sources
+    if not uses_credit:
+        document['uses_credit'] = False
     result = get_collection().insert_one(document)
     # update() não dispara o auto_now, por isso a data vai explícita
     Conversation.objects.filter(pk=conversation.pk).update(updated_at=now)
@@ -127,12 +138,16 @@ def list_messages(conversation, limit=100):
 
 
 def count_student_questions(student_id, since):
-    """Conta as perguntas do aluno, em todas as conversas, desde a data."""
+    """Conta as perguntas do aluno, em todas as conversas, desde a data.
+
+    Não conta as gravadas sem gastar crédito (ver add_message).
+    """
     return get_collection().count_documents(
         {
             'student_id': student_id,
             'author': Author.STUDENT,
             'created_at': {'$gte': since},
+            'uses_credit': {'$ne': False},
         }
     )
 
@@ -147,6 +162,25 @@ def get_message(conversation, message_id):
         {'_id': object_id, 'conversation_id': conversation.pk}
     )
     return with_text_id(message) if message else None
+
+
+def question_before(conversation, message):
+    """A pergunta do aluno que veio logo antes da mensagem, ou None."""
+    question = (
+        get_collection()
+        .find(
+            {
+                'conversation_id': conversation.pk,
+                'author': Author.STUDENT,
+                'created_at': {'$lte': message['created_at']},
+                '_id': {'$lt': ObjectId(message['id'])},
+            }
+        )
+        .sort([('created_at', DESCENDING), ('_id', DESCENDING)])
+        .limit(1)
+    )
+    found = next(iter(question), None)
+    return with_text_id(found) if found else None
 
 
 def with_text_id(message):

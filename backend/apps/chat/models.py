@@ -186,6 +186,108 @@ class ReplyFeedback(models.Model):
         return f'Avaliação da resposta {self.message_id}'
 
 
+class TeacherAlert(models.Model):
+    """Aviso ao professor sobre uma troca da conversa (tela de Avisos).
+
+    É a fila de dúvidas da turma (S3-03). Cada aviso aponta uma resposta
+    do tutor; a pergunta é a mensagem do aluno logo antes dela. Os textos
+    ficam só no MongoDB, com o prazo de retenção. Cada conversa tem no
+    máximo um aviso aberto: um novo gatilho na mesma conversa, com um
+    aviso ainda aberto, não entra de novo na fila (ver chat/alerts.py).
+    """
+
+    class Reason(models.TextChoices):
+        """Gatilhos do aviso, na ordem da tela de Avisos.
+
+        Tema sensível ainda não tem regra de detecção (decisão do Gabriel
+        e do Pablo). Quando tiver, descomente a linha e gere a migration.
+        """
+
+        NO_SOURCE = 'no_source', 'Sem resposta no material'
+        NOT_UNDERSTOOD = 'not_understood', 'Aluno não entendeu a resposta'
+        HELP_REQUEST = 'help_request', 'Pedido de ajuda'
+        # SENSITIVE_TOPIC = 'sensitive_topic', 'Tema sensível'
+
+    class Status(models.TextChoices):
+        OPEN = 'open', 'Novo'
+        REPLIED = 'replied', 'Respondido'
+        RESOLVED = 'resolved', 'Resolvido'
+
+    # PROTECT: os avisos são guardados junto com a conversa
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.PROTECT,
+        related_name='alerts',
+        verbose_name='conversa',
+    )
+    # Turma do aluno na matéria quando o aviso abriu: é por ela que o aviso
+    # chega ao professor. Vazia se o aluno não está matriculado
+    classroom = models.ForeignKey(
+        'materials.Classroom',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='alerts',
+        verbose_name='turma',
+    )
+    reason = models.CharField('motivo', max_length=20, choices=Reason)
+    # ID da resposta do tutor no MongoDB (ObjectId em texto)
+    message_id = models.CharField('resposta', max_length=24, unique=True)
+    # Só na recusa por falta de fonte (S3-02): a maior nota de relevância
+    # entre os trechos encontrados e a nota mínima da hora, para calibrar
+    # TUTOR_MIN_RELEVANCE. A maior fica vazia quando a matéria não tem
+    # nenhum trecho indexado
+    best_score = models.FloatField('maior relevância', null=True, blank=True)
+    min_relevance = models.FloatField(
+        'relevância mínima', null=True, blank=True
+    )
+    status = models.CharField(
+        'situação',
+        max_length=10,
+        choices=Status,
+        default=Status.OPEN,
+        db_default=Status.OPEN,
+    )
+    # Quem respondeu ou resolveu, quando, e o ID da resposta do professor
+    # no MongoDB (vazio quando só marcou como resolvido)
+    handled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='handled_alerts',
+        verbose_name='tratado por',
+    )
+    handled_at = models.DateTimeField('tratado em', null=True, blank=True)
+    reply_message_id = models.CharField(
+        'resposta do professor', max_length=24, blank=True, default=''
+    )
+    created_at = models.DateTimeField('aberto em', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'aviso ao professor'
+        verbose_name_plural = 'avisos ao professor'
+        ordering = ['-created_at']
+        constraints = [
+            # Sem item duplicado na fila: um aviso aberto por conversa
+            models.UniqueConstraint(
+                fields=['conversation'],
+                condition=models.Q(status='open'),
+                name='teacher_alert_one_open_per_conversation',
+            ),
+        ]
+        indexes = [
+            # Fila da turma, dos avisos mais novos para os mais antigos
+            models.Index(
+                fields=['classroom', 'status', '-created_at'],
+                name='teacher_alert_queue_idx',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.get_reason_display()} em {self.conversation}'
+
+
 class InteractionUsage(models.Model):
     """Tokens e custo de cada interação com o tutor (pergunta e resposta).
 
