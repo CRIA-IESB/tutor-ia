@@ -3,7 +3,7 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 
-from apps.accounts.profiles import TEACHER_GROUP
+from apps.accounts.profiles import STUDENT_GROUP, TEACHER_GROUP
 from apps.chat.models import Conversation, StudyObjective
 
 
@@ -101,6 +101,43 @@ class Classroom(models.Model):
                 errors[field] = 'Há opções que não existem.'
         if errors:
             raise ValidationError(errors)
+
+
+class Enrollment(models.Model):
+    """Matrícula do aluno numa turma: diz quais matérias ele vê no tutor.
+
+    Por enquanto só com dados fictícios. Os alunos e as turmas de verdade
+    vêm das APIs do IESB, que ainda não estão disponíveis.
+    """
+
+    classroom = models.ForeignKey(
+        Classroom,
+        on_delete=models.CASCADE,
+        related_name='enrollments',
+        verbose_name='turma',
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='enrollments',
+        limit_choices_to={'groups__name': STUDENT_GROUP},
+        verbose_name='aluno',
+    )
+    created_at = models.DateTimeField('matriculado em', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'matrícula'
+        verbose_name_plural = 'matrículas'
+        ordering = ['classroom', 'student__username']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['classroom', 'student'],
+                name='enrollment_classroom_student_unique',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.student} em {self.classroom}'
 
 
 class Material(models.Model):

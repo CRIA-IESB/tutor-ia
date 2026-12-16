@@ -19,6 +19,7 @@ As tabelas precisam existir antes: na Azure, o GitHub Actions já aplicou as mig
 | Coordenação (grupo Administrador, entra no painel) | 2: `coord.marina`, `coord.rafael` |
 | Professores | 3: `prof.helena` (LGPD), `prof.otavio` (Algoritmos), `prof.beatriz` (Estatística) |
 | Alunos | 90: `aluno001` a `aluno090`, 30 por matéria (001-030 LGPD, 031-060 Algoritmos, 061-090 Estatística) |
+| Turmas e matrículas | 3 turmas (uma por matéria, 2026.2, turma A, com todos os objetivos e o modo Socrático) e 90 matrículas, cada aluno na turma da sua matéria |
 | Aceites (LGPD) | todos os alunos aceitaram o uso do tutor; 30 aceitaram o refinamento do modelo, e 2 deles (`aluno030`, `aluno060`) revogaram depois |
 | Materiais | 14: 10 aprovados, 3 pendentes e 1 recusado (com motivo) |
 | Indexação no RAG | 9 indexados e 1 com erro |
@@ -54,3 +55,5 @@ docker compose exec -T sqlserver sh -c '/opt/mssql-tools18/bin/sqlcmd -C -S loca
 ```
 
 Para limpar, troque o arquivo por `02_limpar_dados_ficticios.sql`. Depois de carregar, entre em http://127.0.0.1:8000/admin/ com `coord.marina` e a senha acima.
+
+Para testar a API do aluno ([docs/api.md](../../../docs/api.md)), ligue `TUTOR_TEST_LOGIN=true` no `.env` e entre pela rota `/api/auth/login/` com um aluno, como `aluno001`, e a mesma senha.

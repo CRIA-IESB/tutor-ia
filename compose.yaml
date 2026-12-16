@@ -48,6 +48,8 @@ x-backend: &backend
     # Créditos do aluno: limite e período em que renovam (ver .env)
     TUTOR_CREDIT_LIMIT: ${TUTOR_CREDIT_LIMIT:-100}
     TUTOR_CREDIT_PERIOD: ${TUTOR_CREDIT_PERIOD:-month}
+    # Entrada de teste da API com os usuários fictícios (ver .env)
+    TUTOR_TEST_LOGIN: ${TUTOR_TEST_LOGIN:-false}
   volumes:
     - ./backend:/app
   depends_on:

@@ -55,6 +55,34 @@ def copy_from_previous(classroom):
     return source
 
 
+def student_classrooms(student):
+    """Turmas do aluno, uma por matéria (a do período mais recente).
+
+    Ordenadas pelo nome da matéria, como a tela inicial mostra.
+    """
+    classrooms = (
+        Classroom.objects.filter(enrollments__student=student)
+        .select_related('subject', 'teacher')
+        .order_by('subject__name', 'subject_id', '-period', 'code')
+    )
+    by_subject = {}
+    for classroom in classrooms:
+        by_subject.setdefault(classroom.subject_id, classroom)
+    return list(by_subject.values())
+
+
+def student_classroom(student, subject_id):
+    """Turma do aluno na matéria (período mais recente), ou None."""
+    return (
+        Classroom.objects.filter(
+            subject_id=subject_id, enrollments__student=student
+        )
+        .select_related('subject', 'teacher')
+        .order_by('-period', 'code')
+        .first()
+    )
+
+
 def is_enabled(classroom, objective=None, mode=None):
     """Diz se o objetivo e o modo estão habilitados na turma."""
     if objective is not None and objective not in classroom.enabled_objectives:
