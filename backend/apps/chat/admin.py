@@ -128,17 +128,21 @@ class ReplyFeedbackAdmin(admin.ModelAdmin):
 class TeacherAlertAdmin(admin.ModelAdmin):
     """Avisos ao professor: só consulta, quem abre é o tutor.
 
-    A maior relevância de cada recusa ajuda a calibrar a nota mínima.
+    O professor trata os avisos pela API (S3-03). A maior relevância de
+    cada recusa ajuda a calibrar a nota mínima.
     """
 
     list_display = [
         'created_at',
         'conversation',
+        'classroom',
         'reason',
+        'status',
+        'handled_by',
         'best_score',
         'min_relevance',
     ]
-    list_filter = ['reason', 'conversation__subject', 'created_at']
+    list_filter = ['status', 'reason', 'classroom', 'created_at']
     search_fields = ['conversation__student__username']
 
     def has_add_permission(self, request):

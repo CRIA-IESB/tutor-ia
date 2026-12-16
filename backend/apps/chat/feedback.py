@@ -3,8 +3,9 @@ de ajuda ao professor."""
 
 from django.core.exceptions import ObjectDoesNotExist
 
+from .alerts import open_alert
 from .message_store import Author, get_message
-from .models import ReplyFeedback
+from .models import ReplyFeedback, TeacherAlert
 
 MAX_COMMENT_LENGTH = 1000
 
@@ -16,6 +17,8 @@ def rate_reply(
 
     O aluno pode avaliar de novo: a avaliação anterior é substituída.
     Pedir ajuda ao professor vale mesmo sem dizer se a resposta foi útil.
+    O pedido de ajuda e a avaliação "não útil" abrem um aviso ao professor
+    (S3-03); com os dois, o aviso é o de pedido de ajuda.
     """
     if rating and rating not in ReplyFeedback.Rating.values:
         raise ValueError(f'Avaliação inválida: {rating}')
@@ -40,4 +43,11 @@ def rate_reply(
             'comment': comment,
         },
     )
+    if report_to_teacher:
+        reason = TeacherAlert.Reason.HELP_REQUEST
+    elif rating == ReplyFeedback.Rating.NOT_USEFUL:
+        reason = TeacherAlert.Reason.NOT_UNDERSTOOD
+    else:
+        return feedback
+    open_alert(conversation, reason, message['id'])
     return feedback

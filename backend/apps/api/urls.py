@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from . import views
+from . import teacher, views
 
 app_name = 'api'
 
@@ -32,5 +32,27 @@ urlpatterns = [
         'rating/',
         views.rating,
         name='rating',
+    ),
+    path(
+        'conversations/<int:conversation_id>/messages/<str:message_id>/help/',
+        views.help_request,
+        name='help',
+    ),
+    # Professor: fila de dúvidas da turma (S3-03)
+    path('teacher/alerts/', teacher.alerts, name='teacher-alerts'),
+    path(
+        'teacher/alerts/<int:alert_id>/',
+        teacher.alert_detail,
+        name='teacher-alert',
+    ),
+    path(
+        'teacher/alerts/<int:alert_id>/reply/',
+        teacher.alert_reply,
+        name='teacher-alert-reply',
+    ),
+    path(
+        'teacher/alerts/<int:alert_id>/resolve/',
+        teacher.alert_resolve,
+        name='teacher-alert-resolve',
     ),
 ]

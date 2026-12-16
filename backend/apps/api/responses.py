@@ -101,6 +101,25 @@ def student_required(view):
     return wrapper
 
 
+def teacher_required(view):
+    """Só o professor com sessão usa a rota: 401 sem sessão, 403 outro.
+
+    Vale o grupo Professor mesmo para quem acumula outro perfil.
+    """
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return error(
+                401, 'not_authenticated', 'Entre de novo para continuar.'
+            )
+        if not request.user.groups.filter(name=TEACHER_GROUP).exists():
+            return error(403, 'forbidden', 'Esta área é só para professores.')
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
 def csrf_failure(request, reason=''):
     """Falha de CSRF: nas rotas da API, volta no formato de erro dela."""
     if request.path.startswith('/api/'):
