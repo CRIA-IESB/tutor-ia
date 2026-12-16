@@ -31,8 +31,9 @@ from .exam_practice import (
     start_exam_practice,
 )
 from .feedback import rate_reply
-from .llm import ChatCompletion, complete_chat
+from .llm import ChatCompletion, InvalidCompletionError, complete_chat
 from .message_store import (
+    RETENTION_INDEX,
     Author,
     InputType,
     add_message,
@@ -132,6 +133,22 @@ class MessageStoreTests(MongoTestCase):
         add_message(self.conversation, Author.STUDENT, 'Olá')
         self.conversation.refresh_from_db()
         self.assertGreater(self.conversation.updated_at, before)
+
+    def test_changing_retention_adjusts_the_index(self):
+        """Mudar MESSAGE_RETENTION_DAYS não derruba o chat."""
+
+        def retention_seconds():
+            indexes = get_collection().index_information()
+            return indexes[RETENTION_INDEX]['expireAfterSeconds']
+
+        default = retention_seconds()
+        self.addCleanup(get_collection.cache_clear)
+        with override_settings(MESSAGE_RETENTION_DAYS=30):
+            get_collection.cache_clear()
+            add_message(self.conversation, Author.STUDENT, 'Olá')
+            self.assertEqual(retention_seconds(), 30 * 24 * 60 * 60)
+        get_collection.cache_clear()
+        self.assertEqual(retention_seconds(), default)
 
 
 class ReplyFeedbackTests(MongoTestCase):
@@ -288,6 +305,35 @@ class LLMClientTests(SimpleTestCase):
         with fake_api(lambda request: httpx.Response(500)):
             with self.assertRaises(httpx.HTTPStatusError):
                 complete_chat([], temperature=0.3, max_tokens=100)
+
+    def test_reply_without_text_is_an_error(self):
+        """O modelo gastou os tokens pensando e não escreveu nada."""
+        for content in ['', '  \n', None]:
+            with self.subTest(content=content):
+                choice = {
+                    'message': {'role': 'assistant', 'content': content},
+                    'finish_reason': 'length',
+                }
+                with fake_api(
+                    lambda request, choice=choice: httpx.Response(
+                        200, json={'choices': [choice]}
+                    )
+                ):
+                    with self.assertRaisesRegex(
+                        InvalidCompletionError, 'length'
+                    ):
+                        complete_chat([], temperature=0.3, max_tokens=100)
+
+    def test_reply_out_of_format_is_an_error(self):
+        for response in [
+            httpx.Response(200, json={'error': 'modelo carregando'}),
+            httpx.Response(200, json={'choices': []}),
+            httpx.Response(200, text='<html>proxy</html>'),
+        ]:
+            with self.subTest(body=response.text):
+                with fake_api(lambda request, response=response: response):
+                    with self.assertRaises(InvalidCompletionError):
+                        complete_chat([], temperature=0.3, max_tokens=100)
 
 
 CHUNKS = [
@@ -501,6 +547,22 @@ class TutorTests(MongoTestCase):
         self.assertLess(
             question.index(SOCRATIC_CHECKLIST),
             question.index('Pergunta do aluno:'),
+        )
+
+    def test_socratic_says_if_the_student_got_it_right(
+        self, embed, search, complete
+    ):
+        """Quando o aluno responde, o tutor diz se ele acertou ou errou."""
+        answer_question(self.conversation, 'É a soma dividida por 2, certo?')
+
+        messages = complete.call_args.args[0]
+        system = messages[0]['content']
+        self.assertIn('certa, parcialmente certa ou errada', system)
+        self.assertNotIn('Boa tentativa', system)
+        self.assertNotIn('não corrija direto', system)
+        # O lembrete perto da pergunta repete a conferência
+        self.assertIn(
+            'certo, parcialmente certo ou errado', messages[-1]['content']
         )
 
     def test_each_mode_has_its_rules_and_checklist(
@@ -722,6 +784,18 @@ class TutorTests(MongoTestCase):
             answer_question(self.conversation, 'O que é inércia?')
         self.assertEqual(list_messages(self.conversation), [])
         self.assertFalse(InteractionUsage.objects.exists())
+
+    def test_reply_without_text_saves_nothing(self, embed, search, complete):
+        """Resposta em branco do modelo não vira mensagem nem gasta crédito."""
+        complete.side_effect = InvalidCompletionError('sem texto')
+        credits = remaining_credits(self.conversation.student_id)
+        with self.assertRaises(TutorUnavailableError):
+            answer_question(self.conversation, 'O que é inércia?')
+        self.assertEqual(list_messages(self.conversation), [])
+        self.assertFalse(InteractionUsage.objects.exists())
+        self.assertEqual(
+            remaining_credits(self.conversation.student_id), credits
+        )
 
     @override_settings(
         LLM_PRICE_INPUT_PER_MTOK=Decimal('0.15'),

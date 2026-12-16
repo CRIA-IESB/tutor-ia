@@ -6,6 +6,8 @@ from functools import lru_cache
 from django.conf import settings
 from qdrant_client import QdrantClient, models
 
+from apps.materials.models import Material
+
 # Os IDs dos pontos são derivados de material + posição do trecho: gravar
 # de novo o mesmo material substitui os pontos em vez de duplicar
 POINT_ID_NAMESPACE = uuid.UUID('6f1c2a9e-3b7d-4c55-9a4e-2d8b1f0c7e31')
@@ -103,7 +105,21 @@ def delete_material_chunks(material_id):
 
 
 def search_chunks(subject_id, vector, limit=5):
-    """Busca os trechos mais parecidos com o vetor, só na matéria indicada."""
+    """Busca os trechos mais parecidos com o vetor, só na matéria indicada.
+
+    Só entram trechos de material aprovado e ativo, conferido no banco a
+    cada busca. O índice pode ter sobras: material apagado, ou desativado
+    enquanto era indexado, ou cuja remoção do índice falhou.
+    """
+    material_ids = list(
+        Material.objects.filter(
+            subject_id=subject_id,
+            status=Material.Status.APPROVED,
+            active=True,
+        ).values_list('pk', flat=True)
+    )
+    if not material_ids:
+        return []
     client = get_client()
     # Sem coleção, nenhum material foi indexado ainda
     if not client.collection_exists(settings.QDRANT_COLLECTION):
@@ -114,7 +130,8 @@ def search_chunks(subject_id, vector, limit=5):
         query_filter=models.Filter(
             must=[
                 models.FieldCondition(
-                    key='subject_id', match=models.MatchValue(value=subject_id)
+                    key='material_id',
+                    match=models.MatchAny(any=material_ids),
                 )
             ]
         ),
