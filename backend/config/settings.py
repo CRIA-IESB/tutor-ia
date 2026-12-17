@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'apps.knowledge',
     'apps.speech',
     'apps.api',
+    'apps.front',
 ]
 
 # Modelo de usuário próprio do Tutor (precisa existir desde a primeira migration)
@@ -249,6 +250,12 @@ TUTOR_REFUSAL_USES_CREDIT = (
 # fictícios. Fica desligada por padrão e sai quando o SSO do IESB entrar
 TUTOR_TEST_LOGIN = (
     os.environ.get('TUTOR_TEST_LOGIN', 'false').lower() == 'true'
+)
+
+# Telas do tutor (pasta frontend/ do repositório), servidas no mesmo
+# endereço da API. No Docker, o compose monta a pasta em /frontend
+FRONTEND_DIR = Path(
+    os.environ.get('FRONTEND_DIR') or BASE_DIR.parent / 'frontend'
 )
 
 # Falha de CSRF nas rotas da API volta como JSON, no formato de erro dela

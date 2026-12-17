@@ -55,6 +55,8 @@ x-backend: &backend
     TUTOR_TEST_LOGIN: ${TUTOR_TEST_LOGIN:-false}
   volumes:
     - ./backend:/app
+    # Telas do tutor, servidas pelo Django no mesmo endereço da API
+    - ./frontend:/frontend:ro
   depends_on:
     sqlserver-init:
       condition: service_completed_successfully
