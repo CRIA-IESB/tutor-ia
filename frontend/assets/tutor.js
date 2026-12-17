@@ -829,106 +829,207 @@
 
     ensureProfileViews();
 
-  const home = document.getElementById('page-home');
-  const chat = document.getElementById('page-chat');
-  if (!home || !chat) return;
+    const topbarActions = document.querySelector('.topbar-actions');
+    if (topbarActions && !document.getElementById('profile-popover')) {
+      const userDisplayName = topbarActions.querySelector('.avatar-name')?.textContent.trim() || 'Aluno';
+      const userInitials = topbarActions.querySelector('.avatar')?.textContent.trim() || 'AL';
 
-  const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
-  const conversation = document.getElementById('conversation');
-  const alertBox = document.getElementById('chat-alert');
-  const input = document.getElementById('pergunta');
-  const sendButton = document.getElementById('send-button');
-  const indicator = document.getElementById('sending-indicator');
-  const usage = document.getElementById('usage');
-  const credits = document.getElementById('creditos');
-  const summary = document.getElementById('recent-summary');
-  const resume = document.getElementById('resume-chat');
-  const startForm = document.getElementById('start-form');
-  let pending = false;
-  let semCreditos = false;
-  let provaSelecionada = 'P1';
-  let interactions = conversation.querySelectorAll('.user-row').length;
+      const pop = document.createElement('div');
+      pop.id = 'profile-popover';
+      pop.className = 'profile-popover is-hidden';
+      pop.innerHTML = `
+        <div class="profile-pop-head">
+          <div class="profile-pop-dot">${userInitials}</div>
+          <div>
+            <strong>${userDisplayName}</strong>
+            <span>Aluno · Turma A</span>
+          </div>
+        </div>
 
-  // Estilos dos cartões de tópicos e seletor de prova
-  const existingStyle = document.getElementById('treino-prova-styles');
-  if (existingStyle) existingStyle.remove();
-  const st = document.createElement('style');
-  st.id = 'treino-prova-styles';
-  st.textContent = `
-    .prova-selector{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding:14px 16px;background:var(--surface,#fff);border:1px solid var(--line,#e6d7d9);border-radius:14px;box-shadow:0 2px 10px rgba(29,29,27,.04)}
-    .prova-selector>span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--wine,#66121f);margin-right:4px}
-    .prova-pill{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line,#e6d7d9);background:var(--bg,#f9f6f6);color:var(--text,#1d1d1b);border-radius:10px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s ease}
-    .prova-pill:hover{background:var(--rose,#f9e6e8);border-color:var(--red,#d92936)}
-    .prova-pill.is-selected{background:var(--wine,#66121f);border-color:var(--wine,#66121f);color:#fff;box-shadow:0 3px 10px rgba(102,18,31,.2)}
-    #page-chat .bubble:has(.topicos-card-box){max-width:100%!important;width:100%!important}
-    .topicos-card-box{margin-top:10px;width:100%}
-    .topicos-intro{margin:0 0 12px!important;font-size:13.5px;line-height:1.5;color:var(--text,#1d1d1b)}
-    .topicos-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:12px 0!important;width:100%!important}
-    .topico-card{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;text-align:left!important;padding:12px 14px!important;background:var(--surface,#fff)!important;border:1.5px solid var(--line,#e6d7d9)!important;border-radius:12px!important;color:var(--text,#1d1d1b)!important;font-family:inherit!important;font-size:13px!important;line-height:1.4!important;cursor:pointer!important;box-shadow:0 2px 6px rgba(29,29,27,.04)!important;transition:all .15s ease!important}
-    .topico-card:hover{border-color:var(--red,#d92936)!important;background:var(--rose,#f9e6e8)!important;transform:translateY(-1px)}
-    .topico-card.is-selected{border-color:var(--red,#d92936)!important;background:var(--rose,#f9e6e8)!important;box-shadow:0 0 0 1px rgba(217,41,54,.2)!important}
-    .topico-num{flex-shrink:0!important;width:26px!important;height:26px!important;border-radius:8px!important;background:var(--rose,#f9e6e8)!important;color:var(--wine,#66121f)!important;font-weight:800!important;font-size:12px!important;display:grid!important;place-items:center!important;transition:all .15s ease!important}
-    .topico-card.is-selected .topico-num{background:var(--red,#d92936)!important;color:#fff!important}
-    .topico-texto{flex:1!important;font-weight:600!important;white-space:normal!important}
-    .topico-check{flex-shrink:0!important;width:20px!important;height:20px!important;border-radius:999px!important;border:1.5px solid var(--line,#d5c3c6)!important;display:grid!important;place-items:center!important;color:transparent!important;background:var(--surface,#fff)!important;transition:all .15s ease!important}
-    .topico-card.is-selected .topico-check{border-color:var(--red,#d92936)!important;background:var(--red,#d92936)!important;color:#fff!important}
-    .topicos-actions{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:10px!important;margin-top:14px!important;padding-top:12px!important;border-top:1px solid var(--line,#e6d7d9)!important}
-    .topicos-actions small{font-size:12.5px!important;font-weight:600!important;color:var(--muted,#6f686a)!important}
-    .topicos-actions .button-primary:disabled{cursor:not-allowed!important;opacity:.45!important;transform:none!important;box-shadow:none!important}
-    @media(max-width:760px){.topicos-grid{grid-template-columns:1fr!important}.topicos-actions .button-primary{width:100%!important}.prova-pill{width:100%!important}}
-  `;
-  document.head.append(st);
+        <div class="profile-pop-label">TEMA</div>
+        <button type="button" class="theme-option-btn active" data-set-theme="default">
+          <span class="theme-swatch"><span class="swatch-pill" style="background:linear-gradient(90deg,#8B111E 50%,#fff 50%);"></span> Padrão IESB</span>
+          <span style="font-size:10.5px;color:var(--muted);">padrão</span>
+        </button>
+        <button type="button" class="theme-option-btn" data-set-theme="mono">
+          <span class="theme-swatch"><span class="swatch-pill" style="background:linear-gradient(90deg,#4A0E17 50%,#F7E4E4 50%);"></span> Monocromático</span>
+        </button>
+        <button type="button" class="theme-option-btn" data-set-theme="dark">
+          <span class="theme-swatch"><span class="swatch-pill" style="background:linear-gradient(90deg,#141414 50%,#D92936 50%);"></span> Noite</span>
+        </button>
 
-  function switchView(which, replace = false) {
-    const isChat = which === 'chat';
-    home.classList.toggle('is-hidden', isChat);
-    chat.classList.toggle('is-hidden', !isChat);
-    document.body.dataset.view = isChat ? 'chat' : 'inicio';
-    const url = new URL(location.href);
-    if (isChat) url.searchParams.set('view', 'chat');
-    else url.searchParams.delete('view');
-    history[replace ? 'replaceState' : 'pushState']({ view: which }, '', url.pathname + url.search);
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    if (isChat) requestAnimationFrame(() => { conversation.scrollTop = conversation.scrollHeight; });
-  }
+        <div class="profile-pop-label">IDIOMA DO SISTEMA</div>
+        <div class="lang-pills-row">
+          <button type="button" class="lang-pill-btn active" data-set-lang="pt">Português</button>
+          <button type="button" class="lang-pill-btn" data-set-lang="en">English</button>
+          <button type="button" class="lang-pill-btn" data-set-lang="es">Español</button>
+        </div>
+        <div class="profile-pop-note">Português e Padrão IESB são o padrão para todos. A troca é imediata.</div>
 
-  function showError(message) {
-    if (!alertBox) return;
-    alertBox.textContent = message;
-    alertBox.hidden = false;
-  }
+        <div class="profile-pop-links">
+          <button type="button" class="profile-pop-link" data-open-profile-view="meu-perfil">Meu perfil e apelido</button>
+          <button type="button" class="profile-pop-link" data-open-profile-view="acessibilidade">Acessibilidade, tema e idioma</button>
+          <button type="button" class="profile-pop-link" data-open-profile-view="lgpd">Termos de uso e LGPD</button>
+          <button type="button" class="profile-pop-link" style="color:var(--red-dark);" id="btn-pop-sair">Sair</button>
+        </div>
+      `;
+      topbarActions.appendChild(pop);
 
-  function clearError() {
-    if (!alertBox) return;
-    alertBox.textContent = '';
-    alertBox.hidden = true;
-  }
+      const togglePop = (e) => {
+        e.stopPropagation();
+        pop.classList.toggle('is-hidden');
+      };
+      topbarActions.querySelector('.avatar')?.addEventListener('click', togglePop);
+      topbarActions.querySelector('.avatar-name')?.addEventListener('click', togglePop);
+      document.addEventListener('click', (e) => {
+        if (!pop.contains(e.target) && !e.target.closest('.avatar') && !e.target.closest('.avatar-name')) {
+          pop.classList.add('is-hidden');
+        }
+      });
 
-  function renderCreditos(textoBruto) {
-    if (!credits) return;
-    const fonte = String(textoBruto ?? credits.textContent ?? '');
-    const match = fonte.match(/(\d+)/);
-    if (!match) return;
-
-    const restantes = parseInt(match[1], 10);
-    credits.textContent = restantes === 1
-      ? 'Resta 1 interação hoje'
-      : `Restam ${restantes} interações hoje`;
-
-    credits.classList.toggle('is-low', restantes > 0 && restantes <= 5);
-    credits.classList.toggle('is-empty', restantes === 0);
-
-    if (restantes === 0) {
-      semCreditos = true;
-      if (input) {
-        input.disabled = true;
-        input.placeholder = 'Limite diário de interações atingido.';
-      }
-      if (sendButton) sendButton.disabled = true;
-      showError('Você atingiu o limite de interações de hoje. Volte amanhã para continuar estudando com o tutor.');
+      document.getElementById('btn-pop-sair')?.addEventListener('click', () => {
+        const logoutBtn = document.querySelector('.logout, a[href*="logout"], a[href*="sair"]');
+        if (logoutBtn) logoutBtn.click();
+      });
     }
-  }
-  renderCreditos();
+
+    document.addEventListener('click', (e) => {
+      const themeBtn = e.target.closest('[data-set-theme]');
+      if (themeBtn) setPreference('theme', themeBtn.dataset.setTheme);
+
+      const langBtn = e.target.closest('[data-set-lang]');
+      if (langBtn) setPreference('lang', langBtn.dataset.setLang);
+
+      const fontBtn = e.target.closest('[data-set-font]');
+      if (fontBtn) setPreference('font', fontBtn.dataset.setFont);
+
+      const openViewBtn = e.target.closest('[data-open-profile-view]');
+      if (openViewBtn) openProfileSubview(openViewBtn.dataset.openProfileView);
+
+      const closeViewBtn = e.target.closest('[data-close-profile-view]');
+      if (closeViewBtn) closeProfileSubview();
+    });
+
+    document.getElementById('toggle-high-contrast')?.addEventListener('change', (e) => {
+      setPreference('contrast', e.target.checked ? 'high' : 'normal');
+    });
+    document.getElementById('toggle-focus-mode')?.addEventListener('change', (e) => {
+      setPreference('focus', e.target.checked);
+    });
+    document.getElementById('btn-salvar-apelido')?.addEventListener('click', () => {
+      const val = document.getElementById('input-apelido-perfil')?.value.trim();
+      if (val) {
+        localStorage.setItem('tutor_apelido', val);
+        const nameEl = document.querySelector('.avatar-name');
+        if (nameEl) nameEl.textContent = val;
+        const btn = document.getElementById('btn-salvar-apelido');
+        btn.textContent = 'Apelido salvo!';
+        setTimeout(() => { btn.textContent = 'Salvar apelido'; }, 1800);
+      }
+    });
+
+    applyPreferences();
+
+    // =====================================================================
+    // 7. LÓGICA DO CHAT E TREINO PELA PROVA (tutor.php)
+    // =====================================================================
+    const home = document.getElementById('page-home');
+    const chat = document.getElementById('page-chat');
+    if (!home || !chat) return;
+
+    const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const conversation = document.getElementById('conversation');
+    const alertBox = document.getElementById('chat-alert');
+    const input = document.getElementById('pergunta');
+    const sendButton = document.getElementById('send-button');
+    const indicator = document.getElementById('sending-indicator');
+    const usage = document.getElementById('usage');
+    const credits = document.getElementById('creditos');
+    const summary = document.getElementById('recent-summary');
+    const resume = document.getElementById('resume-chat');
+    const startForm = document.getElementById('start-form');
+    let pending = false;
+    let semCreditos = false;
+    let provaSelecionada = 'P1';
+    let interactions = conversation.querySelectorAll('.user-row').length;
+
+    const existingStyle = document.getElementById('treino-prova-styles');
+    if (existingStyle) existingStyle.remove();
+    const st = document.createElement('style');
+    st.id = 'treino-prova-styles';
+    st.textContent = `
+      .prova-selector{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding:14px 16px;background:var(--surface,#fff);border:1px solid var(--line,#e6e7ea);border-radius:14px}
+      .prova-selector>span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--text,#1d1d1b);margin-right:4px}
+      .prova-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line,#e6e7ea);background:var(--bg,#f6f6f8);color:var(--text,#1d1d1b);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s ease}
+      .prova-pill:hover{background:var(--rose-soft,#fff5f6);border-color:var(--red,#d92936)}
+      .prova-pill.is-selected{background:var(--rose,#fceaea);border-color:var(--red,#d92936);color:var(--red-dark,#a31a26)}
+      #page-chat .bubble:has(.topicos-card-box){max-width:100%!important;width:100%!important}
+      .topicos-card-box{background:var(--bg,#F6F6F8);border-radius:14px;padding:18px 20px;margin-top:6px;width:100%}
+      .topicos-intro{margin:0 0 12px!important;font-size:13.5px;font-weight:600;line-height:1.5;color:var(--text,#1d1d1b)}
+      .topicos-grid{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;margin:12px 0!important;width:100%!important}
+      .topico-card{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;text-align:left!important;padding:11px 14px!important;background:var(--surface,#fff)!important;border:1px solid var(--line,#e6e7ea)!important;border-radius:10px!important;color:var(--text,#1d1d1b)!important;font-family:inherit!important;font-size:13px!important;line-height:1.4!important;cursor:pointer!important;transition:all .15s ease!important}
+      .topico-card:hover{border-color:var(--red,#d92936)!important;background:var(--rose-soft,#fff5f6)!important}
+      .topico-card.is-selected{border-color:var(--red,#d92936)!important;background:var(--surface,#fff)!important;box-shadow:0 0 0 1px var(--red,#d92936)!important}
+      .topico-check{flex-shrink:0!important;width:18px!important;height:18px!important;border-radius:5px!important;border:1.5px solid var(--line,#d5c3c6)!important;display:grid!important;place-items:center!important;color:transparent!important;background:var(--surface,#fff)!important;transition:all .15s ease!important}
+      .topico-card.is-selected .topico-check{border-color:var(--red,#d92936)!important;background:var(--red,#d92936)!important;color:#fff!important}
+      .topico-texto{flex:1!important;font-weight:700!important;white-space:normal!important}
+      .topico-num{flex-shrink:0!important;font-size:11.5px!important;font-weight:600!important;color:var(--muted,#6f686a)!important}
+      .topicos-actions{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;margin-top:12px!important}
+      .topicos-actions .button-primary:disabled{cursor:not-allowed!important;opacity:.45!important}
+    `;
+    document.head.append(st);
+
+    function switchView(which, replace = false) {
+      closeProfileSubview();
+      const isChat = which === 'chat';
+      home.classList.toggle('is-hidden', isChat);
+      chat.classList.toggle('is-hidden', !isChat);
+      document.body.dataset.view = isChat ? 'chat' : 'inicio';
+      const url = new URL(location.href);
+      if (isChat) url.searchParams.set('view', 'chat');
+      else url.searchParams.delete('view');
+      history[replace ? 'replaceState' : 'pushState']({ view: which }, '', url.pathname + url.search);
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      if (isChat) requestAnimationFrame(() => { conversation.scrollTop = conversation.scrollHeight; });
+    }
+
+    function showError(message) {
+      if (!alertBox) return;
+      alertBox.textContent = message;
+      alertBox.hidden = false;
+    }
+
+    function clearError() {
+      if (!alertBox) return;
+      alertBox.textContent = '';
+      alertBox.hidden = true;
+    }
+
+    function renderCreditos(textoBruto) {
+      if (!credits) return;
+      const fonte = String(textoBruto ?? credits.textContent ?? '');
+      const match = fonte.match(/(\d+)/);
+      if (!match) return;
+
+      const restantes = parseInt(match[1], 10);
+      credits.textContent = restantes === 1
+        ? 'Resta 1 interação hoje'
+        : `Restam ${restantes} interações hoje`;
+
+      credits.classList.toggle('is-low', restantes > 0 && restantes <= 5);
+      credits.classList.toggle('is-empty', restantes === 0);
+
+      if (restantes === 0) {
+        semCreditos = true;
+        if (input) {
+          input.disabled = true;
+          input.placeholder = 'Limite diário de interações atingido.';
+        }
+        if (sendButton) sendButton.disabled = true;
+        showError('Você atingiu o limite de interações de hoje. Volte amanhã para continuar estudando com o tutor.');
+      }
+    }
+    renderCreditos();
 
   function initTreinoProvaHome() {
     const grid = startForm?.querySelector('.objectives-grid');
