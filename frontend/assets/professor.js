@@ -203,6 +203,148 @@
     });
   });
 
+  // 5. P8 — Filtros combinados do Histórico de Dúvidas
+  const histBusca = document.getElementById('hist-duv-busca');
+  const histMat = document.getElementById('hist-duv-materia');
+  const histSit = document.getElementById('hist-duv-situacao');
+
+  function filtrarHistoricoDuvidas() {
+    const q = (histBusca?.value || '').trim().toLowerCase();
+    const mat = histMat?.value || 'todas';
+    const sit = histSit?.value || 'todas';
+
+    document.querySelectorAll('#tabela-hist-duvidas tbody tr').forEach((tr) => {
+      const okQ = !q || tr.textContent.toLowerCase().includes(q);
+      const okMat = mat === 'todas' || tr.dataset.materia === mat;
+      const okSit = sit === 'todas' || tr.dataset.situacao === sit;
+      tr.hidden = !(okQ && okMat && okSit);
+    });
+  }
+  histBusca?.addEventListener('input', filtrarHistoricoDuvidas);
+  histMat?.addEventListener('change', filtrarHistoricoDuvidas);
+  histSit?.addEventListener('change', filtrarHistoricoDuvidas);
+
+  // 6. W4 — Avisos e Notificações interativos
+  const AVISOS_DADOS = [
+    {
+      tipo: 'SEM RESPOSTA NO MATERIAL',
+      titulo: 'Normalização até a 3FN',
+      meta: 'Lucas Andrade · hoje, 14:12 · modo Facilitador',
+      pergunta: 'O que é normalização até a 3FN?',
+      alertaTitulo: 'Fora do material desta disciplina',
+      alertaTexto: 'O material de Banco de Dados ainda não trata desse assunto, então não vou responder por conta própria. Avisei o professor sobre a sua dúvida.',
+      duvidaId: '1',
+      aluno: 'Lucas Andrade',
+      materia: 'Banco de Dados'
+    },
+    {
+      tipo: 'RESPOSTA NÃO ÚTIL',
+      titulo: 'Commit em duas fases',
+      meta: 'Beatriz Nunes · hoje, 11:03 · modo Socrático',
+      pergunta: 'Como funciona o commit em duas fases?',
+      alertaTitulo: 'Avaliada como Não útil pelo aluno',
+      alertaTexto: 'O protocolo 2PC coordena transações distribuídas em fase de preparação e fase de efetivação.',
+      duvidaId: '2',
+      aluno: 'Beatriz Nunes',
+      materia: 'Banco de Dados'
+    },
+    {
+      tipo: 'PEDIDO DE AJUDA',
+      titulo: 'Terceira forma normal',
+      meta: 'Tiago Ramos · ontem, 20:41 · modo Facilitador',
+      pergunta: 'Não entendi como eliminar a dependência transitiva na tabela de pedidos.',
+      alertaTitulo: 'Aluno solicitou revisão do professor',
+      alertaTexto: 'Encaminhei esta dúvida para você complementar com um exemplo prático da disciplina.',
+      duvidaId: '3',
+      aluno: 'Tiago Ramos',
+      materia: 'Banco de Dados'
+    },
+    {
+      tipo: 'TEMA SENSÍVEL',
+      titulo: 'Uso de IA no TCC',
+      meta: 'Júlia Campos · 05/11 · modo Socrático',
+      pergunta: 'Posso usar IA para escrever meu TCC?',
+      alertaTitulo: 'Tema acadêmico sensível encaminhado',
+      alertaTexto: 'Orientei o aluno a consultar as normas acadêmicas do IESB e encaminhei para sua ciência.',
+      duvidaId: '4',
+      aluno: 'Júlia Campos',
+      materia: 'Eng. de Software'
+    }
+  ];
+
+  document.querySelectorAll('#lista-avisos-w4 .prof-aviso-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('#lista-avisos-w4 .prof-aviso-card').forEach((c) => c.classList.remove('active'));
+      card.classList.add('active');
+      const idx = Number(card.dataset.avisoIdx || 0);
+      const item = AVISOS_DADOS[idx];
+      if (!item) return;
+
+      document.getElementById('aviso-det-tipo').textContent = item.tipo;
+      document.getElementById('aviso-det-titulo').textContent = item.titulo;
+      document.getElementById('aviso-det-meta').textContent = item.meta;
+      document.getElementById('aviso-det-pergunta').textContent = item.pergunta;
+      document.getElementById('aviso-det-alerta-titulo').textContent = item.alertaTitulo;
+      document.getElementById('aviso-det-alerta-texto').textContent = item.alertaTexto;
+
+      const btnResp = document.getElementById('btn-aviso-responder');
+      if (btnResp) {
+        btnResp.dataset.duvidaId = item.duvidaId;
+        btnResp.dataset.duvidaAluno = item.aluno;
+        btnResp.dataset.duvidaMateria = item.materia;
+        btnResp.dataset.duvidaPergunta = item.pergunta;
+        btnResp.dataset.duvidaIa = item.alertaTexto;
+      }
+    });
+  });
+
+  document.getElementById('btn-aviso-resolver')?.addEventListener('click', () => {
+    const cardAtivo = document.querySelector('#lista-avisos-w4 .prof-aviso-card.active');
+    const badge = cardAtivo?.querySelector('.prof-badge');
+    if (badge && badge.textContent === 'novo') {
+      badge.className = 'prof-badge is-neutral';
+      badge.textContent = 'resolvido';
+      const sininhoBadge = document.getElementById('badge-sininho-avisos');
+      if (sininhoBadge) {
+        const restantes = document.querySelectorAll('#lista-avisos-w4 .prof-badge.is-danger').length;
+        sininhoBadge.textContent = String(restantes);
+        sininhoBadge.hidden = restantes === 0;
+      }
+    }
+  });
+
+  // 7. P14 — Modal "Conheça o Tutor" (Passo 1 de 3 + botão Vídeo)
+  const PASSOS_CONHECA = [
+    {
+      badge: 'Passo 1 de 3',
+      titulo: 'Conheça o Tutor',
+      desc: 'O Tutor responde aos seus alunos só com o material que você enviou, cita as fontes e encaminha para você as perguntas que não souber responder.',
+      bullets: [
+        'Envie e autorize os materiais da disciplina: aulas, apostilas e o áudio da aula.',
+        'Responda as dúvidas que o Tutor encaminhar e acompanhe o histórico.',
+        'Configure o tom do tutor e os objetivos da turma.'
+      ]
+    }
+  ];
+
+  function resetarModalConheca() {
+    const p = PASSOS_CONHECA[0];
+    document.getElementById('conheca-passo-badge').textContent = p.badge;
+    document.getElementById('conheca-titulo').textContent = p.titulo;
+    document.getElementById('conheca-desc').textContent = p.desc;
+    document.getElementById('conheca-bullets').innerHTML = p.bullets.map((b) => `<li>${b}</li>`).join('');
+  }
+
+  document.getElementById('btn-conheca-video')?.addEventListener('click', (e) => {
+    if (VIDEO_TUTORIAL_URL) {
+      e.currentTarget.href = VIDEO_TUTORIAL_URL;
+      e.currentTarget.target = '_blank';
+    } else {
+      e.preventDefault();
+      alert('O vídeo tutorial do professor está em finalização e será vinculado aqui em breve.');
+    }
+  });
+
   // 2. Abas de filtro com contadores
   document.querySelectorAll('[data-prof-tabs]').forEach((grupo) => {
     const container = document.querySelector(grupo.dataset.profTabs);
