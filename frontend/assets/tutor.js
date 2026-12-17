@@ -1208,87 +1208,85 @@
     observer.observe(conversation, { childList: true, subtree: true });
     scanTopicos();
 
-  function addMessage(role, text, meta = {}) {
-    conversation.querySelector('#chat-empty')?.remove();
-    const row = document.createElement('div');
-    row.className = `bubble-row ${role === 'user' ? 'user-row' : 'assistant-row'}`;
+    function addMessage(role, text, meta = {}) {
+      conversation.querySelector('#chat-empty')?.remove();
+      const row = document.createElement('div');
+      row.className = `bubble-row ${role === 'user' ? 'user-row' : 'assistant-row'}`;
 
-    // Repassa o ID da resposta para o avaliacao.js montar os botões Útil / Não útil
-    const respId = meta.resposta_id ?? meta.id ?? '';
-    if (role !== 'user' && respId) {
-      row.dataset.respostaId = String(respId);
-    }
+      const respId = meta.resposta_id ?? meta.id ?? '';
+      if (role !== 'user' && respId) {
+        row.dataset.respostaId = String(respId);
+      }
 
-    const bubble = document.createElement('div');
-    bubble.className = 'bubble';
-    const label = document.createElement('strong');
-    label.textContent = role === 'user' ? 'Você' : 'Tutor';
-    const body = document.createElement('div');
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      const label = document.createElement('strong');
+      label.textContent = role === 'user' ? 'Você' : 'T';
+      const body = document.createElement('div');
 
-    if (role !== 'user') {
-      body.dataset.md = '1';
-      if (typeof window.renderMarkdown === 'function') {
-        window.renderMarkdown(body, text, meta.fontes || []);
+      if (role !== 'user') {
+        body.dataset.md = '1';
+        if (typeof window.renderMarkdown === 'function') {
+          window.renderMarkdown(body, text, meta.fontes || []);
+        } else {
+          body.textContent = text;
+        }
       } else {
         body.textContent = text;
       }
-    } else {
-      body.textContent = text;
+
+      bubble.append(label, body);
+      row.append(bubble);
+      conversation.append(row);
+      conversation.scrollTop = conversation.scrollHeight;
     }
 
-    bubble.append(label, body);
-    row.append(bubble);
-    conversation.append(row);
-    conversation.scrollTop = conversation.scrollHeight;
-  }
+    async function api(acao, extra = {}) {
+      const body = new URLSearchParams({
+        acao,
+        action: acao,
+        csrf: token,
+        csrf_token: token,
+        ...extra
+      });
+      const response = await fetch('tutor.php', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body
+      });
 
-  async function api(acao, extra = {}) {
-    // Envia tanto 'acao'/'csrf' (padrão atual) quanto 'action'/'csrf_token' por compatibilidade
-    const body = new URLSearchParams({
-      acao,
-      action: acao,
-      csrf: token,
-      csrf_token: token,
-      ...extra
-    });
-    const response = await fetch('tutor.php', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-        'X-Requested-With': 'XMLHttpRequest'
-      },
-      body
-    });
+      const rawText = await response.text();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error('Resposta inválida do servidor ao processar a solicitação.');
+      }
 
-    const rawText = await response.text();
-    let data;
-    try {
-      data = JSON.parse(rawText);
-    } catch {
-      throw new Error('Resposta inválida do servidor ao processar a solicitação.');
+      if (data.creditos !== undefined) renderCreditos(data.creditos);
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || data.erro || 'Não foi possível concluir a ação.');
+      }
+      return data;
     }
 
-    if (data.creditos !== undefined) renderCreditos(data.creditos);
-    if (!response.ok || !data.ok) {
-      throw new Error(data.error || data.erro || 'Não foi possível concluir a ação.');
+    function setBusy(state) {
+      pending = state;
+      if (!semCreditos) {
+        if (sendButton) sendButton.disabled = state;
+        if (input) input.disabled = state;
+      }
+      if (indicator) indicator.hidden = !state;
+      conversation.querySelectorAll('.topicos-actions .button-primary').forEach((btn) => {
+        const box = btn.closest('.topicos-card-box');
+        const hasSel = box ? box.querySelectorAll('.topico-card.is-selected').length > 0 : false;
+        btn.disabled = state || semCreditos || !hasSel;
+      });
     }
-    return data;
-  }
-
-  function setBusy(state) {
-    pending = state;
-    if (!semCreditos) {
-      if (sendButton) sendButton.disabled = state;
-      if (input) input.disabled = state;
-    }
-    if (indicator) indicator.hidden = !state;
-    conversation.querySelectorAll('.topicos-actions .button-primary').forEach((btn) => {
-      const box = btn.closest('.topicos-card-box');
-      const hasSel = box ? box.querySelectorAll('.topico-card.is-selected').length > 0 : false;
-      btn.disabled = state || semCreditos || !hasSel;
-    });
-  }
 
   startForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
