@@ -1031,154 +1031,182 @@
     }
     renderCreditos();
 
-  function initTreinoProvaHome() {
-    const grid = startForm?.querySelector('.objectives-grid');
-    if (!grid || grid.querySelector('input[value="Treino pela prova"]')) return;
+    function initTreinoProvaHome() {
+      const grid = startForm?.querySelector('.objectives-grid');
+      if (!grid || grid.querySelector('input[value="Treino pela prova"]')) return;
 
-    const label = document.createElement('label');
-    label.className = 'choice';
-    label.innerHTML = '<input type="radio" name="objetivo" value="Treino pela prova">'
-      + '<span class="choice-surface">'
-      + '<span class="choice-icon"><img src="assets/icons/file.svg" alt=""></span>'
-      + '<strong>Treinar pela prova</strong>'
-      + '<small>Escolha uma prova anterior e selecione os tópicos que deseja estudar.</small>'
-      + '</span>';
-    grid.append(label);
+      const label = document.createElement('label');
+      label.className = 'choice';
+      label.innerHTML = '<input type="radio" name="objetivo" value="Treino pela prova">'
+        + '<span class="choice-surface">'
+        + '<span class="choice-icon"><img src="assets/icons/file.svg" alt=""></span>'
+        + '<strong>Treino pela prova</strong>'
+        + '<small>O tutor lê a prova, lista os tópicos e pergunta quais você quer estudar</small>'
+        + '</span>';
+      grid.append(label);
 
-    const selector = document.createElement('div');
-    selector.className = 'prova-selector is-hidden';
-    selector.id = 'prova-selector';
-    selector.innerHTML = '<span>Qual prova você quer treinar?</span>'
-      + '<button type="button" class="prova-pill is-selected" data-prova="P1">Prova P1 · turno diurno (8 tópicos)</button>'
-      + '<button type="button" class="prova-pill" data-prova="P2">Prova P2 (6 tópicos)</button>';
-    grid.insertAdjacentElement('afterend', selector);
+      const selector = document.createElement('div');
+      selector.className = 'prova-selector is-hidden';
+      selector.id = 'prova-selector';
+      selector.innerHTML = '<span>Qual prova você quer treinar?</span>'
+        + '<button type="button" class="prova-pill is-selected" data-prova="P1">Prova P1 · turno diurno (8 tópicos)</button>'
+        + '<button type="button" class="prova-pill" data-prova="P2">Prova P2 (6 tópicos)</button>';
+      grid.insertAdjacentElement('afterend', selector);
 
-    selector.querySelectorAll('.prova-pill').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        provaSelecionada = btn.dataset.prova;
-        selector.querySelectorAll('.prova-pill').forEach((b) => b.classList.toggle('is-selected', b === btn));
+      selector.querySelectorAll('.prova-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          provaSelecionada = btn.dataset.prova;
+          selector.querySelectorAll('.prova-pill').forEach((b) => b.classList.toggle('is-selected', b === btn));
+        });
       });
-    });
 
-    startForm.addEventListener('change', (e) => {
-      if (e.target.name === 'objetivo') {
-        selector.classList.toggle('is-hidden', e.target.value !== 'Treino pela prova');
-      }
-    });
-  }
-  initTreinoProvaHome();
-
-  function enhanceTopicosProva(mdContainer) {
-    const bubble = mdContainer.closest('.bubble');
-    if (!bubble || bubble.querySelector('.topicos-card-box')) return;
-
-    const raw = (mdContainer.textContent || '').trim();
-    if (!/Ela cobra estes tópicos:/i.test(raw)) return;
-
-    const topicos = [];
-    const listItems = mdContainer.querySelectorAll('ol li');
-    if (listItems.length) {
-      listItems.forEach((li, idx) => {
-        const txt = li.textContent.trim();
-        if (txt) topicos.push({ num: String(idx + 1), titulo: txt });
-      });
-    } else {
-      raw.split('\n').map((l) => l.trim()).filter(Boolean).forEach((line) => {
-        const m = line.match(/^(\d+)\.\s+(.+)$/);
-        if (m) topicos.push({ num: m[1], titulo: m[2] });
-      });
-    }
-    if (!topicos.length) return;
-
-    const introMatch = raw.match(/^(.*?Ela cobra estes tópicos:)/i);
-    const introTexto = introMatch ? introMatch[1] : 'Tópicos cobrados na prova:';
-
-    const selecionados = new Set();
-    const wrapper = document.createElement('div');
-    wrapper.className = 'topicos-card-box';
-
-    const header = document.createElement('p');
-    header.className = 'topicos-intro';
-    header.textContent = introTexto + ' Clique nos cartões abaixo para escolher quais estudar:';
-
-    const grid = document.createElement('div');
-    grid.className = 'topicos-grid';
-
-    const actions = document.createElement('div');
-    actions.className = 'topicos-actions';
-    const status = document.createElement('small');
-    status.textContent = 'Selecione 1 ou mais cartões acima';
-
-    const btnEstudar = document.createElement('button');
-    btnEstudar.type = 'button';
-    btnEstudar.className = 'button-primary';
-    btnEstudar.disabled = true;
-    btnEstudar.innerHTML = 'Estudar tópicos selecionados <span aria-hidden="true">→</span>';
-
-    function atualizarEstado() {
-      const qtd = selecionados.size;
-      btnEstudar.disabled = qtd === 0 || pending || semCreditos;
-      status.textContent = qtd === 0
-        ? 'Selecione 1 ou mais cartões acima'
-        : `${qtd} tópico(s) selecionado(s)`;
-    }
-
-    topicos.forEach((t) => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'topico-card';
-      card.setAttribute('aria-pressed', 'false');
-      card.innerHTML = `<span class="topico-num">${t.num}</span>`
-        + `<span class="topico-texto"></span>`
-        + `<span class="topico-check" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>`;
-      card.querySelector('.topico-texto').textContent = t.titulo;
-
-      card.addEventListener('click', () => {
-        if (selecionados.has(t.num)) {
-          selecionados.delete(t.num);
-          card.classList.remove('is-selected');
-          card.setAttribute('aria-pressed', 'false');
-        } else {
-          selecionados.add(t.num);
-          card.classList.add('is-selected');
-          card.setAttribute('aria-pressed', 'true');
+      startForm.addEventListener('change', (e) => {
+        if (e.target.name === 'objetivo') {
+          selector.classList.toggle('is-hidden', e.target.value !== 'Treino pela prova');
         }
+      });
+
+      const params = new URLSearchParams(location.search);
+      if (params.get('objetivo') === 'Treino pela prova') {
+        const radio = label.querySelector('input');
+        if (radio) {
+          radio.checked = true;
+          selector.classList.remove('is-hidden');
+          if (params.get('prova')) {
+            provaSelecionada = params.get('prova');
+            selector.querySelectorAll('.prova-pill').forEach((b) => {
+              b.classList.toggle('is-selected', b.dataset.prova === provaSelecionada);
+            });
+          }
+        }
+      }
+    }
+    initTreinoProvaHome();
+
+    function enhanceTopicosProva(mdContainer) {
+      const bubble = mdContainer.closest('.bubble');
+      if (!bubble || bubble.querySelector('.topicos-card-box')) return;
+
+      const raw = (mdContainer.textContent || '').trim();
+      if (!/Ela cobra estes tópicos:/i.test(raw)) return;
+
+      const topicos = [];
+      const listItems = mdContainer.querySelectorAll('ol li');
+      if (listItems.length) {
+        listItems.forEach((li, idx) => {
+          const txt = li.textContent.trim();
+          if (txt) topicos.push({ num: String(idx + 1), titulo: txt });
+        });
+      } else {
+        raw.split('\n').map((l) => l.trim()).filter(Boolean).forEach((line) => {
+          const m = line.match(/^(\d+)\.\s+(.+)$/);
+          if (m) topicos.push({ num: m[1], titulo: m[2] });
+        });
+      }
+      if (!topicos.length) return;
+
+      const introMatch = raw.match(/^(.*?Ela cobra estes tópicos:)/i);
+      const introTexto = introMatch ? `${introMatch[1]} Quais você quer estudar?` : 'Quais tópicos você quer estudar?';
+
+      const selecionados = new Set();
+      const wrapper = document.createElement('div');
+      wrapper.className = 'topicos-card-box';
+
+      const header = document.createElement('p');
+      header.className = 'topicos-intro';
+      header.textContent = introTexto;
+
+      const grid = document.createElement('div');
+      grid.className = 'topicos-grid';
+
+      const actions = document.createElement('div');
+      actions.className = 'topicos-actions';
+
+      const btnEstudar = document.createElement('button');
+      btnEstudar.type = 'button';
+      btnEstudar.className = 'button-primary';
+      btnEstudar.disabled = true;
+      btnEstudar.textContent = 'Estudar os 0 selecionados';
+
+      const btnTodos = document.createElement('button');
+      btnTodos.type = 'button';
+      btnTodos.className = 'button-outline';
+      btnTodos.textContent = 'Todos os tópicos';
+
+      function atualizarEstado() {
+        const qtd = selecionados.size;
+        btnEstudar.disabled = qtd === 0 || pending || semCreditos;
+        btnEstudar.textContent = `Estudar os ${qtd} selecionados`;
+      }
+
+      topicos.forEach((t) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'topico-card';
+        card.setAttribute('aria-pressed', 'false');
+        card.innerHTML = `<span class="topico-check" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>`
+          + `<span class="topico-texto"></span>`
+          + `<span class="topico-num">Tópico ${t.num}</span>`;
+        card.querySelector('.topico-texto').textContent = t.titulo;
+
+        card.addEventListener('click', () => {
+          if (selecionados.has(t.num)) {
+            selecionados.delete(t.num);
+            card.classList.remove('is-selected');
+            card.setAttribute('aria-pressed', 'false');
+          } else {
+            selecionados.add(t.num);
+            card.classList.add('is-selected');
+            card.setAttribute('aria-pressed', 'true');
+          }
+          atualizarEstado();
+        });
+        grid.append(card);
+      });
+
+      btnTodos.addEventListener('click', () => {
+        grid.querySelectorAll('.topico-card').forEach((card, idx) => {
+          const t = topicos[idx];
+          if (t) {
+            selecionados.add(t.num);
+            card.classList.add('is-selected');
+            card.setAttribute('aria-pressed', 'true');
+          }
+        });
         atualizarEstado();
       });
-      grid.append(card);
-    });
 
-    btnEstudar.addEventListener('click', () => {
-      if (!selecionados.size || pending || semCreditos) return;
-      const ordenados = [...selecionados].sort((a, b) => Number(a) - Number(b));
-      const nomes = ordenados.map((n) => {
-        const item = topicos.find((x) => x.num === n);
-        return `${n} (${item ? item.titulo : ''})`;
+      btnEstudar.addEventListener('click', () => {
+        if (!selecionados.size || pending || semCreditos) return;
+        const ordenados = [...selecionados].sort((a, b) => Number(a) - Number(b));
+        const nomes = ordenados.map((n) => {
+          const item = topicos.find((x) => x.num === n);
+          return `${n} (${item ? item.titulo : ''})`;
+        });
+        input.value = ordenados.length === 1
+          ? `Quero estudar o tópico ${nomes[0]}.`
+          : `Quero estudar os tópicos: ${nomes.join(', ')}.`;
+        document.getElementById('chat-form').requestSubmit();
       });
-      input.value = ordenados.length === 1
-        ? `Quero estudar o tópico ${nomes[0]}.`
-        : `Quero estudar os tópicos: ${nomes.join(', ')}.`;
-      document.getElementById('chat-form').requestSubmit();
-    });
 
-    actions.append(status, btnEstudar);
-    wrapper.append(header, grid, actions);
+      actions.append(btnEstudar, btnTodos);
+      wrapper.append(header, grid, actions);
 
-    mdContainer.style.display = 'none';
-    mdContainer.insertAdjacentElement('afterend', wrapper);
-  }
+      mdContainer.style.display = 'none';
+      mdContainer.insertAdjacentElement('afterend', wrapper);
+    }
 
-  function scanTopicos() {
-    conversation.querySelectorAll('.assistant-row .bubble > div[data-md], .assistant-row .bubble > div').forEach((el) => {
-      if (!el.classList.contains('topicos-card-box') && !el.classList.contains('avaliacao')) {
-        enhanceTopicosProva(el);
-      }
-    });
-  }
+    function scanTopicos() {
+      conversation.querySelectorAll('.assistant-row .bubble > div[data-md], .assistant-row .bubble > div').forEach((el) => {
+        if (!el.classList.contains('topicos-card-box') && !el.classList.contains('avaliacao')) {
+          enhanceTopicosProva(el);
+        }
+      });
+    }
 
-  const observer = new MutationObserver(() => scanTopicos());
-  observer.observe(conversation, { childList: true, subtree: true });
-  scanTopicos();
+    const observer = new MutationObserver(() => scanTopicos());
+    observer.observe(conversation, { childList: true, subtree: true });
+    scanTopicos();
 
   function addMessage(role, text, meta = {}) {
     conversation.querySelector('#chat-empty')?.remove();
