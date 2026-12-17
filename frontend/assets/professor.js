@@ -2,36 +2,203 @@
 (() => {
   if (document.body.dataset.role !== 'professor') return;
 
-  // 1. Navegação entre views e seleção única no menu lateral
-  const views = document.querySelectorAll('[data-prof-view]');
-  const breadcrumb = document.getElementById('prof-breadcrumb-atual');
+  // Variável preparada para o link do vídeo tutorial quando estiver pronto:
+  const VIDEO_TUTORIAL_URL = '';
 
-  function abrirTela(slug, navElement) {
+  // 1. Limpa qualquer label "PROFESSOR" duplicado no sidebar e remove "Minhas dúvidas"
+  function limparSidebarProfessor() {
+    document.querySelectorAll('.sidebar .sidebar-section-label').forEach((lbl) => lbl.remove());
+    document.querySelectorAll('.sidebar a[href*="duvidas.php"], .sidebar .nav-item').forEach((el) => {
+      if ((el.textContent || '').trim().toLowerCase() === 'minhas dúvidas' && !el.dataset.goView) {
+        el.remove();
+      }
+    });
+  }
+
+  const ITENS_MENU_FIGMA = [
+    { slug: 'painel',            rotulo: 'Painel' },
+    { slug: 'duvidas',           rotulo: 'Dúvidas pendentes' },
+    { slug: 'historico-duvidas', rotulo: 'Histórico de dúvidas' },
+    { slug: 'materiais',         rotulo: 'Materiais' },
+    { slug: 'materiais-alunos',  rotulo: 'Materiais de alunos' },
+    { slug: 'provas',            rotulo: 'Banco de provas' },
+    { slug: 'configurar',        rotulo: 'Configurar o Tutor' },
+    { slug: 'conversas',         rotulo: 'Conversas dos alunos' },
+    { slug: 'relatorios',        rotulo: 'Relatórios' },
+    { slug: 'conheca',           rotulo: 'Conheça o Tutor' }
+  ];
+
+  const sidebarMenu = document.querySelector('.sidebar-menu');
+  if (sidebarMenu) {
+    limparSidebarProfessor();
+    sidebarMenu.innerHTML = `<div class="sidebar-section-label">PROFESSOR</div>` +
+      ITENS_MENU_FIGMA.map((item, idx) => `
+        <button type="button" class="nav-item ${idx === 0 ? 'active' : ''}" data-go-view="${item.slug}">
+          ${item.rotulo}
+        </button>
+      `).join('');
+
+    // Observa caso tutor.js tente re-injetar "Minhas dúvidas" depois
+    new MutationObserver(() => {
+      sidebarMenu.querySelectorAll('a[href*="duvidas.php"]').forEach((a) => a.remove());
+    }).observe(sidebarMenu, { childList: true });
+  }
+
+  // 2. Cabeçalho (Topbar) exato do Figma com Sininho de Avisos ao lado do Perfil
+  const topbar = document.querySelector('.topbar');
+  if (topbar) {
+    topbar.innerHTML = `
+      <div class="prof-pill" id="prof-topbar-crumb">
+        <span>Professor</span>
+        <span class="sep">/</span>
+        <strong id="prof-breadcrumb-atual">Painel</strong>
+      </div>
+      <div class="prof-user-group">
+        <button type="button" class="prof-icon-circle" id="btn-sininho-avisos" data-go-view="avisos" title="Avisos e notificações" aria-label="Avisos e notificações">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span class="prof-bell-badge" id="badge-sininho-avisos">3</span>
+        </button>
+        <div class="prof-pill">
+          <span>Professor — Marina</span>
+        </div>
+        <button type="button" class="prof-icon-circle" title="Perfil do professor" aria-label="Perfil do professor">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </button>
+      </div>
+    `;
+  }
+
+  // 3. Navegação SPA entre todas as telas do professor
+  const views = document.querySelectorAll('[data-prof-view]');
+  const crumbAtual = document.getElementById('prof-breadcrumb-atual');
+
+  function atualizarBreadcrumb(textoCompleto) {
+    if (!crumbAtual) return;
+    crumbAtual.innerHTML = textoCompleto
+      .replace(/^Professor\s*\/\s*/, '')
+      .replace(/\s*\/\s*/g, ' <span class="sep">/</span> ');
+  }
+
+  function abrirTela(slug, triggerEl) {
+    // "Conheça o Tutor" abre o modal P14 sobre a tela atual, mantendo o item destacado
+    if (slug === 'conheca') {
+      document.querySelectorAll('.sidebar-menu .nav-item').forEach((item) => {
+        item.classList.toggle('active', item.dataset.goView === 'conheca');
+      });
+      const modalConheca = document.getElementById('modal-conheca-tutor');
+      if (modalConheca) {
+        resetarModalConheca();
+        modalConheca.hidden = false;
+      }
+      return;
+    }
+
     if (!views.length) return;
     views.forEach((sec) => {
       sec.hidden = sec.dataset.profView !== slug;
     });
 
+    // Quando abre Avisos pelo sininho, mantém "Painel" destacado na sidebar como no print W4
+    const menuSlug = slug === 'enviar-material' ? 'materiais' : (slug === 'avisos' ? 'painel' : slug);
     document.querySelectorAll('.sidebar-menu .nav-item').forEach((item) => {
-      if (navElement && item.closest('.sidebar-menu')) {
-        item.classList.toggle('active', item === navElement);
-      } else {
-        item.classList.toggle('active', item.dataset.goView === slug);
-      }
+      item.classList.toggle('active', item.dataset.goView === menuSlug);
     });
 
     const alvo = document.querySelector(`[data-prof-view="${slug}"]`);
-    if (breadcrumb && alvo) {
-      breadcrumb.textContent = alvo.dataset.profTitle || slug;
+    if (alvo) {
+      atualizarBreadcrumb(alvo.dataset.profCrumb || slug);
     }
+
+    if (triggerEl?.dataset.presetEmenta === '1') {
+      const tipoSel = document.getElementById('env-mat-tipo');
+      const chkEmenta = document.getElementById('check-arquivo-ementa');
+      const nomeInput = document.getElementById('env-mat-nome');
+      if (tipoSel) tipoSel.value = 'Ementa da matéria';
+      if (chkEmenta) chkEmenta.checked = true;
+      if (nomeInput) nomeInput.value = 'Ementa 2026.1 — Engenharia de Software';
+    }
+
+    const url = new URL(location.href);
+    url.searchParams.set('tela', slug);
+    history.replaceState({ tela: slug }, '', url.pathname + url.search);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  document.querySelectorAll('[data-go-view]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      if (views.length) {
-        e.preventDefault();
-        abrirTela(el.dataset.goView, el.closest('.sidebar-menu') ? el : null);
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-go-view]');
+    if (trigger) {
+      e.preventDefault();
+      e.stopPropagation();
+      abrirTela(trigger.dataset.goView, trigger);
+    }
+  });
+
+  const paramsInicial = new URLSearchParams(location.search);
+  const telaInicial = paramsInicial.get('tela');
+  if (telaInicial && telaInicial !== 'conheca' && document.querySelector(`[data-prof-view="${telaInicial}"]`)) {
+    abrirTela(telaInicial);
+  } else {
+    abrirTela('painel');
+    if (telaInicial === 'conheca') abrirTela('conheca');
+  }
+
+  // 4. Relatórios: alternância entre as 3 opções (Adesão, Qualidade, Analítico)
+  document.querySelectorAll('[data-rel-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const alvo = btn.dataset.relTarget;
+      document.querySelectorAll('[data-relatorio-subview]').forEach((sub) => {
+        sub.hidden = sub.dataset.relatorioSubview !== alvo;
+      });
+      if (alvo === 'adesao') atualizarBreadcrumb('Professor / Adesão e participação');
+      if (alvo === 'qualidade') atualizarBreadcrumb('Professor / Relatórios / Qualidade');
+      if (alvo === 'analitico') atualizarBreadcrumb('Professor / Relatórios / Painel analítico');
+    });
+  });
+
+  // Exportação CSV funcional para Histórico de Dúvidas e Relatórios
+  function baixarCsv(nomeArquivo, linhas) {
+    const csv = '\uFEFF' + linhas.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nomeArquivo;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  document.getElementById('btn-exportar-historico-csv')?.addEventListener('click', () => {
+    baixarCsv('historico-duvidas-tutor-iesb.csv', [
+      ['Aluno', 'Pergunta', 'Matéria', 'Situação', 'Data'],
+      ['Lucas Andrade', 'O que é normalização até a 3FN?', 'Banco de Dados', 'Aberta', '21/11/2026'],
+      ['Beatriz Nunes', 'Como funciona o commit em duas fases?', 'Banco de Dados', 'Respondida', '20/11/2026'],
+      ['Tiago Ramos', 'Posso usar IA para escrever meu TCC?', 'Eng. de Software', 'Respondida', '19/11/2026'],
+      ['Júlia Campos', 'Diferença entre índice e chave primária', 'Banco de Dados', 'Não consegui responder', '15/11/2026']
+    ]);
+  });
+
+  document.querySelectorAll('.btn-exportar-relatorio-csv').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tipo = btn.dataset.relTipo;
+      if (tipo === 'qualidade') {
+        baixarCsv('qualidade-respostas-tutor-iesb.csv', [
+          ['Matéria', 'Respostas', 'Úteis', 'Não úteis', 'Reportes', 'Situação'],
+          ['Banco de Dados', '1284', '88%', '8%', '3', 'Abaixo da meta'],
+          ['Engenharia de Software', '902', '91%', '6%', '2', 'Na meta'],
+          ['Estruturas de Dados', '715', '79%', '15%', '1', 'Atenção']
+        ]);
+      } else {
+        baixarCsv('adesao-participacao-tutor-iesb.csv', [
+          ['Turma', 'Alunos', 'Ativos', 'Adesão', 'Perguntas', 'Participação'],
+          ['ADS-2026.1 A', '45', '31', '69%', '214', 'Alta: 3,2 perguntas por aluno ativo'],
+          ['ADS-2026.1 B', '44', '22', '50%', '96', 'Média: 1,8 pergunta por aluno ativo']
+        ]);
       }
     });
   });
