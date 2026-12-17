@@ -371,7 +371,249 @@
       });
     }
 
+    function renderHistoricoFigma() {
+      const h1Text = (document.querySelector('.content h1')?.textContent || '').trim().toLowerCase();
+      const isHist = location.pathname.includes('historico') || h1Text.includes('histórico');
+      if (!isHist) return;
+
+      const content = hideNativeMainContent();
+      if (!content || document.getElementById('figma-view-historico')) return;
+
+      const sec = document.createElement('section');
+      sec.id = 'figma-view-historico';
+      sec.className = 'figma-page-wrap';
+      sec.innerHTML = `
+        <div class="figma-page-head">
+          <div>
+            <h1>Histórico de conversas</h1>
+            <p>Retome uma sessão anterior do ponto onde você parou. Tudo fica salvo na sua conta institucional.</p>
+          </div>
+          <a href="tutor.php" class="button-primary">+ Nova conversa</a>
+        </div>
+
+        <div class="figma-filters-box is-2col">
+          <div class="figma-field">
+            <label for="a4-busca">Buscar por palavra-chave</label>
+            <input id="a4-busca" type="text" placeholder="Ex.: sub-redes, cálculo de IP, camada de transporte...">
+          </div>
+          <div class="figma-field">
+            <label for="a4-disc">Disciplina</label>
+            <select id="a4-disc">
+              <option value="todas">Todas as matérias</option>
+              <option value="redes">Redes de Computadores</option>
+              <option value="calc1">Cálculo 1</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="figma-list-stack" id="a4-lista-sessoes">
+          <div class="figma-row-card" data-disc="redes">
+            <div>
+              <strong>Treino pela prova P1 · Cálculo de sub-redes e máscara CIDR</strong>
+              <span class="meta">Redes de Computadores · Turma A · 4 perguntas · Hoje às 14:20</span>
+            </div>
+            <a href="tutor.php?view=chat" class="button-outline">Retomar</a>
+          </div>
+
+          <div class="figma-row-card" data-disc="redes">
+            <div>
+              <strong>Tirar dúvidas · Diferença entre TCP e UDP na camada de transporte</strong>
+              <span class="meta">Redes de Computadores · Turma A · 6 perguntas · Ontem</span>
+            </div>
+            <a href="tutor.php?view=chat" class="button-outline">Retomar</a>
+          </div>
+
+          <div class="figma-row-card" data-disc="redes">
+            <div>
+              <strong>Montar plano de estudos · Revisão para P1</strong>
+              <span class="meta">Redes de Computadores · Turma A · 3 perguntas · 01/12/2026</span>
+            </div>
+            <a href="tutor.php?view=chat" class="button-outline">Retomar</a>
+          </div>
+        </div>
+
+        <button type="button" class="figma-action-link" id="btn-exportar-txt">
+          ↓ Exportar conversa em TXT (acessível para leitor de tela)
+        </button>
+      `;
+      content.appendChild(sec);
+
+      const buscaInput = document.getElementById('a4-busca');
+      const discSelect = document.getElementById('a4-disc');
+      const filtrar = () => {
+        const q = buscaInput.value.trim().toLowerCase();
+        const d = discSelect.value;
+        document.querySelectorAll('#a4-lista-sessoes .figma-row-card').forEach((card) => {
+          const okDisc = d === 'todas' || card.dataset.disc === d;
+          const okTxt = !q || card.textContent.toLowerCase().includes(q);
+          card.hidden = !(okDisc && okTxt);
+        });
+      };
+      buscaInput?.addEventListener('input', filtrar);
+      discSelect?.addEventListener('change', filtrar);
+
+      document.getElementById('btn-exportar-txt')?.addEventListener('click', () => {
+        const texto = [
+          'HISTÓRICO DE CONVERSAS — TUTOR IA IESB',
+          'Aluno: Aluno IESB | Disciplina: Redes de Computadores (Turma A)',
+          '------------------------------------------------------------',
+          '1. Treino pela prova P1 · Cálculo de sub-redes e máscara CIDR (Hoje)',
+          '2. Tirar dúvidas · Diferença entre TCP e UDP (Ontem)',
+          '3. Montar plano de estudos · Revisão para P1 (01/12/2026)'
+        ].join('\n');
+        const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'historico-tutor-iesb.txt';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    function renderDesempenhoFigma() {
+      const h1Text = (document.querySelector('.content h1')?.textContent || '').trim().toLowerCase();
+      const isDesemp = location.pathname.includes('desempenho') || h1Text.includes('desempenho');
+      if (!isDesemp) return;
+
+      const content = hideNativeMainContent();
+      if (!content || document.getElementById('figma-view-desempenho')) return;
+
+      const sec = document.createElement('section');
+      sec.id = 'figma-view-desempenho';
+      sec.className = 'figma-page-wrap';
+      sec.innerHTML = `
+        <div class="figma-page-head">
+          <div>
+            <h1>Meu desempenho</h1>
+            <p>Um resumo simples para você acompanhar seu ritmo. Sem rankings, sem medalhas, sem comparação com colegas. O professor recebe um resumo das participações para considerar na nota de participação.</p>
+          </div>
+        </div>
+
+        <div class="a6-kpi-grid">
+          <div class="a6-kpi-card">
+            <span class="kpi-label">Perguntas feitas</span>
+            <strong class="kpi-val">28</strong>
+            <span class="kpi-sub">em 2 matérias</span>
+          </div>
+          <div class="a6-kpi-card">
+            <span class="kpi-label">Tópicos estudados</span>
+            <strong class="kpi-val">9</strong>
+            <span class="kpi-sub">de 14 do semestre</span>
+          </div>
+          <div class="a6-kpi-card">
+            <span class="kpi-label">Respostas avaliadas</span>
+            <strong class="kpi-val">18</strong>
+            <span class="kpi-sub">17 úteis</span>
+          </div>
+          <div class="a6-kpi-card">
+            <span class="kpi-label">Provas enviadas</span>
+            <strong class="kpi-val">2</strong>
+            <span class="kpi-sub">1 aprovada</span>
+          </div>
+        </div>
+
+        <div class="a6-section-card">
+          <h2>Tópicos que precisam de revisão</h2>
+          <div class="a6-topic-row">
+            <div>
+              <strong>Cálculo de sub-redes e máscara VLSM</strong>
+              <span>Redes de Computadores · 4 perguntas nesta semana</span>
+            </div>
+            <a href="tutor.php?objetivo=Treino+pela+prova&prova=P1" class="button-outline">Treinar tópico</a>
+          </div>
+          <div class="a6-topic-row">
+            <div>
+              <strong>Controle de congestionamento TCP</strong>
+              <span>Redes de Computadores · 2 perguntas nesta semana</span>
+            </div>
+            <a href="tutor.php?objetivo=Treino+pela+prova&prova=P2" class="button-outline">Treinar tópico</a>
+          </div>
+        </div>
+
+        <div class="figma-note-box">
+          <strong>Como funciona a participação:</strong> O professor vê quantas perguntas você fez e quais tópicos você treinou nesta matéria, para poder compor a nota de participação. Ele não vê o texto das suas conversas.
+        </div>
+      `;
+      content.appendChild(sec);
+    }
+
+    function renderMinhasDuvidasFigma() {
+      const isDuvidas = location.pathname.includes('duvidas');
+      if (!isDuvidas) return;
+
+      const content = hideNativeMainContent();
+      if (!content || document.getElementById('figma-view-duvidas')) return;
+
+      const sec = document.createElement('section');
+      sec.id = 'figma-view-duvidas';
+      sec.className = 'figma-page-wrap';
+      sec.innerHTML = `
+        <div class="figma-page-head">
+          <div>
+            <h1>Minhas dúvidas</h1>
+            <p>Acompanhe dúvidas marcadas no chat para revisão ou encaminhadas ao professor da disciplina.</p>
+          </div>
+          <a href="tutor.php" class="button-primary">+ Tirar dúvida com o tutor</a>
+        </div>
+
+        <div class="figma-filters-box is-2col">
+          <div class="figma-field">
+            <label for="duvidas-busca">Buscar dúvida</label>
+            <input id="duvidas-busca" type="text" placeholder="Ex.: CIDR, gateway padrão, latência...">
+          </div>
+          <div class="figma-field">
+            <label for="duvidas-status">Situação</label>
+            <select id="duvidas-status">
+              <option value="todas">Todas</option>
+              <option value="respondida">Respondida pelo professor</option>
+              <option value="pendente">Aguardando professor</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="figma-list-stack" id="duvidas-lista">
+          <div class="figma-row-card" data-status="respondida">
+            <div>
+              <span class="figma-badge is-ok" style="margin-bottom:6px;">Respondida pelo professor</span>
+              <strong>Como calcular o endereço de broadcast quando a máscara é /26?</strong>
+              <span class="meta">Redes de Computadores · Resposta do prof.: "Com /26 temos 6 bits de host (64 endereços por bloco). O último endereço do bloco é sempre o broadcast."</span>
+            </div>
+            <a href="tutor.php?view=chat" class="button-outline">Praticar no chat</a>
+          </div>
+
+          <div class="figma-row-card" data-status="pendente">
+            <div>
+              <span class="figma-badge is-warn" style="margin-bottom:6px;">Aguardando professor</span>
+              <strong>Na P1 vai cair cálculo de atraso de transmissão e propagação juntos?</strong>
+              <span class="meta">Redes de Computadores · Enviada ontem às 19:15</span>
+            </div>
+            <a href="tutor.php?view=chat" class="button-outline">Estudar tópico</a>
+          </div>
+        </div>
+      `;
+      content.appendChild(sec);
+
+      const busca = document.getElementById('duvidas-busca');
+      const status = document.getElementById('duvidas-status');
+      const filtrar = () => {
+        const q = busca.value.trim().toLowerCase();
+        const st = status.value;
+        document.querySelectorAll('#duvidas-lista .figma-row-card').forEach((card) => {
+          const okSt = st === 'todas' || card.dataset.status === st;
+          const okQ = !q || card.textContent.toLowerCase().includes(q);
+          card.hidden = !(okSt && okQ);
+        });
+      };
+      busca?.addEventListener('input', filtrar);
+      status?.addEventListener('change', filtrar);
+    }
+
     renderBancoDeProvasFigma();
+    renderHistoricoFigma();
+    renderDesempenhoFigma();
+    renderMinhasDuvidasFigma();
+
   const home = document.getElementById('page-home');
   const chat = document.getElementById('page-chat');
   if (!home || !chat) return;
