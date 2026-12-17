@@ -194,6 +194,184 @@
     }
     setupDisciplineSelector();
 
+    // =====================================================================
+    // 5. TELAS INTERNAS NO PADRÃO EXATO DO FIGMA (apontando para tutor.php)
+    // =====================================================================
+    function hideNativeMainContent() {
+      const content = document.querySelector('.content');
+      const topbar = content?.querySelector('.topbar');
+      if (!content) return null;
+      Array.from(content.children).forEach((el) => {
+        if (el !== topbar && el.id !== 'profile-subviews-host') {
+          el.classList.add('is-hidden');
+        }
+      });
+      return content;
+    }
+
+    function renderBancoDeProvasFigma() {
+      const h1Text = (document.querySelector('.content h1')?.textContent || '').trim().toLowerCase();
+      const isProvas = location.pathname.includes('provas') || h1Text.includes('banco de provas');
+      if (!isProvas) return;
+
+      const content = hideNativeMainContent();
+      if (!content || document.getElementById('figma-view-provas')) return;
+
+      const sec = document.createElement('section');
+      sec.id = 'figma-view-provas';
+      sec.className = 'figma-page-wrap';
+      sec.innerHTML = `
+        <div class="figma-page-head">
+          <div>
+            <h1>Banco de provas antigas</h1>
+            <p>Provas aprovadas pelo professor da sua turma. Elas alimentam o cartão "Treino pela prova" no chat. A prova que você envia já vale no seu treino logo após o envio.</p>
+          </div>
+          <button type="button" class="button-primary" id="btn-a5-enviar-prova">Enviar prova</button>
+        </div>
+
+        <div class="figma-filters-box">
+          <div class="figma-field">
+            <label for="a5-filtro-materia">Matéria</label>
+            <select id="a5-filtro-materia">
+              <option value="todas">Redes de Computadores</option>
+              <option value="calc1">Cálculo 1</option>
+              <option value="calc2">Cálculo 2</option>
+            </select>
+          </div>
+          <div class="figma-field">
+            <label for="a5-filtro-semestre">Semestre</label>
+            <select id="a5-filtro-semestre">
+              <option value="todos">Todos</option>
+              <option value="2026.1">2026.1</option>
+              <option value="2025.2">2025.2</option>
+              <option value="2025.1">2025.1</option>
+            </select>
+          </div>
+          <div class="figma-field">
+            <label for="a5-filtro-busca">Buscar</label>
+            <input id="a5-filtro-busca" type="text" placeholder="Assunto da prova">
+          </div>
+        </div>
+
+        <div class="figma-table-card">
+          <table class="figma-table" id="a5-tabela-provas">
+            <thead>
+              <tr>
+                <th>Prova</th>
+                <th>Matéria</th>
+                <th>Semestre</th>
+                <th>Enviada por</th>
+                <th>Situação</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="a5-tbody-provas">
+              <tr data-semestre="2026.1">
+                <td><strong>P1 — Sub-redes, desempenho de links e segurança</strong></td>
+                <td>Redes de Computadores</td>
+                <td>2026.1</td>
+                <td>Professor da turma</td>
+                <td><span class="figma-badge is-ok">Aprovada</span></td>
+                <td><a href="tutor.php?objetivo=Treino+pela+prova&prova=P1" class="figma-action-link">Abrir</a></td>
+              </tr>
+              <tr data-semestre="2025.2">
+                <td><strong>P2 — Cabeamento, endereçamento IPv4, CIDR e VLSM</strong></td>
+                <td>Redes de Computadores</td>
+                <td>2025.2</td>
+                <td>Você</td>
+                <td><span class="figma-badge is-ok">Aprovada · +20 pts</span></td>
+                <td><a href="tutor.php?objetivo=Treino+pela+prova&prova=P2" class="figma-action-link">Abrir</a></td>
+              </tr>
+              <tr data-semestre="2025.2">
+                <td><strong>Prova final — Redes de Computadores</strong></td>
+                <td>Redes de Computadores</td>
+                <td>2025.2</td>
+                <td>Você</td>
+                <td><span class="figma-badge is-warn">Em análise</span></td>
+                <td><button type="button" class="figma-action-link" onclick="alert('Sua prova está em análise pelo professor da disciplina.')">Acompanhar</button></td>
+              </tr>
+              <tr data-semestre="2025.1">
+                <td><strong>P1 — Camada física e enlace</strong></td>
+                <td>Redes de Computadores</td>
+                <td>2025.1</td>
+                <td>Colega da turma</td>
+                <td><span class="figma-badge is-bad">Reprovada</span></td>
+                <td><button type="button" class="figma-action-link" onclick="alert('Motivo: arquivo digitalizado ilegível. Envie novamente em PDF nítido.')">Ver motivo</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="figma-note-box">
+          A prova que você envia vale no seu Treino pela prova logo após o envio. Para a turma, só depois da aprovação do professor. Provas aprovadas pontuam no seu desempenho.
+        </div>
+      `;
+      content.appendChild(sec);
+
+      const semSelect = document.getElementById('a5-filtro-semestre');
+      const buscaInput = document.getElementById('a5-filtro-busca');
+      const filtrar = () => {
+        const sem = semSelect.value;
+        const q = buscaInput.value.trim().toLowerCase();
+        document.querySelectorAll('#a5-tbody-provas tr').forEach((tr) => {
+          const okSem = sem === 'todos' || tr.dataset.semestre === sem;
+          const okTxt = !q || tr.textContent.toLowerCase().includes(q);
+          tr.hidden = !(okSem && okTxt);
+        });
+      };
+      semSelect?.addEventListener('change', filtrar);
+      buscaInput?.addEventListener('input', filtrar);
+
+      document.getElementById('btn-a5-enviar-prova')?.addEventListener('click', () => {
+        const modal = document.createElement('div');
+        modal.className = 'figma-modal-backdrop';
+        modal.innerHTML = `
+          <div class="figma-modal">
+            <h3>Enviar prova antiga (PDF)</h3>
+            <p>Ela fica disponível imediatamente no seu Treino pela prova e vai para aprovação do professor da turma.</p>
+            <div class="figma-field" style="margin-bottom:10px;">
+              <label>Título da prova</label>
+              <input id="modal-prova-titulo" type="text" placeholder="Ex.: P1 — Protocolos TCP/UDP">
+            </div>
+            <div class="figma-field" style="margin-bottom:12px;">
+              <label>Semestre</label>
+              <select id="modal-prova-sem">
+                <option value="2026.1">2026.1</option>
+                <option value="2025.2">2025.2</option>
+              </select>
+            </div>
+            <div class="figma-field" style="margin-bottom:16px;">
+              <label>Arquivo PDF</label>
+              <input type="file" accept=".pdf">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" class="button-outline" id="modal-prova-cancelar">Cancelar</button>
+              <button type="button" class="button-primary" id="modal-prova-confirmar">Enviar prova</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('#modal-prova-cancelar').onclick = () => modal.remove();
+        modal.querySelector('#modal-prova-confirmar').onclick = () => {
+          const titulo = modal.querySelector('#modal-prova-titulo').value.trim() || 'Prova enviada pelo aluno';
+          const sem = modal.querySelector('#modal-prova-sem').value;
+          const tr = document.createElement('tr');
+          tr.dataset.semestre = sem;
+          tr.innerHTML = `
+            <td><strong>${titulo}</strong></td>
+            <td>Redes de Computadores</td>
+            <td>${sem}</td>
+            <td>Você</td>
+            <td><span class="figma-badge is-warn">Em análise (disponível no seu treino)</span></td>
+            <td><a href="tutor.php?objetivo=Treino+pela+prova&prova=P1" class="figma-action-link">Treinar agora</a></td>
+          `;
+          document.getElementById('a5-tbody-provas')?.prepend(tr);
+          modal.remove();
+        };
+      });
+    }
+
+    renderBancoDeProvasFigma();
   const home = document.getElementById('page-home');
   const chat = document.getElementById('page-chat');
   if (!home || !chat) return;
