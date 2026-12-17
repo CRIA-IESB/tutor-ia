@@ -345,7 +345,7 @@
     }
   });
 
-  // 2. Abas de filtro com contadores
+  // 8. Abas de filtro com contadores (P1 Dúvidas, P6 Materiais, P3 Materiais de Alunos)
   document.querySelectorAll('[data-prof-tabs]').forEach((grupo) => {
     const container = document.querySelector(grupo.dataset.profTabs);
     if (!container) return;
@@ -362,19 +362,7 @@
     });
   });
 
-  // 3. Busca instantânea em tabelas
-  document.querySelectorAll('[data-table-search]').forEach((input) => {
-    const tabela = document.querySelector(input.dataset.tableSearch);
-    if (!tabela) return;
-    input.addEventListener('input', () => {
-      const termo = input.value.trim().toLowerCase();
-      tabela.querySelectorAll('tbody tr').forEach((tr) => {
-        tr.hidden = termo !== '' && !tr.textContent.toLowerCase().includes(termo);
-      });
-    });
-  });
-
-  // 4. Modais
+  // 9. Modais genéricos e Responder Dúvida
   document.querySelectorAll('[data-open-modal]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const modal = document.getElementById(btn.dataset.openModal);
@@ -394,30 +382,88 @@
     });
   });
 
-  // 5. Tela P7: Checkbox de autorização de uso e Dropzone
+  document.querySelectorAll('.btn-abrir-responder').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const modal = document.getElementById('modal-responder-duvida');
+      if (!modal) return;
+      document.getElementById('modal-duvida-id').value = btn.dataset.duvidaId || '';
+      document.getElementById('modal-duvida-meta').textContent = `${btn.dataset.duvidaAluno} · ${btn.dataset.duvidaMateria}`;
+      document.getElementById('modal-duvida-pergunta').textContent = btn.dataset.duvidaPergunta || '';
+      document.getElementById('modal-duvida-ia').textContent = btn.dataset.duvidaIa || '';
+      document.getElementById('modal-duvida-textarea').value = btn.dataset.duvidaResp || '';
+      modal.hidden = false;
+    });
+  });
+
+  // 10. Tela P7: Envio de Material
   const checkAutorizo = document.getElementById('check-autorizo-material');
   const btnEnviarMaterial = document.getElementById('btn-enviar-material');
   const dropzone = document.getElementById('prof-dropzone');
   const fileInput = document.getElementById('prof-file-input');
 
   if (checkAutorizo && btnEnviarMaterial) {
-    const syncAutorizacao = () => {
-      btnEnviarMaterial.disabled = !checkAutorizo.checked;
-    };
+    const syncAutorizacao = () => { btnEnviarMaterial.disabled = !checkAutorizo.checked; };
     checkAutorizo.addEventListener('change', syncAutorizacao);
     syncAutorizacao();
+
+    btnEnviarMaterial.addEventListener('click', () => {
+      const materia = document.getElementById('env-mat-materia')?.value || 'Banco de Dados';
+      const nome = document.getElementById('env-mat-nome')?.value.trim() || 'Novo material.pdf';
+      const isEmenta = document.getElementById('check-arquivo-ementa')?.checked;
+      const tbody = document.getElementById('tbody-materiais-p6');
+
+      if (tbody) {
+        const tr = document.createElement('tr');
+        tr.dataset.status = 'processando';
+        tr.innerHTML = `
+          <td>${isEmenta ? '<span class="prof-badge is-danger" style="margin-right:8px;">Ementa</span>' : ''}<strong>${nome}</strong></td>
+          <td>PDF</td>
+          <td>${materia}</td>
+          <td class="cell-muted">Agora</td>
+          <td><span class="prof-badge is-warning">Processando</span></td>
+          <td><button type="button" class="prof-link">Acompanhar</button></td>
+        `;
+        tbody.prepend(tr);
+      }
+
+      if (isEmenta) document.getElementById('banner-ementa-pendente')?.remove();
+      checkAutorizo.checked = false;
+      syncAutorizacao();
+      abrirTela('materiais');
+    });
   }
 
   if (dropzone && fileInput) {
     dropzone.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', () => {
       const arquivo = fileInput.files?.[0];
-      const tituloProc = document.getElementById('proc-arquivo-nome');
-      if (arquivo && tituloProc) tituloProc.textContent = arquivo.name;
+      if (!arquivo) return;
+      document.getElementById('proc-arquivo-nome').textContent = arquivo.name;
+      document.getElementById('proc-arquivo-status').textContent = 'Processando · 25%';
+      document.getElementById('proc-arquivo-bar').style.width = '25%';
     });
   }
 
-  // 6. Tela P2: Tom do tutor, reordenação e criação de novo objetivo
+  // 11. Tela P3: Materiais enviados por alunos
+  document.querySelectorAll('[data-mat-aluno-acao]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const acao = btn.dataset.matAlunoAcao;
+      const tr = btn.closest('tr');
+      if (!tr) return;
+      tr.dataset.status = acao;
+      tr.hidden = true;
+
+      const aprovados = document.querySelectorAll('#tabela-mat-alunos tbody tr[data-status="aprovado"]').length;
+      const reprovados = document.querySelectorAll('#tabela-mat-alunos tbody tr[data-status="reprovado"]').length;
+      const aguardando = document.querySelectorAll('#tabela-mat-alunos tbody tr[data-status="aguardando"]').length;
+
+      document.getElementById('tab-mat-aguardando').textContent = `Aguardando (${aguardando})`;
+      document.getElementById('tab-mat-aprovados').textContent = aprovados ? `Aprovados (${aprovados})` : 'Aprovados';
+      document.getElementById('tab-mat-reprovados').textContent = reprovados ? `Reprovados (${reprovados})` : 'Reprovados';
+    });
+  });
+
+  // 12. Tela P2 e Modal P12: Configurar Tutor e Clonar Configuração
   document.querySelectorAll('.prof-tone-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.prof-tone-btn').forEach((b) => b.classList.remove('active'));
@@ -428,8 +474,6 @@
   const listaObjetivos = document.getElementById('prof-objetivos-list');
   const btnAbrirNovoObj = document.getElementById('btn-abrir-novo-objetivo');
   const boxNovoObj = document.getElementById('box-novo-objetivo');
-  const btnSalvarNovoObj = document.getElementById('btn-salvar-novo-objetivo');
-  const btnCancelarNovoObj = document.getElementById('btn-cancelar-novo-objetivo');
 
   if (listaObjetivos) {
     listaObjetivos.addEventListener('click', (e) => {
@@ -441,165 +485,46 @@
         listaObjetivos.insertBefore(item.nextElementSibling, item);
       } else if (e.target.matches('[data-remove-objetivo]')) {
         item.remove();
+      } else if (e.target.matches('[data-edit-objetivo]')) {
+        const strong = item.querySelector('strong');
+        const novo = prompt('Editar título do objetivo:', strong?.textContent || '');
+        if (novo && novo.trim() && strong) strong.textContent = novo.trim();
       }
     });
   }
 
-  btnAbrirNovoObj?.addEventListener('click', () => {
-    if (boxNovoObj) boxNovoObj.hidden = false;
-  });
-
-  btnCancelarNovoObj?.addEventListener('click', () => {
-    if (boxNovoObj) boxNovoObj.hidden = true;
-  });
-
-  btnSalvarNovoObj?.addEventListener('click', () => {
-    const tituloInput = document.getElementById('novo-obj-titulo');
-    const orientInput = document.getElementById('novo-obj-orientacao');
-    const titulo = tituloInput?.value.trim();
-    const orientacao = orientInput?.value.trim();
+  btnAbrirNovoObj?.addEventListener('click', () => { if (boxNovoObj) boxNovoObj.hidden = false; });
+  document.getElementById('btn-cancelar-novo-objetivo')?.addEventListener('click', () => { if (boxNovoObj) boxNovoObj.hidden = true; });
+  document.getElementById('btn-salvar-novo-objetivo')?.addEventListener('click', () => {
+    const titulo = document.getElementById('novo-obj-titulo')?.value.trim();
+    const orientacao = document.getElementById('novo-obj-orientacao')?.value.trim();
     if (!titulo || !listaObjetivos) return;
-
     const div = document.createElement('div');
     div.className = 'prof-objetivo-item';
     div.innerHTML = `
-      <span>⋮⋮</span>
-      <div class="prof-objetivo-body">
-        <strong></strong>
-        <span></span>
-      </div>
+      <span style="color:var(--muted);cursor:grab;">⋮⋮</span>
+      <div class="prof-objetivo-body"><strong></strong><span></span></div>
       <div class="prof-objetivo-controls">
         <button type="button" class="prof-link" data-move="up">↑</button>
         <button type="button" class="prof-link" data-move="down">↓</button>
-        <button type="button" class="prof-link">Editar</button>
+        <button type="button" class="prof-link" data-edit-objetivo>Editar</button>
         <button type="button" class="prof-link" data-remove-objetivo>Excluir</button>
       </div>
     `;
     div.querySelector('strong').textContent = titulo;
-    div.querySelector('span').textContent = orientacao ? `Orientação: ${orientacao}` : 'Sem orientação adicional.';
+    div.querySelector('span').textContent = orientacao ? `Orientação: ${orientacao}` : 'Orientação: Seguir materiais da disciplina.';
     listaObjetivos.appendChild(div);
-
-    if (tituloInput) tituloInput.value = '';
-    if (orientInput) orientInput.value = '';
-    if (boxNovoObj) boxNovoObj.hidden = true;
+    document.getElementById('novo-obj-titulo').value = '';
+    document.getElementById('novo-obj-orientacao').value = '';
+    boxNovoObj.hidden = true;
   });
 
-  // 7. Tela P13: Ranking clicável e distribuição de créditos
-  const painelCreditos = document.getElementById('painel-distribuir-creditos');
-  if (painelCreditos) {
-    let alunoAlvo = null;
-    let saldoCota = 180;
-    const totalTurma = 32;
-
-    const labelAluno = document.getElementById('cred-aluno-label');
-    const inputQtd = document.getElementById('cred-qtd-input');
-    const resumoEl = document.getElementById('cred-resumo');
-    const saldoEl = document.getElementById('cred-saldo-cota');
-    const distribuidoEl = document.getElementById('cred-distribuido');
-    const btnDar = document.getElementById('btn-dar-creditos');
-
-    function atualizarCalculoCreditos() {
-      const modo = painelCreditos.querySelector('input[name="cred-destino"]:checked')?.value || 'um';
-      const qtd = Math.max(0, parseInt(inputQtd?.value || '0', 10));
-      const total = modo === 'turma' ? qtd * totalTurma : (alunoAlvo ? qtd : 0);
-      const saldoDepois = saldoCota - total;
-
-      if (resumoEl) {
-        resumoEl.textContent = `Total: ${total} créditos · saldo da cota depois: ${Math.max(0, saldoDepois)}`;
-      }
-      if (btnDar) {
-        btnDar.disabled = total <= 0 || saldoDepois < 0 || (modo === 'um' && !alunoAlvo);
-      }
-    }
-
-    function selecionarAluno(nome) {
-      alunoAlvo = nome;
-      if (labelAluno) labelAluno.textContent = `Um aluno: ${alunoAlvo}`;
-      document.querySelectorAll('#tabela-ranking tbody tr').forEach((tr) => {
-        tr.classList.toggle('is-selected-row', tr.dataset.aluno === alunoAlvo);
-      });
-      const radioUm = painelCreditos.querySelector('input[value="um"]');
-      if (radioUm) radioUm.checked = true;
-      atualizarCalculoCreditos();
-    }
-
-    document.querySelectorAll('#tabela-ranking tbody tr[data-aluno]').forEach((tr) => {
-      tr.addEventListener('click', () => selecionarAluno(tr.dataset.aluno));
-    });
-
-    painelCreditos.addEventListener('change', atualizarCalculoCreditos);
-    inputQtd?.addEventListener('input', atualizarCalculoCreditos);
-
-    btnDar?.addEventListener('click', () => {
-      const modo = painelCreditos.querySelector('input[name="cred-destino"]:checked')?.value || 'um';
-      const qtd = Math.max(0, parseInt(inputQtd?.value || '0', 10));
-      const total = modo === 'turma' ? qtd * totalTurma : (alunoAlvo ? qtd : 0);
-      if (total <= 0 || total > saldoCota) return;
-
-      saldoCota -= total;
-      if (saldoEl) saldoEl.textContent = String(saldoCota);
-      if (distribuidoEl) distribuidoEl.textContent = String(500 - saldoCota);
-
-      document.querySelectorAll('#tabela-ranking tbody tr').forEach((tr) => {
-        if (modo === 'turma' || tr.dataset.aluno === alunoAlvo) {
-          const cel = tr.querySelector('.col-cred-dados');
-          if (cel) {
-            const atual = parseInt(cel.textContent.replace(/\D/g, '') || '0', 10);
-            cel.textContent = `+${atual + qtd}`;
-            cel.className = 'col-cred-dados cell-green';
-          }
-        }
-      });
-      atualizarCalculoCreditos();
-    });
-
-    atualizarCalculoCreditos();
-  }
-
-  // 8. Tela W4: Seleção de avisos
-  document.querySelectorAll('.prof-aviso-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      document.querySelectorAll('.prof-aviso-card').forEach((c) => c.classList.remove('active'));
-      card.classList.add('active');
-    });
+  document.getElementById('btn-salvar-config-tutor')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    btn.textContent = 'Salvo!';
+    setTimeout(() => { btn.textContent = 'Salvar'; }, 1800);
   });
 
-  // 9. Modal M1: Cronômetro de gravação
-  const modalGravar = document.getElementById('modal-gravar-aula');
-  if (modalGravar) {
-    const timerEl = modalGravar.querySelector('#gravar-timer');
-    const btnPausar = modalGravar.querySelector('#btn-gravar-pausar');
-    let segundos = 0;
-    let pausado = false;
-    let intervalo = null;
-
-    const fmt = (s) => [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
-      .map((n) => String(n).padStart(2, '0')).join(':');
-
-    new MutationObserver(() => {
-      if (!modalGravar.hidden && !intervalo) {
-        segundos = 0;
-        pausado = false;
-        if (timerEl) timerEl.textContent = '00:00:00';
-        intervalo = setInterval(() => {
-          if (!pausado) {
-            segundos += 1;
-            if (timerEl) timerEl.textContent = fmt(segundos);
-          }
-        }, 1000);
-      } else if (modalGravar.hidden && intervalo) {
-        clearInterval(intervalo);
-        intervalo = null;
-      }
-    }).observe(modalGravar, { attributes: true, attributeFilter: ['hidden'] });
-
-    btnPausar?.addEventListener('click', () => {
-      pausado = !pausado;
-      btnPausar.textContent = pausado ? 'Retomar' : 'Pausar';
-    });
-  }
-
-  // 10. Modal P12: Contador de materiais selecionados para clonagem
   const modalClonar = document.getElementById('modal-clonar-config');
   if (modalClonar) {
     const checksMat = modalClonar.querySelectorAll('.clonar-mat-check');
@@ -610,5 +535,28 @@
     };
     checksMat.forEach((c) => c.addEventListener('change', updateCount));
     updateCount();
+
+    document.getElementById('btn-confirmar-clonar')?.addEventListener('click', () => {
+      const origem = document.getElementById('clonar-turma-origem')?.value || 'ADS-2025.2 A';
+      modalClonar.hidden = true;
+      alert(`Configuração clonada de "${origem}" com sucesso!`);
+    });
   }
+
+  // 13. Tela P9: Conversas dos alunos
+  document.getElementById('conv-filtro-busca')?.addEventListener('input', (e) => {
+    const termo = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('#tabela-conversas-alunos tbody tr').forEach((tr) => {
+      tr.hidden = termo !== '' && !tr.textContent.toLowerCase().includes(termo);
+    });
+  });
+
+  document.querySelectorAll('.btn-ler-conversa').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const modal = document.getElementById('modal-ler-conversa');
+      const titulo = document.getElementById('modal-conv-titulo');
+      if (titulo) titulo.textContent = `${btn.dataset.aluno} — ${btn.dataset.assunto}`;
+      if (modal) modal.hidden = false;
+    });
+  });
 })();
