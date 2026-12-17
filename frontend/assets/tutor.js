@@ -1,19 +1,202 @@
 'use strict';
 (() => {
+  function initGlobalUI() {
+    // 1. Injeta CSS crítico no final do <head> vencendo paginas.css e iesb.css
+    if (!document.getElementById('iesb-global-override')) {
+      const overrideCss = document.createElement('style');
+      overrideCss.id = 'iesb-global-override';
+      overrideCss.textContent = `
+        html:not([data-theme="dark"]):not([data-theme="mono"]) body .app-layout .sidebar,
+        html:not([data-theme="dark"]):not([data-theme="mono"]) body .app-layout aside.sidebar {
+          background: #8B111E !important;
+          background-color: #8B111E !important;
+          background-image: none !important;
+          color: #ffffff !important;
+          border-right: 0 !important;
+        }
+        html[data-theme="dark"] body .app-layout .sidebar,
+        html[data-theme="dark"] body .app-layout aside.sidebar {
+          background: #1C1C1C !important;
+          background-color: #1C1C1C !important;
+          color: #D4D4D8 !important;
+          border-right: 0 !important;
+        }
+        html[data-theme="mono"] body .app-layout .sidebar,
+        html[data-theme="mono"] body .app-layout aside.sidebar {
+          background: #F7E4E4 !important;
+          background-color: #F7E4E4 !important;
+          color: #4A0E17 !important;
+          border-right: 1px solid #EED2D4 !important;
+        }
+        html:not([data-theme="mono"]) .sidebar .brand,
+        html:not([data-theme="mono"]) .sidebar .nav-item,
+        html:not([data-theme="mono"]) .sidebar .sidebar-bottom,
+        html:not([data-theme="mono"]) .sidebar .sidebar-bottom small,
+        html:not([data-theme="mono"]) .sidebar .sidebar-bottom button,
+        html:not([data-theme="mono"]) .sidebar .logout {
+          color: #ffffff !important;
+        }
+        html:not([data-theme="mono"]) .sidebar .nav-item.active {
+          background: #D92936 !important;
+          color: #ffffff !important;
+        }
+        html:not([data-theme="mono"]) .sidebar .nav-item img,
+        html:not([data-theme="mono"]) .sidebar .nav-item svg {
+          filter: brightness(0) invert(1) !important;
+        }
+        html body .app-layout .content,
+        html body .app-layout main.content {
+          flex: 1 1 auto !important;
+          width: auto !important;
+          max-width: none !important;
+          margin: 0 !important;
+        }
+        html body .app-layout .content > .topbar,
+        html body .app-layout main.content > header.topbar {
+          width: calc(100% + 80px) !important;
+          max-width: none !important;
+          margin-left: -40px !important;
+          margin-right: -40px !important;
+        }
+        .game-area, .game-banner, .prototype-disclaimer {
+          display: none !important;
+        }
+      `;
+      document.head.appendChild(overrideCss);
+    }
+
+    // 2. Ajusta o menu lateral (caso o PHP ainda renderize Simulados ou falte Minhas dúvidas)
+    const sidebarMenu = document.querySelector('.sidebar-menu');
+    if (sidebarMenu) {
+      sidebarMenu.querySelectorAll('.nav-item, a').forEach((item) => {
+        const label = (item.textContent || '').trim().toLowerCase();
+        const href = (item.getAttribute('href') || '').toLowerCase();
+        if (label === 'ranking' || label === 'simulados' || href.includes('ranking') || href.includes('simulado')) {
+          item.remove();
+        }
+      });
+
+      const hasDuvidas = Array.from(sidebarMenu.querySelectorAll('a')).some((a) =>
+        (a.getAttribute('href') || '').includes('duvidas') || (a.textContent || '').toLowerCase().includes('dúvidas')
+      );
+      if (!hasDuvidas) {
+        const duvidasLink = document.createElement('a');
+        duvidasLink.href = 'duvidas.php';
+        duvidasLink.className = 'nav-item';
+        duvidasLink.innerHTML = `<img src="assets/icons/question.svg" alt="">Minhas dúvidas`;
+        const desempenhoItem = Array.from(sidebarMenu.children).find((el) =>
+          (el.textContent || '').trim().toLowerCase().includes('desempenho')
+        );
+        if (desempenhoItem) sidebarMenu.insertBefore(duvidasLink, desempenhoItem);
+        else sidebarMenu.appendChild(duvidasLink);
+      }
+    }
+    document.querySelectorAll('.game-area, .game-banner, .prototype-disclaimer').forEach((el) => el.remove());
+
+    // 3. Favicon oficial IESB
+    const faviconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238B111E'/%3E%3Cpath d='M7 9h5a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H7zM25 9h-5a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h6z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+    let linkIcon = document.querySelector("link[rel*='icon']");
+    if (!linkIcon) {
+      linkIcon = document.createElement('link');
+      linkIcon.rel = 'icon';
+      document.head.appendChild(linkIcon);
+    }
+    linkIcon.type = 'image/svg+xml';
+    linkIcon.href = faviconSvg;
+
+    // 4. Seletor de Disciplina no cabeçalho com bullet setinha (▾) e dropdown
+    const DISCIPLINAS = [
+      { id: 'redes', nome: 'Redes de Computadores', turma: 'Turma A', codigo: 'ENGCD202' },
+      { id: 'calc1', nome: 'Cálculo 1', turma: 'Turma A', codigo: 'MAT101' },
+      { id: 'calc2', nome: 'Cálculo 2', turma: 'Turma A', codigo: 'MAT102' }
+    ];
+
+    function setupDisciplineSelector() {
+      const crumb = document.querySelector('.topbar .crumb');
+      if (!crumb || crumb.closest('.crumb-wrapper')) return;
+
+      const savedDiscId = localStorage.getItem('tutor_disciplina_id');
+      const savedDisc = DISCIPLINAS.find((d) => d.id === savedDiscId);
+      if (savedDisc) {
+        const strong = crumb.querySelector('strong');
+        if (strong) strong.textContent = `${savedDisc.nome} · ${savedDisc.turma}`;
+        const subTitle = document.querySelector('.page-title p');
+        if (subTitle && subTitle.textContent.includes('Explore')) {
+          subTitle.textContent = `Explore ${savedDisc.nome} com um tutor orientado ao seu objetivo de aprendizagem.`;
+        }
+      }
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'crumb-wrapper';
+      crumb.parentNode.insertBefore(wrapper, crumb);
+      wrapper.appendChild(crumb);
+
+      if (!crumb.querySelector('.crumb-arrow')) {
+        const arrow = document.createElement('span');
+        arrow.className = 'crumb-arrow';
+        arrow.textContent = '▾';
+        crumb.appendChild(arrow);
+      }
+
+      const currentStrongText = (crumb.querySelector('strong')?.textContent || '').trim();
+      const pop = document.createElement('div');
+      pop.className = 'discipline-popover is-hidden';
+      pop.innerHTML = `<div class="discipline-pop-title">SELECIONE A DISCIPLINA</div>`
+        + DISCIPLINAS.map((d) => {
+          const fullLabel = `${d.nome} · ${d.turma}`;
+          const isCurrent = currentStrongText.includes(d.nome);
+          return `<button type="button" class="discipline-option ${isCurrent ? 'active' : ''}" data-disc-id="${d.id}" data-disc-label="${fullLabel}" data-disc-nome="${d.nome}">
+            <span>${d.nome}<small>${d.codigo} · ${d.turma}</small></span>
+            <span>${isCurrent ? '✓' : ''}</span>
+          </button>`;
+        }).join('');
+      wrapper.appendChild(pop);
+
+      crumb.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = pop.classList.contains('is-hidden');
+        pop.classList.toggle('is-hidden', !willOpen);
+        wrapper.classList.toggle('is-open', willOpen);
+      });
+
+      pop.querySelectorAll('.discipline-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const discId = btn.dataset.discId;
+          const discLabel = btn.dataset.discLabel;
+          const discNome = btn.dataset.discNome;
+
+          localStorage.setItem('tutor_disciplina_id', discId);
+          const strong = crumb.querySelector('strong');
+          if (strong) strong.textContent = discLabel;
+
+          const subTitle = document.querySelector('.page-title p');
+          if (subTitle && subTitle.textContent.includes('Explore')) {
+            subTitle.textContent = `Explore ${discNome} com um tutor orientado ao seu objetivo de aprendizagem.`;
+          }
+
+          pop.querySelectorAll('.discipline-option').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.lastElementChild.textContent = active ? '✓' : '';
+          });
+
+          pop.classList.add('is-hidden');
+          wrapper.classList.remove('is-open');
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!wrapper.contains(e.target)) {
+          pop.classList.add('is-hidden');
+          wrapper.classList.remove('is-open');
+        }
+      });
+    }
+    setupDisciplineSelector();
+
   const home = document.getElementById('page-home');
   const chat = document.getElementById('page-chat');
   if (!home || !chat) return;
-
-  // Define o favicon oficial (livro aberto vinho IESB) na aba do navegador
-  const faviconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23651420'/%3E%3Cpath d='M7 9h5a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H7zM25 9h-5a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h6z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
-  let linkIcon = document.querySelector("link[rel*='icon']");
-  if (!linkIcon) {
-    linkIcon = document.createElement('link');
-    linkIcon.rel = 'icon';
-    document.head.appendChild(linkIcon);
-  }
-  linkIcon.type = 'image/svg+xml';
-  linkIcon.href = faviconSvg;
 
   const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
   const conversation = document.getElementById('conversation');
@@ -437,4 +620,11 @@
   document.getElementById('back-home')?.addEventListener('click', () => switchView('inicio'));
   resume?.addEventListener('click', () => switchView('chat'));
   window.addEventListener('popstate', (event) => switchView(event.state?.view || 'inicio', true));
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initGlobalUI);
+  } else {
+    initGlobalUI();
+  }
 })();
