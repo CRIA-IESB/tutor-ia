@@ -1,19 +1,837 @@
 'use strict';
 (() => {
+  function initGlobalUI() {
+    // 1. Injeta CSS crítico no final do <head> vencendo paginas.css e iesb.css
+    if (!document.getElementById('iesb-global-override')) {
+      const overrideCss = document.createElement('style');
+      overrideCss.id = 'iesb-global-override';
+      overrideCss.textContent = `
+        html:not([data-theme="dark"]):not([data-theme="mono"]) body .app-layout .sidebar,
+        html:not([data-theme="dark"]):not([data-theme="mono"]) body .app-layout aside.sidebar {
+          background: #8B111E !important;
+          background-color: #8B111E !important;
+          background-image: none !important;
+          color: #ffffff !important;
+          border-right: 0 !important;
+        }
+        html[data-theme="dark"] body .app-layout .sidebar,
+        html[data-theme="dark"] body .app-layout aside.sidebar {
+          background: #1C1C1C !important;
+          background-color: #1C1C1C !important;
+          color: #D4D4D8 !important;
+          border-right: 0 !important;
+        }
+        html[data-theme="mono"] body .app-layout .sidebar,
+        html[data-theme="mono"] body .app-layout aside.sidebar {
+          background: #F7E4E4 !important;
+          background-color: #F7E4E4 !important;
+          color: #4A0E17 !important;
+          border-right: 1px solid #EED2D4 !important;
+        }
+        html:not([data-theme="mono"]) .sidebar .brand,
+        html:not([data-theme="mono"]) .sidebar .nav-item,
+        html:not([data-theme="mono"]) .sidebar .sidebar-bottom,
+        html:not([data-theme="mono"]) .sidebar .sidebar-bottom small,
+        html:not([data-theme="mono"]) .sidebar .sidebar-bottom button,
+        html:not([data-theme="mono"]) .sidebar .logout {
+          color: #ffffff !important;
+        }
+        html:not([data-theme="mono"]) .sidebar .nav-item.active {
+          background: #D92936 !important;
+          color: #ffffff !important;
+        }
+        html:not([data-theme="mono"]) .sidebar .nav-item img,
+        html:not([data-theme="mono"]) .sidebar .nav-item svg {
+          filter: brightness(0) invert(1) !important;
+        }
+        html body .app-layout .content,
+        html body .app-layout main.content {
+          flex: 1 1 auto !important;
+          width: auto !important;
+          max-width: none !important;
+          margin: 0 !important;
+        }
+        html body .app-layout .content > .topbar,
+        html body .app-layout main.content > header.topbar {
+          width: calc(100% + 80px) !important;
+          max-width: none !important;
+          margin-left: -40px !important;
+          margin-right: -40px !important;
+        }
+        .game-area, .game-banner, .prototype-disclaimer {
+          display: none !important;
+        }
+      `;
+      document.head.appendChild(overrideCss);
+    }
+
+    // 2. Ajusta o menu lateral (caso o PHP ainda renderize Simulados ou falte Minhas dúvidas)
+    const sidebarMenu = document.querySelector('.sidebar-menu');
+    if (sidebarMenu) {
+      sidebarMenu.querySelectorAll('.nav-item, a').forEach((item) => {
+        const label = (item.textContent || '').trim().toLowerCase();
+        const href = (item.getAttribute('href') || '').toLowerCase();
+        if (label === 'ranking' || label === 'simulados' || href.includes('ranking') || href.includes('simulado')) {
+          item.remove();
+        }
+      });
+
+      const hasDuvidas = Array.from(sidebarMenu.querySelectorAll('a')).some((a) =>
+        (a.getAttribute('href') || '').includes('duvidas') || (a.textContent || '').toLowerCase().includes('dúvidas')
+      );
+      if (!hasDuvidas) {
+        const duvidasLink = document.createElement('a');
+        duvidasLink.href = 'duvidas.php';
+        duvidasLink.className = 'nav-item';
+        duvidasLink.innerHTML = `<img src="assets/icons/question.svg" alt="">Minhas dúvidas`;
+        const desempenhoItem = Array.from(sidebarMenu.children).find((el) =>
+          (el.textContent || '').trim().toLowerCase().includes('desempenho')
+        );
+        if (desempenhoItem) sidebarMenu.insertBefore(duvidasLink, desempenhoItem);
+        else sidebarMenu.appendChild(duvidasLink);
+      }
+    }
+    document.querySelectorAll('.game-area, .game-banner, .prototype-disclaimer').forEach((el) => el.remove());
+
+    // 3. Favicon oficial IESB
+    const faviconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238B111E'/%3E%3Cpath d='M7 9h5a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H7zM25 9h-5a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h6z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+    let linkIcon = document.querySelector("link[rel*='icon']");
+    if (!linkIcon) {
+      linkIcon = document.createElement('link');
+      linkIcon.rel = 'icon';
+      document.head.appendChild(linkIcon);
+    }
+    linkIcon.type = 'image/svg+xml';
+    linkIcon.href = faviconSvg;
+
+    // 4. Seletor de Disciplina no cabeçalho com bullet setinha (▾) e dropdown
+    const DISCIPLINAS = [
+      { id: 'redes', nome: 'Redes de Computadores', turma: 'Turma A', codigo: 'ENGCD202' },
+      { id: 'calc1', nome: 'Cálculo 1', turma: 'Turma A', codigo: 'MAT101' },
+      { id: 'calc2', nome: 'Cálculo 2', turma: 'Turma A', codigo: 'MAT102' }
+    ];
+
+    function setupDisciplineSelector() {
+      const crumb = document.querySelector('.topbar .crumb');
+      if (!crumb || crumb.closest('.crumb-wrapper')) return;
+
+      const savedDiscId = localStorage.getItem('tutor_disciplina_id');
+      const savedDisc = DISCIPLINAS.find((d) => d.id === savedDiscId);
+      if (savedDisc) {
+        const strong = crumb.querySelector('strong');
+        if (strong) strong.textContent = `${savedDisc.nome} · ${savedDisc.turma}`;
+        const subTitle = document.querySelector('.page-title p');
+        if (subTitle && subTitle.textContent.includes('Explore')) {
+          subTitle.textContent = `Explore ${savedDisc.nome} com um tutor orientado ao seu objetivo de aprendizagem.`;
+        }
+      }
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'crumb-wrapper';
+      crumb.parentNode.insertBefore(wrapper, crumb);
+      wrapper.appendChild(crumb);
+
+      if (!crumb.querySelector('.crumb-arrow')) {
+        const arrow = document.createElement('span');
+        arrow.className = 'crumb-arrow';
+        arrow.textContent = '▾';
+        crumb.appendChild(arrow);
+      }
+
+      const currentStrongText = (crumb.querySelector('strong')?.textContent || '').trim();
+      const pop = document.createElement('div');
+      pop.className = 'discipline-popover is-hidden';
+      pop.innerHTML = `<div class="discipline-pop-title">SELECIONE A DISCIPLINA</div>`
+        + DISCIPLINAS.map((d) => {
+          const fullLabel = `${d.nome} · ${d.turma}`;
+          const isCurrent = currentStrongText.includes(d.nome);
+          return `<button type="button" class="discipline-option ${isCurrent ? 'active' : ''}" data-disc-id="${d.id}" data-disc-label="${fullLabel}" data-disc-nome="${d.nome}">
+            <span>${d.nome}<small>${d.codigo} · ${d.turma}</small></span>
+            <span>${isCurrent ? '✓' : ''}</span>
+          </button>`;
+        }).join('');
+      wrapper.appendChild(pop);
+
+      crumb.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = pop.classList.contains('is-hidden');
+        pop.classList.toggle('is-hidden', !willOpen);
+        wrapper.classList.toggle('is-open', willOpen);
+      });
+
+      pop.querySelectorAll('.discipline-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const discId = btn.dataset.discId;
+          const discLabel = btn.dataset.discLabel;
+          const discNome = btn.dataset.discNome;
+
+          localStorage.setItem('tutor_disciplina_id', discId);
+          const strong = crumb.querySelector('strong');
+          if (strong) strong.textContent = discLabel;
+
+          const subTitle = document.querySelector('.page-title p');
+          if (subTitle && subTitle.textContent.includes('Explore')) {
+            subTitle.textContent = `Explore ${discNome} com um tutor orientado ao seu objetivo de aprendizagem.`;
+          }
+
+          pop.querySelectorAll('.discipline-option').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.lastElementChild.textContent = active ? '✓' : '';
+          });
+
+          pop.classList.add('is-hidden');
+          wrapper.classList.remove('is-open');
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!wrapper.contains(e.target)) {
+          pop.classList.add('is-hidden');
+          wrapper.classList.remove('is-open');
+        }
+      });
+    }
+    setupDisciplineSelector();
+
+    // =====================================================================
+    // 5. TELAS INTERNAS NO PADRÃO EXATO DO FIGMA (apontando para tutor.php)
+    // =====================================================================
+    function hideNativeMainContent() {
+      const content = document.querySelector('.content');
+      const topbar = content?.querySelector('.topbar');
+      if (!content) return null;
+      Array.from(content.children).forEach((el) => {
+        if (el !== topbar && el.id !== 'profile-subviews-host') {
+          el.classList.add('is-hidden');
+        }
+      });
+      return content;
+    }
+
+    function renderBancoDeProvasFigma() {
+      const h1Text = (document.querySelector('.content h1')?.textContent || '').trim().toLowerCase();
+      const isProvas = location.pathname.includes('provas') || h1Text.includes('banco de provas');
+      if (!isProvas) return;
+
+      const content = hideNativeMainContent();
+      if (!content || document.getElementById('figma-view-provas')) return;
+
+      const sec = document.createElement('section');
+      sec.id = 'figma-view-provas';
+      sec.className = 'figma-page-wrap';
+      sec.innerHTML = `
+        <div class="figma-page-head">
+          <div>
+            <h1>Banco de provas antigas</h1>
+            <p>Provas aprovadas pelo professor da sua turma. Elas alimentam o cartão "Treino pela prova" no chat. A prova que você envia já vale no seu treino logo após o envio.</p>
+          </div>
+          <button type="button" class="button-primary" id="btn-a5-enviar-prova">Enviar prova</button>
+        </div>
+
+        <div class="figma-filters-box">
+          <div class="figma-field">
+            <label for="a5-filtro-materia">Matéria</label>
+            <select id="a5-filtro-materia">
+              <option value="todas">Redes de Computadores</option>
+              <option value="calc1">Cálculo 1</option>
+              <option value="calc2">Cálculo 2</option>
+            </select>
+          </div>
+          <div class="figma-field">
+            <label for="a5-filtro-semestre">Semestre</label>
+            <select id="a5-filtro-semestre">
+              <option value="todos">Todos</option>
+              <option value="2026.1">2026.1</option>
+              <option value="2025.2">2025.2</option>
+              <option value="2025.1">2025.1</option>
+            </select>
+          </div>
+          <div class="figma-field">
+            <label for="a5-filtro-busca">Buscar</label>
+            <input id="a5-filtro-busca" type="text" placeholder="Assunto da prova">
+          </div>
+        </div>
+
+        <div class="figma-table-card">
+          <table class="figma-table" id="a5-tabela-provas">
+            <thead>
+              <tr>
+                <th>Prova</th>
+                <th>Matéria</th>
+                <th>Semestre</th>
+                <th>Enviada por</th>
+                <th>Situação</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="a5-tbody-provas">
+              <tr data-semestre="2026.1">
+                <td><strong>P1 — Sub-redes, desempenho de links e segurança</strong></td>
+                <td>Redes de Computadores</td>
+                <td>2026.1</td>
+                <td>Professor da turma</td>
+                <td><span class="figma-badge is-ok">Aprovada</span></td>
+                <td><a href="tutor.php?objetivo=Treino+pela+prova&prova=P1" class="figma-action-link">Abrir</a></td>
+              </tr>
+              <tr data-semestre="2025.2">
+                <td><strong>P2 — Cabeamento, endereçamento IPv4, CIDR e VLSM</strong></td>
+                <td>Redes de Computadores</td>
+                <td>2025.2</td>
+                <td>Você</td>
+                <td><span class="figma-badge is-ok">Aprovada · +20 pts</span></td>
+                <td><a href="tutor.php?objetivo=Treino+pela+prova&prova=P2" class="figma-action-link">Abrir</a></td>
+              </tr>
+              <tr data-semestre="2025.2">
+                <td><strong>Prova final — Redes de Computadores</strong></td>
+                <td>Redes de Computadores</td>
+                <td>2025.2</td>
+                <td>Você</td>
+                <td><span class="figma-badge is-warn">Em análise</span></td>
+                <td><button type="button" class="figma-action-link" onclick="alert('Sua prova está em análise pelo professor da disciplina.')">Acompanhar</button></td>
+              </tr>
+              <tr data-semestre="2025.1">
+                <td><strong>P1 — Camada física e enlace</strong></td>
+                <td>Redes de Computadores</td>
+                <td>2025.1</td>
+                <td>Colega da turma</td>
+                <td><span class="figma-badge is-bad">Reprovada</span></td>
+                <td><button type="button" class="figma-action-link" onclick="alert('Motivo: arquivo digitalizado ilegível. Envie novamente em PDF nítido.')">Ver motivo</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="figma-note-box">
+          A prova que você envia vale no seu Treino pela prova logo após o envio. Para a turma, só depois da aprovação do professor. Provas aprovadas pontuam no seu desempenho.
+        </div>
+      `;
+      content.appendChild(sec);
+
+      const semSelect = document.getElementById('a5-filtro-semestre');
+      const buscaInput = document.getElementById('a5-filtro-busca');
+      const filtrar = () => {
+        const sem = semSelect.value;
+        const q = buscaInput.value.trim().toLowerCase();
+        document.querySelectorAll('#a5-tbody-provas tr').forEach((tr) => {
+          const okSem = sem === 'todos' || tr.dataset.semestre === sem;
+          const okTxt = !q || tr.textContent.toLowerCase().includes(q);
+          tr.hidden = !(okSem && okTxt);
+        });
+      };
+      semSelect?.addEventListener('change', filtrar);
+      buscaInput?.addEventListener('input', filtrar);
+
+      document.getElementById('btn-a5-enviar-prova')?.addEventListener('click', () => {
+        const modal = document.createElement('div');
+        modal.className = 'figma-modal-backdrop';
+        modal.innerHTML = `
+          <div class="figma-modal">
+            <h3>Enviar prova antiga (PDF)</h3>
+            <p>Ela fica disponível imediatamente no seu Treino pela prova e vai para aprovação do professor da turma.</p>
+            <div class="figma-field" style="margin-bottom:10px;">
+              <label>Título da prova</label>
+              <input id="modal-prova-titulo" type="text" placeholder="Ex.: P1 — Protocolos TCP/UDP">
+            </div>
+            <div class="figma-field" style="margin-bottom:12px;">
+              <label>Semestre</label>
+              <select id="modal-prova-sem">
+                <option value="2026.1">2026.1</option>
+                <option value="2025.2">2025.2</option>
+              </select>
+            </div>
+            <div class="figma-field" style="margin-bottom:16px;">
+              <label>Arquivo PDF</label>
+              <input type="file" accept=".pdf">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button type="button" class="button-outline" id="modal-prova-cancelar">Cancelar</button>
+              <button type="button" class="button-primary" id="modal-prova-confirmar">Enviar prova</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('#modal-prova-cancelar').onclick = () => modal.remove();
+        modal.querySelector('#modal-prova-confirmar').onclick = () => {
+          const titulo = modal.querySelector('#modal-prova-titulo').value.trim() || 'Prova enviada pelo aluno';
+          const sem = modal.querySelector('#modal-prova-sem').value;
+          const tr = document.createElement('tr');
+          tr.dataset.semestre = sem;
+          tr.innerHTML = `
+            <td><strong>${titulo}</strong></td>
+            <td>Redes de Computadores</td>
+            <td>${sem}</td>
+            <td>Você</td>
+            <td><span class="figma-badge is-warn">Em análise (disponível no seu treino)</span></td>
+            <td><a href="tutor.php?objetivo=Treino+pela+prova&prova=P1" class="figma-action-link">Treinar agora</a></td>
+          `;
+          document.getElementById('a5-tbody-provas')?.prepend(tr);
+          modal.remove();
+        };
+      });
+    }
+
+    function renderHistoricoFigma() {
+      const h1Text = (document.querySelector('.content h1')?.textContent || '').trim().toLowerCase();
+      const isHist = location.pathname.includes('historico') || h1Text.includes('histórico');
+      if (!isHist) return;
+
+      const content = hideNativeMainContent();
+      if (!content || document.getElementById('figma-view-historico')) return;
+
+      const sec = document.createElement('section');
+      sec.id = 'figma-view-historico';
+      sec.className = 'figma-page-wrap';
+      sec.innerHTML = `
+        <div class="figma-page-head">
+          <div>
+            <h1>Histórico de conversas</h1>
+            <p>Retome uma sessão anterior do ponto onde você parou. Tudo fica salvo na sua conta institucional.</p>
+          </div>
+          <a href="tutor.php" class="button-primary">+ Nova conversa</a>
+        </div>
+
+        <div class="figma-filters-box is-2col">
+          <div class="figma-field">
+            <label for="a4-busca">Buscar por palavra-chave</label>
+            <input id="a4-busca" type="text" placeholder="Ex.: sub-redes, cálculo de IP, camada de transporte...">
+          </div>
+          <div class="figma-field">
+            <label for="a4-disc">Disciplina</label>
+            <select id="a4-disc">
+              <option value="todas">Todas as matérias</option>
+              <option value="redes">Redes de Computadores</option>
+              <option value="calc1">Cálculo 1</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="figma-list-stack" id="a4-lista-sessoes">
+          <div class="figma-row-card" data-disc="redes">
+            <div>
+              <strong>Treino pela prova P1 · Cálculo de sub-redes e máscara CIDR</strong>
+              <span class="meta">Redes de Computadores · Turma A · 4 perguntas · Hoje às 14:20</span>
+            </div>
+            <a href="tutor.php?view=chat" class="button-outline">Retomar</a>
+          </div>
+
+          <div class="figma-row-card" data-disc="redes">
+            <div>
+              <strong>Tirar dúvidas · Diferença entre TCP e UDP na camada de transporte</strong>
+              <span class="meta">Redes de Computadores · Turma A · 6 perguntas · Ontem</span>
+            </div>
+            <a href="tutor.php?view=chat" class="button-outline">Retomar</a>
+          </div>
+
+          <div class="figma-row-card" data-disc="redes">
+            <div>
+              <strong>Montar plano de estudos · Revisão para P1</strong>
+              <span class="meta">Redes de Computadores · Turma A · 3 perguntas · 01/12/2026</span>
+            </div>
+            <a href="tutor.php?view=chat" class="button-outline">Retomar</a>
+          </div>
+        </div>
+
+        <button type="button" class="figma-action-link" id="btn-exportar-txt">
+          ↓ Exportar conversa em TXT (acessível para leitor de tela)
+        </button>
+      `;
+      content.appendChild(sec);
+
+      const buscaInput = document.getElementById('a4-busca');
+      const discSelect = document.getElementById('a4-disc');
+      const filtrar = () => {
+        const q = buscaInput.value.trim().toLowerCase();
+        const d = discSelect.value;
+        document.querySelectorAll('#a4-lista-sessoes .figma-row-card').forEach((card) => {
+          const okDisc = d === 'todas' || card.dataset.disc === d;
+          const okTxt = !q || card.textContent.toLowerCase().includes(q);
+          card.hidden = !(okDisc && okTxt);
+        });
+      };
+      buscaInput?.addEventListener('input', filtrar);
+      discSelect?.addEventListener('change', filtrar);
+
+      document.getElementById('btn-exportar-txt')?.addEventListener('click', () => {
+        const texto = [
+          'HISTÓRICO DE CONVERSAS — TUTOR IA IESB',
+          'Aluno: Aluno IESB | Disciplina: Redes de Computadores (Turma A)',
+          '------------------------------------------------------------',
+          '1. Treino pela prova P1 · Cálculo de sub-redes e máscara CIDR (Hoje)',
+          '2. Tirar dúvidas · Diferença entre TCP e UDP (Ontem)',
+          '3. Montar plano de estudos · Revisão para P1 (01/12/2026)'
+        ].join('\n');
+        const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'historico-tutor-iesb.txt';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    function renderDesempenhoFigma() {
+      const h1Text = (document.querySelector('.content h1')?.textContent || '').trim().toLowerCase();
+      const isDesemp = location.pathname.includes('desempenho') || h1Text.includes('desempenho');
+      if (!isDesemp) return;
+
+      const content = hideNativeMainContent();
+      if (!content || document.getElementById('figma-view-desempenho')) return;
+
+      const sec = document.createElement('section');
+      sec.id = 'figma-view-desempenho';
+      sec.className = 'figma-page-wrap';
+      sec.innerHTML = `
+        <div class="figma-page-head">
+          <div>
+            <h1>Meu desempenho</h1>
+            <p>Um resumo simples para você acompanhar seu ritmo. Sem rankings, sem medalhas, sem comparação com colegas. O professor recebe um resumo das participações para considerar na nota de participação.</p>
+          </div>
+        </div>
+
+        <div class="a6-kpi-grid">
+          <div class="a6-kpi-card">
+            <span class="kpi-label">Perguntas feitas</span>
+            <strong class="kpi-val">28</strong>
+            <span class="kpi-sub">em 2 matérias</span>
+          </div>
+          <div class="a6-kpi-card">
+            <span class="kpi-label">Tópicos estudados</span>
+            <strong class="kpi-val">9</strong>
+            <span class="kpi-sub">de 14 do semestre</span>
+          </div>
+          <div class="a6-kpi-card">
+            <span class="kpi-label">Respostas avaliadas</span>
+            <strong class="kpi-val">18</strong>
+            <span class="kpi-sub">17 úteis</span>
+          </div>
+          <div class="a6-kpi-card">
+            <span class="kpi-label">Provas enviadas</span>
+            <strong class="kpi-val">2</strong>
+            <span class="kpi-sub">1 aprovada</span>
+          </div>
+        </div>
+
+        <div class="a6-section-card">
+          <h2>Tópicos que precisam de revisão</h2>
+          <div class="a6-topic-row">
+            <div>
+              <strong>Cálculo de sub-redes e máscara VLSM</strong>
+              <span>Redes de Computadores · 4 perguntas nesta semana</span>
+            </div>
+            <a href="tutor.php?objetivo=Treino+pela+prova&prova=P1" class="button-outline">Treinar tópico</a>
+          </div>
+          <div class="a6-topic-row">
+            <div>
+              <strong>Controle de congestionamento TCP</strong>
+              <span>Redes de Computadores · 2 perguntas nesta semana</span>
+            </div>
+            <a href="tutor.php?objetivo=Treino+pela+prova&prova=P2" class="button-outline">Treinar tópico</a>
+          </div>
+        </div>
+
+        <div class="figma-note-box">
+          <strong>Como funciona a participação:</strong> O professor vê quantas perguntas você fez e quais tópicos você treinou nesta matéria, para poder compor a nota de participação. Ele não vê o texto das suas conversas.
+        </div>
+      `;
+      content.appendChild(sec);
+    }
+
+    function renderMinhasDuvidasFigma() {
+      const isDuvidas = location.pathname.includes('duvidas');
+      if (!isDuvidas) return;
+
+      const content = hideNativeMainContent();
+      if (!content || document.getElementById('figma-view-duvidas')) return;
+
+      const sec = document.createElement('section');
+      sec.id = 'figma-view-duvidas';
+      sec.className = 'figma-page-wrap';
+      sec.innerHTML = `
+        <div class="figma-page-head">
+          <div>
+            <h1>Minhas dúvidas</h1>
+            <p>Acompanhe dúvidas marcadas no chat para revisão ou encaminhadas ao professor da disciplina.</p>
+          </div>
+          <a href="tutor.php" class="button-primary">+ Tirar dúvida com o tutor</a>
+        </div>
+
+        <div class="figma-filters-box is-2col">
+          <div class="figma-field">
+            <label for="duvidas-busca">Buscar dúvida</label>
+            <input id="duvidas-busca" type="text" placeholder="Ex.: CIDR, gateway padrão, latência...">
+          </div>
+          <div class="figma-field">
+            <label for="duvidas-status">Situação</label>
+            <select id="duvidas-status">
+              <option value="todas">Todas</option>
+              <option value="respondida">Respondida pelo professor</option>
+              <option value="pendente">Aguardando professor</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="figma-list-stack" id="duvidas-lista">
+          <div class="figma-row-card" data-status="respondida">
+            <div>
+              <span class="figma-badge is-ok" style="margin-bottom:6px;">Respondida pelo professor</span>
+              <strong>Como calcular o endereço de broadcast quando a máscara é /26?</strong>
+              <span class="meta">Redes de Computadores · Resposta do prof.: "Com /26 temos 6 bits de host (64 endereços por bloco). O último endereço do bloco é sempre o broadcast."</span>
+            </div>
+            <a href="tutor.php?view=chat" class="button-outline">Praticar no chat</a>
+          </div>
+
+          <div class="figma-row-card" data-status="pendente">
+            <div>
+              <span class="figma-badge is-warn" style="margin-bottom:6px;">Aguardando professor</span>
+              <strong>Na P1 vai cair cálculo de atraso de transmissão e propagação juntos?</strong>
+              <span class="meta">Redes de Computadores · Enviada ontem às 19:15</span>
+            </div>
+            <a href="tutor.php?view=chat" class="button-outline">Estudar tópico</a>
+          </div>
+        </div>
+      `;
+      content.appendChild(sec);
+
+      const busca = document.getElementById('duvidas-busca');
+      const status = document.getElementById('duvidas-status');
+      const filtrar = () => {
+        const q = busca.value.trim().toLowerCase();
+        const st = status.value;
+        document.querySelectorAll('#duvidas-lista .figma-row-card').forEach((card) => {
+          const okSt = st === 'todas' || card.dataset.status === st;
+          const okQ = !q || card.textContent.toLowerCase().includes(q);
+          card.hidden = !(okSt && okQ);
+        });
+      };
+      busca?.addEventListener('input', filtrar);
+      status?.addEventListener('change', filtrar);
+    }
+
+    renderBancoDeProvasFigma();
+    renderHistoricoFigma();
+    renderDesempenhoFigma();
+    renderMinhasDuvidasFigma();
+
+    // 6. Preferências persistentes e Menu do Perfil (S9)
+    const prefs = {
+      theme: localStorage.getItem('tutor_theme') || 'default',
+      lang: localStorage.getItem('tutor_lang') || 'pt',
+      font: localStorage.getItem('tutor_font') || 'md',
+      contrast: localStorage.getItem('tutor_contrast') || 'normal',
+      focus: localStorage.getItem('tutor_focus') === 'true'
+    };
+
+    function applyPreferences() {
+      document.documentElement.dataset.theme = prefs.theme === 'default' ? '' : prefs.theme;
+      document.documentElement.dataset.font = prefs.font;
+      document.documentElement.dataset.contrast = prefs.contrast === 'high' ? 'high' : '';
+      document.documentElement.dataset.focus = prefs.focus ? 'true' : '';
+      document.documentElement.lang = prefs.lang === 'en' ? 'en' : prefs.lang === 'es' ? 'es' : 'pt-BR';
+
+      document.querySelectorAll('[data-set-theme]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.setTheme === prefs.theme);
+      });
+      document.querySelectorAll('[data-set-lang]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.setLang === prefs.lang);
+      });
+      document.querySelectorAll('[data-set-font]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.setFont === prefs.font);
+      });
+      const chkContrast = document.getElementById('toggle-high-contrast');
+      if (chkContrast) chkContrast.checked = prefs.contrast === 'high';
+      const chkFocus = document.getElementById('toggle-focus-mode');
+      if (chkFocus) chkFocus.checked = prefs.focus;
+    }
+
+    function setPreference(key, val) {
+      prefs[key] = val;
+      localStorage.setItem(`tutor_${key}`, String(val));
+      applyPreferences();
+    }
+
+    const contentContainer = document.querySelector('.content');
+    let nativeChildren = [];
+
+    function ensureProfileViews() {
+      if (!contentContainer || document.getElementById('view-meu-perfil')) return;
+
+      nativeChildren = Array.from(contentContainer.children).filter(
+        (el) => !el.classList.contains('topbar') && !el.classList.contains('is-hidden')
+      );
+
+      const host = document.createElement('div');
+      host.id = 'profile-subviews-host';
+      host.innerHTML = `
+        <section id="view-meu-perfil" class="aluno-subview is-hidden">
+          <div class="subview-head">
+            <div>
+              <h1>Meu perfil</h1>
+              <p>Seus dados vêm do IESB e não podem ser editados aqui. Você pode mudar o apelido, o tema, o idioma e a acessibilidade.</p>
+            </div>
+            <button type="button" class="button-outline" data-close-profile-view>← Voltar</button>
+          </div>
+
+          <div class="figma-card">
+            <strong style="font-size:14px;">Dados do IESB (somente leitura)</strong>
+            <div class="profile-grid-3">
+              <div class="profile-field"><label>Nome</label><input type="text" value="Aluno IESB" readonly></div>
+              <div class="profile-field"><label>Matrícula</label><input type="text" value="2312045" readonly></div>
+              <div class="profile-field"><label>E-mail institucional</label><input type="text" value="aluno@iesb.edu.br" readonly></div>
+              <div class="profile-field"><label>Curso</label><input type="text" value="Análise e Desenvolvimento de Sistemas" readonly></div>
+              <div class="profile-field"><label>Turmas</label><input type="text" value="T2024A · Redes de Computadores" readonly></div>
+              <div class="profile-field"><label for="input-apelido-perfil">Apelido de exibição</label><input id="input-apelido-perfil" type="text" value="${localStorage.getItem('tutor_apelido') || 'Aluno'}"></div>
+            </div>
+            <button type="button" class="button-primary" id="btn-salvar-apelido">Salvar apelido</button>
+          </div>
+
+          <div class="x1-bottom-grid">
+            <div class="figma-card">
+              <span style="color:var(--red-dark);font-size:10px;font-weight:800;">TEMA</span>
+              <h3 style="margin:6px 0 4px;font-size:15px;">Aparência da interface</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">Todos começam no Padrão IESB.</p>
+              <div class="choice-pills-inline">
+                <button type="button" class="choice-pill-btn active" data-set-theme="default">Padrão IESB</button>
+                <button type="button" class="choice-pill-btn" data-set-theme="mono">Monocromático</button>
+                <button type="button" class="choice-pill-btn" data-set-theme="dark">Noite</button>
+              </div>
+            </div>
+
+            <div class="figma-card">
+              <span style="color:var(--red-dark);font-size:10px;font-weight:800;">IDIOMA DO SISTEMA</span>
+              <h3 style="margin:6px 0 4px;font-size:15px;">Menus, botões e avisos</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">Português é o padrão para todos.</p>
+              <div class="choice-pills-inline">
+                <button type="button" class="choice-pill-btn active" data-set-lang="pt">Português</button>
+                <button type="button" class="choice-pill-btn" data-set-lang="en">English</button>
+                <button type="button" class="choice-pill-btn" data-set-lang="es">Español</button>
+              </div>
+            </div>
+
+            <div class="figma-card">
+              <span style="color:var(--red-dark);font-size:10px;font-weight:800;">ACESSIBILIDADE</span>
+              <h3 style="margin:6px 0 4px;font-size:15px;">Contraste e fonte</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">A troca é imediata e fica lembrada neste navegador.</p>
+              <div class="choice-pills-inline">
+                <button type="button" class="choice-pill-btn active" data-open-profile-view="acessibilidade">Configurar acessibilidade</button>
+              </div>
+            </div>
+
+            <div class="figma-card">
+              <span style="color:var(--red-dark);font-size:10px;font-weight:800;">TERMOS DE USO E LGPD</span>
+              <h3 style="margin:6px 0 4px;font-size:15px;">Aceito em 02/09/2026, versão 1.0</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">Consulte o texto aceito ou peça a revogação do aceite à coordenação.</p>
+              <button type="button" class="button-outline" data-open-profile-view="lgpd">Ver termos aceitos</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-acessibilidade" class="aluno-subview is-hidden">
+          <div class="subview-head">
+            <div>
+              <h1>Acessibilidade, tema e idioma</h1>
+              <p>A troca é imediata e fica salva neste navegador. Todos começam no Padrão IESB e em português.</p>
+            </div>
+            <button type="button" class="button-outline" data-close-profile-view>← Voltar</button>
+          </div>
+
+          <div class="figma-card" style="margin-bottom:14px;">
+            <div class="toggle-row">
+              <label class="switch-ui">
+                <input type="checkbox" id="toggle-high-contrast">
+                <span class="switch-slider"></span>
+              </label>
+              <div>
+                <strong style="display:block;font-size:13.5px;">Alto contraste</strong>
+                <span style="font-size:12px;color:var(--muted);">Usa cores com contraste mínimo AA (4,5:1).</span>
+              </div>
+            </div>
+
+            <div style="margin:12px 0;">
+              <strong style="display:block;font-size:13px;">Tamanho da fonte</strong>
+              <div class="choice-pills-inline">
+                <button type="button" class="choice-pill-btn" data-set-font="sm">A-</button>
+                <button type="button" class="choice-pill-btn active" data-set-font="md">A</button>
+                <button type="button" class="choice-pill-btn" data-set-font="lg">A+</button>
+                <button type="button" class="choice-pill-btn" data-set-font="xl">A++</button>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <label class="switch-ui">
+                <input type="checkbox" id="toggle-focus-mode">
+                <span class="switch-slider"></span>
+              </label>
+              <div>
+                <strong style="display:block;font-size:13.5px;">Modo foco</strong>
+                <span style="font-size:12px;color:var(--muted);">Menos elementos na tela e sem animações, para quem tem TDAH.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="figma-card" style="margin-bottom:14px;">
+            <strong style="display:block;font-size:13px;">Tema</strong>
+            <div class="choice-pills-inline" style="margin-bottom:16px;">
+              <button type="button" class="choice-pill-btn active" data-set-theme="default">Padrão IESB</button>
+              <button type="button" class="choice-pill-btn" data-set-theme="mono">Monocromático</button>
+              <button type="button" class="choice-pill-btn" data-set-theme="dark">Noite</button>
+            </div>
+
+            <strong style="display:block;font-size:13px;">Idioma do sistema</strong>
+            <div class="choice-pills-inline">
+              <button type="button" class="choice-pill-btn active" data-set-lang="pt">Português</button>
+              <button type="button" class="choice-pill-btn" data-set-lang="en">English</button>
+              <button type="button" class="choice-pill-btn" data-set-lang="es">Español</button>
+            </div>
+          </div>
+
+          <div class="info-footer-box">
+            <strong style="display:block;font-size:11px;margin-bottom:4px;">Pré-visualização</strong>
+            <span style="color:var(--text);font-size:13.5px;">Assim o texto das respostas do tutor aparece com as opções escolhidas.</span>
+          </div>
+        </section>
+
+        <section id="view-lgpd" class="aluno-subview is-hidden">
+          <div class="subview-head">
+            <div>
+              <h1>Termos de uso e LGPD</h1>
+              <p>Aceito em 02/09/2026 · Versão 1.0 · Ambiente institucional IESB.</p>
+            </div>
+            <button type="button" class="button-outline" data-close-profile-view>← Voltar</button>
+          </div>
+          <div class="figma-card" style="line-height:1.65;font-size:13.5px;">
+            <p><strong>1. Finalidade educacional:</strong> O Tutor IA utiliza exclusivamente os materiais didáticos disponibilizados pelos docentes das disciplinas matriculadas no IESB.</p>
+            <p><strong>2. Privacidade e dados pessoais:</strong> Suas perguntas e avaliações de resposta são armazenadas para acompanhamento pedagógico da turma e melhoria do material, em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</p>
+            <p><strong>3. Revogação ou dúvidas:</strong> Caso deseje solicitar revisão ou revogação de aceite, entre em contato com a coordenação do curso.</p>
+          </div>
+        </section>
+      `;
+      contentContainer.appendChild(host);
+    }
+
+    function openProfileSubview(name) {
+      ensureProfileViews();
+      nativeChildren.forEach((el) => el.classList.add('is-hidden'));
+      document.querySelectorAll('#profile-subviews-host .aluno-subview').forEach((sec) => {
+        sec.classList.toggle('is-hidden', sec.id !== `view-${name}`);
+      });
+      document.getElementById('profile-popover')?.classList.add('is-hidden');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function closeProfileSubview() {
+      document.querySelectorAll('#profile-subviews-host .aluno-subview').forEach((sec) => {
+        sec.classList.add('is-hidden');
+      });
+      nativeChildren.forEach((el) => el.classList.remove('is-hidden'));
+    }
+
+    ensureProfileViews();
+
   const home = document.getElementById('page-home');
   const chat = document.getElementById('page-chat');
   if (!home || !chat) return;
-
-  // Define o favicon oficial (livro aberto vinho IESB) na aba do navegador
-  const faviconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23651420'/%3E%3Cpath d='M7 9h5a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H7zM25 9h-5a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h6z' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
-  let linkIcon = document.querySelector("link[rel*='icon']");
-  if (!linkIcon) {
-    linkIcon = document.createElement('link');
-    linkIcon.rel = 'icon';
-    document.head.appendChild(linkIcon);
-  }
-  linkIcon.type = 'image/svg+xml';
-  linkIcon.href = faviconSvg;
 
   const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
   const conversation = document.getElementById('conversation');
@@ -437,4 +1255,11 @@
   document.getElementById('back-home')?.addEventListener('click', () => switchView('inicio'));
   resume?.addEventListener('click', () => switchView('chat'));
   window.addEventListener('popstate', (event) => switchView(event.state?.view || 'inicio', true));
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initGlobalUI);
+  } else {
+    initGlobalUI();
+  }
 })();
