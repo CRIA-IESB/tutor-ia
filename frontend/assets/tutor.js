@@ -1288,100 +1288,99 @@
       });
     }
 
-  startForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (pending) return;
-    clearError();
-    const form = new FormData(startForm);
-    const objetivo = form.get('objetivo');
-    const modo = 'Socrático';
-    try {
-      setBusy(true);
-      const payload = { objetivo, modo };
-      if (objetivo === 'Treino pela prova') {
-        payload.prova = provaSelecionada;
-      }
-      const data = await api('iniciar', payload);
-      const sub = document.getElementById('session-subtitle');
-      const metaSide = document.getElementById('sidebar-meta');
-      if (sub) sub.textContent = `${data.objetivo || objetivo} · ${data.modo || modo}`;
-      if (metaSide) metaSide.textContent = `${data.objetivo || objetivo} · ${data.modo || modo}`;
-
-      if (data.mensagens && Array.isArray(data.mensagens)) {
-        conversation.innerHTML = '';
-        data.mensagens.forEach((m) => addMessage(m.role, m.content, m));
-      } else if (data.resposta) {
-        conversation.innerHTML = '';
-        addMessage('assistant', data.resposta, data);
-      }
-
-      switchView('chat');
-      input?.focus();
-    } catch (error) {
-      // Se falhar por erro de rede/sessão, exibe o erro na tela inicial caso exista um container, ou avisa
-      const homeAlert = home.querySelector('.alert') || alertBox;
-      if (homeAlert) {
-        homeAlert.textContent = error.message;
-        homeAlert.hidden = false;
-      }
-      showError(error.message);
-    } finally {
-      setBusy(false);
-    }
-  });
-
-  document.getElementById('chat-form')?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (pending || semCreditos) return;
-    const pergunta = input.value.trim();
-    if (!pergunta) return;
-    clearError();
-    addMessage('user', pergunta);
-    input.value = '';
-    try {
-      setBusy(true);
-      const data = await api('perguntar', { pergunta });
-      addMessage('assistant', data.resposta, data);
-      interactions += 1;
-      if (usage) usage.textContent = `${interactions} interações nesta conversa`;
-      if (summary) summary.textContent = `Conversa ativa com ${interactions} pergunta(s) enviada(s).`;
-      if (resume) resume.hidden = false;
-    } catch (error) {
-      showError(error.message);
-    } finally {
-      setBusy(false);
-      if (!semCreditos) input?.focus();
-    }
-  });
-
-  document.getElementById('reset-chat')?.addEventListener('click', async () => {
-    if (pending) return;
-    clearError();
-    try {
-      setBusy(true);
-      await api('nova');
-      conversation.innerHTML = '<div class="chat-empty" id="chat-empty"><div class="empty-icon"><img src="assets/icons/network.svg" alt=""></div><h2>Vamos começar?</h2><p>Envie sua pergunta sobre Redes de Computadores.</p></div>';
-      interactions = 0;
-      if (usage) usage.textContent = '';
-      if (summary) summary.textContent = 'Nenhuma conversa iniciada nesta sessão.';
-      if (resume) resume.hidden = true;
-    } catch (error) {
-      showError(error.message);
-    } finally {
-      setBusy(false);
-    }
-  });
-
-  input?.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.shiftKey) {
+    startForm?.addEventListener('submit', async (event) => {
       event.preventDefault();
-      document.getElementById('chat-form').requestSubmit();
-    }
-  });
+      if (pending) return;
+      clearError();
+      const form = new FormData(startForm);
+      const objetivo = form.get('objetivo');
+      const modo = 'Socrático';
+      try {
+        setBusy(true);
+        const payload = { objetivo, modo };
+        if (objetivo === 'Treino pela prova') {
+          payload.prova = provaSelecionada;
+        }
+        const data = await api('iniciar', payload);
+        const sub = document.getElementById('session-subtitle');
+        const metaSide = document.getElementById('sidebar-meta');
+        if (sub) sub.textContent = `${data.objetivo || objetivo}`;
+        if (metaSide) metaSide.textContent = `${data.objetivo || objetivo}`;
 
-  document.getElementById('back-home')?.addEventListener('click', () => switchView('inicio'));
-  resume?.addEventListener('click', () => switchView('chat'));
-  window.addEventListener('popstate', (event) => switchView(event.state?.view || 'inicio', true));
+        if (data.mensagens && Array.isArray(data.mensagens)) {
+          conversation.innerHTML = '';
+          data.mensagens.forEach((m) => addMessage(m.role, m.content, m));
+        } else if (data.resposta) {
+          conversation.innerHTML = '';
+          addMessage('assistant', data.resposta, data);
+        }
+
+        switchView('chat');
+        input?.focus();
+      } catch (error) {
+        const homeAlert = home.querySelector('.alert') || alertBox;
+        if (homeAlert) {
+          homeAlert.textContent = error.message;
+          homeAlert.hidden = false;
+        }
+        showError(error.message);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    document.getElementById('chat-form')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (pending || semCreditos) return;
+      const pergunta = input.value.trim();
+      if (!pergunta) return;
+      clearError();
+      addMessage('user', pergunta);
+      input.value = '';
+      try {
+        setBusy(true);
+        const data = await api('perguntar', { pergunta });
+        addMessage('assistant', data.resposta, data);
+        interactions += 1;
+        if (usage) usage.textContent = `${interactions} interações nesta conversa`;
+        if (summary) summary.textContent = `Conversa ativa com ${interactions} pergunta(s) enviada(s).`;
+        if (resume) resume.hidden = false;
+      } catch (error) {
+        showError(error.message);
+      } finally {
+        setBusy(false);
+        if (!semCreditos) input?.focus();
+      }
+    });
+
+    document.getElementById('reset-chat')?.addEventListener('click', async () => {
+      if (pending) return;
+      clearError();
+      try {
+        setBusy(true);
+        await api('nova');
+        conversation.innerHTML = '<div class="chat-empty" id="chat-empty"><div class="empty-icon"><img src="assets/icons/network.svg" alt=""></div><h2>Vamos começar?</h2><p>Envie sua pergunta sobre a matéria.</p></div>';
+        interactions = 0;
+        if (usage) usage.textContent = '';
+        if (summary) summary.textContent = 'Nenhuma conversa iniciada nesta sessão.';
+        if (resume) resume.hidden = true;
+      } catch (error) {
+        showError(error.message);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    input?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        document.getElementById('chat-form').requestSubmit();
+      }
+    });
+
+    document.getElementById('back-home')?.addEventListener('click', () => switchView('inicio'));
+    resume?.addEventListener('click', () => switchView('chat'));
+    window.addEventListener('popstate', (event) => switchView(event.state?.view || 'inicio', true));
   }
 
   if (document.readyState === 'loading') {
