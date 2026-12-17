@@ -1035,3 +1035,236 @@ body[data-role="professor"] .topbar {
     width: 36px;
   }
 }
+/* Painel PHP com dados da turma */
+.prof-dashboard .prof-kpi-card .stat-icon {
+  margin-bottom: 8px;
+}
+
+.prof-dashboard .prof-kpi-card .stat-icon img {
+  width: 24px;
+  height: 24px;
+}
+
+.prof-dashboard .prof-kpi-card .stat-note {
+  margin: 6px 0 0;
+}
+
+.prof-dashboard .prof-analytics-grid > article {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.prof-dashboard .semana {
+  overflow-x: auto;
+  gap: clamp(3px, 0.6vw, 10px);
+}
+
+.prof-dashboard .semana > div {
+  min-width: 14px;
+}
+
+.prof-dashboard .prof-mode-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.prof-dashboard .resposta-professor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  position: relative;
+  margin-top: 10px;
+}
+
+.prof-dashboard .resposta-professor textarea {
+  flex: 1 1 16rem;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+/* Garante alternância das views e alinhamento dos ícones no menu lateral do professor */
+body[data-role="professor"] [hidden] {
+  display: none !important;
+}
+
+body[data-role="professor"] .sidebar-menu .nav-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+body[data-role="professor"] .sidebar-menu .nav-item img {
+  width: 16px !important;
+  height: 16px !important;
+  filter: brightness(0) invert(1) !important;
+  flex-shrink: 0;
+}
+
+/* Complementos fiéis aos protótipos P1, P2, P3, P6, P7, P9 e P12 */
+body[data-role="professor"] [hidden] {
+  display: none !important;
+}
+
+.prof-warning-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: #FFF9EB;
+  border: 1px solid #F6D898;
+  border-radius: 12px;
+  padding: 13px 18px;
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+
+.prof-rose-alert {
+  background: var(--rose-soft);
+  border: 1px solid #f2b8c0;
+  color: var(--red-hover);
+  border-radius: 10px;
+  padding: 13px 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.prof-note-footer {
+  margin-top: 16px;
+  background: #FAFAFB;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 13px 16px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.prof-toast-banner {
+  background: #E7F7EE;
+  border: 1px solid #B7E4C7;
+  color: #196B3B;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.prof-dropzone-ementa {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red-hover);
+  cursor: pointer;
+}
+
+.prof-dropzone-ementa input[type="checkbox"] {
+  accent-color: var(--red);
+}
+
+/* Ajustes finais P8, P10, P14, W4 e limpeza da sidebar do professor */
+body[data-role="professor"] [hidden] {
+  display: none !important;
+}
+
+body[data-role="professor"] .sidebar a[href*="duvidas.php"] {
+  display: none !important;
+}
+
+.prof-warning-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: #FFF9EB;
+  border: 1px solid #F6D898;
+  border-radius: 12px;
+  padding: 13px 18px;
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+
+.prof-rose-alert {
+  background: var(--rose-soft);
+  border: 1px solid #f2b8c0;
+  color: var(--red-hover);
+  border-radius: 10px;
+  padding: 13px 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.prof-note-footer {
+  margin-top: 16px;
+  background: #FAFAFB;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 13px 16px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.prof-toast-banner {
+  background: #E7F7EE;
+  border: 1px solid #B7E4C7;
+  color: #196B3B;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.prof-dropzone-ementa {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red-hover);
+  cursor: pointer;
+}
+
+.prof-dropzone-ementa input[type="checkbox"] {
+  accent-color: var(--red);
+}
+
+/* Lista com bullets vermelhos do modal P14 (Conheça o Tutor) */
+.prof-conheca-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.prof-conheca-list li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.prof-conheca-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+}
