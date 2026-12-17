@@ -828,101 +828,168 @@ html body .app-layout main.content > header.topbar,
   .objectives-grid, .a6-kpi-grid, .profile-grid-3, .x1-bottom-grid, .figma-filters-box, .figma-filters-box.is-2col { grid-template-columns: 1fr; }
 }
 
-/* =========================================================
-   BANNER SUPERIOR NO CHAT DO ALUNO (De ponta a ponta)
-   ========================================================= */
-body[data-view="chat"] {
-  overflow-x: hidden;
-}
-body[data-view="chat"] .topbar {
-  height: 92px;
-  width: calc(100vw - 220px);
-  margin: -22px 0 28px calc(50% - 50vw + 110px);
-  padding: 0 52px;
+/* Revisão visual do chat do aluno */
+.tutor-chat-revisado #page-chat:not(.is-hidden) {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background-color: #d4d3d3;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Crect width='220' height='220' fill='%23d4d3d3'/%3E%3Cg fill='%23e3262e'%3E%3Cpolygon points='12,34 84,12 12,54'/%3E%3Crect x='12' y='74' width='86' height='24'/%3E%3Crect x='122' y='12' width='86' height='24'/%3E%3Cpolygon points='208,56 136,78 208,36'/%3E%3Cpolygon points='34,122 12,194 54,122'/%3E%3Crect x='74' y='122' width='24' height='86'/%3E%3Crect x='122' y='122' width='24' height='86'/%3E%3Cpolygon points='166,208 188,136 146,208'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 210px 210px;
-  background-position: left center;
-  background-repeat: repeat;
-  border-bottom: 1px solid var(--line);
-}
-body[data-view="chat"] .topbar .crumb {
-  background: var(--surface);
-  padding: 8px 16px;
-  border-radius: 999px;
-  box-shadow: 0 3px 10px rgba(29, 29, 27, 0.14);
-}
-body[data-view="chat"] .topbar .crumb strong {
-  border: 0;
-  padding: 0;
-  background: transparent;
-}
-body[data-view="chat"] .topbar .topbar-actions {
-  background: var(--surface);
-  padding: 6px 14px 6px 8px;
-  border-radius: 999px;
-  box-shadow: 0 3px 10px rgba(29, 29, 27, 0.14);
+  flex-direction: column;
+  min-height: calc(100dvh - 185px);
 }
 
-@media (max-width: 1100px) {
-  .content { padding: 22px 29px 55px; }
-  body[data-view="chat"] .topbar { padding: 0 29px; }
-  .objectives-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .modes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+.tutor-chat-revisado #page-chat .conversation {
+  flex: 1;
+  height: auto;
+  min-height: 240px;
+  padding: 16px 0;
+  border: 0;
+  background: transparent;
+}
+
+.tutor-chat-revisado #page-chat .chat-heading {
+  margin-bottom: 12px;
+}
+
+.tutor-chat-revisado #page-chat .chat-heading h1 {
+  font-size: 20px;
+}
+
+.tutor-chat-revisado #page-chat .composer {
+  margin-top: 8px;
+  border-radius: 20px;
+}
+
+.tutor-chat-revisado #page-chat .composer textarea {
+  min-height: 42px;
+}
+
+.tutor-chat-revisado #page-chat .composer-footer {
+  flex-wrap: wrap;
+}
+
+.tutor-chat-revisado #send-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.tutor-chat-revisado .chat-contador {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tutor-chat-revisado .chat-boas-vindas {
+  max-width: 580px;
+  margin: clamp(20px, 6vh, 72px) auto 16px;
+}
+
+.tutor-chat-revisado .chat-boas-vindas > img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  object-fit: contain;
+}
+
+.tutor-chat-revisado .chat-boas-vindas > h2 {
+  margin: 0 0 8px;
+  font-size: clamp(22px, 4vw, 28px);
+}
+
+.tutor-chat-revisado .chat-atalhos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0 12px;
+}
+
+.tutor-chat-revisado .chat-atalho {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 70px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tutor-chat-revisado .chat-atalho:hover,
+.tutor-chat-revisado .chat-atalho:focus-visible {
+  border-color: var(--red);
+}
+
+.tutor-chat-revisado .chat-atalho > img {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+}
+
+.tutor-chat-revisado .chat-atalho small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
 }
 
 @media (max-width: 750px) {
-  .app-layout { display: block; }
-  .sidebar { height: auto; min-height: 0; position: static; width: auto; padding: 16px; }
-  .sidebar-menu { display: flex; overflow-x: auto; margin-top: 16px; gap: 6px; scrollbar-width: thin; }
-  .nav-item { font-size: 11px; padding: 9px 11px; }
-  .sidebar-bottom { display: none; }
-  .content { padding: 16px 16px 40px; }
-  body[data-view="chat"] .topbar {
-    width: 100vw;
-    height: auto;
-    min-height: 68px;
-    margin: -16px 0 18px calc(50% - 50vw);
-    padding: 12px 16px;
+  .tutor-chat-revisado #page-chat .chat-heading {
+    gap: 8px;
   }
-  .topbar { margin-bottom: 20px; }
-  .crumb { flex-direction: column; align-items: flex-start; gap: 5px; }
-  .topbar-actions .avatar-name { display: none; }
-  .page-title h1 { font-size: 26px; }
-  .objectives-grid, .gamification-grid { grid-template-columns: 1fr; }
-  .choice-surface { min-height: 110px; }
-  .banner-content { max-width: 64%; }
-  .banner-content h3 { font-size: 21px; }
-  .game-banner { min-height: 190px; }
-  .badge-grid img { width: 58px; height: 58px; }
-  .chat-heading { flex-wrap: wrap; gap: 12px; }
-  .chat-heading .button-outline { margin-left: auto; }
-  .conversation { height: 55vh; min-height: 280px; }
-  .bubble { max-width: 91%; }
+
+  .tutor-chat-revisado .chat-atalho {
+    padding: 8px;
+    font-size: 13px;
+  }
 }
 
-@media (max-width: 460px) {
-  .modes-grid, .stats-grid { grid-template-columns: 1fr 1fr; }
-  .stat-card { padding: 12px; min-height: 140px; }
-  .banner-content { max-width: 72%; padding: 20px; }
-  .banner-content p { font-size: 11px; }
-  .badge-grid { gap: 3px; }
-  .choice-surface { padding: 13px; }
-  .game-banner { background-position: 57% center; }
-  .crumb strong { font-size: 11px; }
-  .avatar { display: none; }
+@media (max-width: 380px) {
+  .tutor-chat-revisado .chat-atalhos {
+    grid-template-columns: 1fr;
+  }
 }
 
-/* =========================================================
-   MODOS DESATIVADOS INICIALMENTE (Apenas Socrático ativo)
-   Para reabilitar os modos futuramente, remova/comente este bloco.
-   ========================================================= */
-.modes-heading,
-.modes-grid,
-.modo-troca {
-  display: none !important;
+.tutor-chat-revisado .sidebar .progresso-aluno {
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #790f1d;
+  color: #fff;
 }
+
+.tutor-chat-revisado .progresso-aluno h2 {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.tutor-chat-revisado .progresso-aluno dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.tutor-chat-revisado .progresso-aluno dt,
+.tutor-chat-revisado .progresso-aluno p {
+  color: #f8d9de;
+  font-size: 11px;
+}
+
+.tutor-chat-revisado .progresso-aluno dd {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tutor-chat-revisado .progresso-aluno p {
+  margin: 10px 0 8px;
+}
+
+.tutor-chat-revisado .progresso-aluno a {
+  color: #fff;
+  font-size: 12px;
+  text-decoration: underline;
+}
+
