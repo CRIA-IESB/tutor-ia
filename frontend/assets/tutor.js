@@ -1618,3 +1618,166 @@
   });
 })();
 
+(() => {
+  if (!/(^|\/)desempenho\.php$/.test(location.pathname)) return;
+
+  function montarDesempenho() {
+    const anterior = document.querySelector('.figma-page-wrap');
+    if (!anterior || document.querySelector('.desempenho-painel')) return;
+
+    const dadosReais = anterior.hasAttribute('data-dados-reais');
+    const bancoIndisponivel = /banco (?:está )?indisponível/i.test(anterior.textContent);
+    const cartoes = [...anterior.querySelectorAll('.a6-kpi-card')];
+
+    function lerIndicador(rotulo) {
+      if (!dadosReais) return null;
+
+      const cartao = cartoes.find((item) =>
+        rotulo.test(item.querySelector('.kpi-label')?.textContent.trim() || '')
+      );
+      const valor = cartao?.querySelector('.kpi-val')?.textContent.trim();
+      if (!valor) return null;
+
+      return {
+        valor,
+        detalhe: cartao.querySelector('.kpi-sub')?.textContent.trim() || ''
+      };
+    }
+
+    const creditos = lerIndicador(/^Créditos(?: restantes)?$/i);
+    const colaboracao = lerIndicador(/^Provas enviadas$/i);
+    const sequencia = !bancoIndisponivel && lerIndicador(/^Dias seguidos$/i);
+    const grafico = dadosReais && !bancoIndisponivel
+      ? anterior.querySelector('.semana')
+      : null;
+
+    const painel = document.createElement('section');
+    painel.className = 'desempenho-painel';
+    painel.setAttribute('aria-labelledby', 'desempenho-titulo');
+    painel.innerHTML = `
+      <header class="desempenho-cabecalho">
+        <h1 id="desempenho-titulo">Seu desempenho</h1>
+      </header>
+
+      <div class="desempenho-resumo">
+        <article class="desempenho-card">
+          <span class="desempenho-rotulo">Créditos</span>
+          <strong class="desempenho-valor" data-campo="creditos">—</strong>
+          <p data-campo="creditos-detalhe">Saldo indisponível.</p>
+        </article>
+
+        <article class="desempenho-card">
+          <span class="desempenho-rotulo">Colaboração</span>
+          <strong class="desempenho-valor" data-campo="provas">—</strong>
+          <p data-campo="provas-detalhe">Dados de envio e aprovação indisponíveis.</p>
+        </article>
+      </div>
+
+      <article class="desempenho-card desempenho-desafio">
+        <span class="desempenho-rotulo">Desafio da semana</span>
+        <h2>Progresso do desafio</h2>
+        <div class="desempenho-trilho" aria-hidden="true"></div>
+        <p>Meta, progresso e recompensa indisponíveis.</p>
+      </article>
+
+      <div class="desempenho-detalhes">
+        <article class="desempenho-card" data-campo="semana">
+          <h2>Sua semana</h2>
+          <ul class="desempenho-dias" aria-hidden="true">
+            <li>seg</li><li>ter</li><li>qua</li><li>qui</li>
+            <li>sex</li><li>sáb</li><li>dom</li>
+          </ul>
+          <p data-campo="semana-detalhe">Histórico de interações indisponível.</p>
+        </article>
+
+        <div class="desempenho-coluna">
+          <article class="desempenho-card">
+            <h2>Conquistas</h2>
+            <ul class="desempenho-tags">
+              <li data-campo="sequencia" hidden></li>
+            </ul>
+            <p>Dados de medalhas indisponíveis.</p>
+          </article>
+
+          <article class="desempenho-card">
+            <h2>Origem dos créditos</h2>
+            <dl class="desempenho-origem">
+              <div><dt>Saldo inicial</dt><dd>—</dd></div>
+              <div><dt>Interações com o sistema</dt><dd>—</dd></div>
+              <div><dt>Créditos concedidos</dt><dd>—</dd></div>
+              <div><dt>Créditos usados</dt><dd>—</dd></div>
+              <div><dt>Saldo de créditos</dt><dd data-campo="saldo">—</dd></div>
+            </dl>
+          </article>
+        </div>
+      </div>
+    `;
+
+    const campo = (nome) => painel.querySelector(`[data-campo="${nome}"]`);
+
+    if (creditos) {
+      campo('creditos').textContent = creditos.valor;
+      campo('saldo').textContent = creditos.valor;
+      campo('creditos-detalhe').textContent = creditos.detalhe || 'Saldo atual';
+    }
+
+    if (colaboracao) {
+      campo('provas').textContent = colaboracao.valor;
+      campo('provas-detalhe').textContent = colaboracao.detalhe || 'Provas enviadas';
+    }
+
+    if (sequencia && Number(sequencia.valor) > 0) {
+      const dias = Number(sequencia.valor);
+      campo('sequencia').textContent = dias === 1 ? '1 dia seguido' : `${dias} dias seguidos`;
+      campo('sequencia').hidden = false;
+    }
+
+    if (grafico) {
+      const descricao = grafico.parentElement.querySelector('.meta');
+      campo('semana').querySelector('.desempenho-dias').replaceWith(grafico);
+      campo('semana-detalhe').textContent = descricao?.textContent.trim() ||
+        'Perguntas registradas por dia nesta semana.';
+    }
+
+    if (dadosReais) {
+      const outros = document.createElement('details');
+      outros.className = 'desempenho-card desempenho-outros';
+
+      const resumo = document.createElement('summary');
+      resumo.textContent = 'Outros indicadores e dúvidas com o professor';
+      outros.append(resumo);
+
+      anterior.querySelector('.figma-page-head')?.remove();
+      outros.append(anterior);
+      painel.append(outros);
+    } else {
+      anterior.remove();
+    }
+  }
+
+  function iniciar() {
+    // Espera o script original montar a página antes de adaptar os cartões.
+    requestAnimationFrame(() => {
+      const anterior = document.querySelector('.figma-page-wrap');
+      if (!anterior || document.querySelector('.desempenho-painel')) return;
+
+      // Mantém a posição original no conteúdo, inclusive quando o bloco antigo é movido.
+      const ponto = document.createElement('div');
+      anterior.before(ponto);
+
+      montarDesempenho(ponto, anterior);
+    });
+  }
+
+  function montarDesempenhoNaPagina(ponto, painel) {
+    ponto.replaceWith(painel);
+    document.body.classList.add('desempenho-revisado');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', iniciar, { once: true });
+  } else {
+    iniciar();
+  }
+})();
+
