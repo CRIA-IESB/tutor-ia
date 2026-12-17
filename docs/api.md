@@ -7,6 +7,7 @@ O que a API cobre nesta sprint: entrada de teste com usuários fictícios, as ma
 ## Regras gerais
 
 - **Endereço:** todas as rotas começam com `/api/`. O front é servido pelo mesmo endereço do Django (mesma origem), para o cookie de sessão funcionar sem CORS.
+- **Onde ficam as telas:** o Django serve a pasta `frontend/` do repositório como ela está, sem template. A raiz abre o `frontend/index.html` (aluno), e uma pasta abre o `index.html` dela: `http://127.0.0.1:8000/professor/` é o `frontend/professor/index.html`. Os arquivos de `frontend/assets/` saem em `/assets/...`; nas páginas, use caminhos que começam com `/assets/`, para valerem em qualquer pasta. Abrir a página já cria o cookie `csrftoken`. `/api/`, `/admin/` e `/static/` continuam com o Django.
 - **Formato:** o corpo vai e volta em JSON (`Content-Type: application/json`). Nomes de campos em inglês, como no código; textos para mostrar ao aluno vêm prontos em português.
 - **Sessão:** depois da entrada, o navegador guarda o cookie `sessionid`. As chamadas usam `credentials: 'same-origin'`.
 - **CSRF:** todo `POST`, `PUT` e `DELETE` manda o cabeçalho `X-CSRFToken` com o valor do cookie `csrftoken`. O cookie é criado pela rota `GET /api/auth/session/`, que o front chama ao abrir a página. O valor muda depois da entrada: leia o cookie a cada chamada, sem guardar numa variável.

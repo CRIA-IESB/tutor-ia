@@ -16,9 +16,13 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+
+from apps.front.views import page
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('apps.api.urls')),
+    # Telas do tutor (frontend/): tudo o que não é da API nem do painel
+    re_path(r'^(?!api/|admin/|static/)(?P<path>.*)$', page, name='front'),
 ]
