@@ -475,6 +475,233 @@ html body .app-layout main.content > header.topbar,
 }
 .profile-pop-link:hover { background: var(--rose-soft); color: var(--red-dark); }
 
+/* =========================================================
+   COMPONENTES COMPARTILHADOS DAS TELAS INTERNAS DO FIGMA
+   (A4 Histórico, A5 Banco de Provas, A6 Desempenho, Minhas Dúvidas)
+   ========================================================= */
+.figma-page-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+}
+.figma-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.figma-page-head h1 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 4px;
+}
+.figma-page-head p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+  max-width: 680px;
+  line-height: 1.45;
+}
+.figma-filters-box {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.figma-filters-box.is-2col {
+  grid-template-columns: 2fr 1fr;
+}
+.figma-field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.figma-field select,
+.figma-field input,
+.figma-field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+.figma-table-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.figma-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.figma-table th {
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--bg);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.figma-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.figma-table tr:last-child td { border-bottom: 0; }
+.figma-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.figma-badge.is-ok { background: #E3F9EC; color: #126E3A; }
+.figma-badge.is-warn { background: #FEF5D9; color: #8A6100; }
+.figma-badge.is-bad { background: #FDE8E8; color: #A31A26; }
+.figma-badge.is-rose { background: var(--rose); color: var(--red-dark); }
+.figma-action-link {
+  border: 0;
+  background: transparent;
+  color: var(--red-dark);
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.figma-action-link:hover { text-decoration: underline; }
+.figma-note-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* Cards de Histórico (A4) e Dúvidas */
+.figma-list-stack {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.figma-row-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  transition: border-color 0.15s ease;
+}
+.figma-row-card:hover { border-color: #e58a94; }
+.figma-row-card strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 750;
+  margin-bottom: 4px;
+}
+.figma-row-card span.meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Cards de Desempenho (A6) */
+.a6-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.a6-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.a6-kpi-card span.kpi-label {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.a6-kpi-card strong.kpi-val {
+  display: block;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 6px 0 4px;
+}
+.a6-kpi-card span.kpi-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.a6-section-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+.a6-section-card h2 {
+  font-size: 15px;
+  font-weight: 800;
+  margin: 0 0 12px;
+}
+.a6-topic-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+.a6-topic-row:last-child { margin-bottom: 0; }
+.a6-topic-row strong { display: block; font-size: 13px; margin-bottom: 2px; }
+.a6-topic-row span { font-size: 11.5px; color: var(--muted); }
+
+/* Modal simples de Envio de Prova */
+.figma-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(29, 29, 27, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 1000;
+}
+.figma-modal {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+.figma-modal h3 { margin: 0 0 6px; font-size: 18px; }
+.figma-modal p { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); }
+
 .page-title h1, .chat-heading h1 { font-size: 33px; font-weight: 650; letter-spacing: -1px; margin: 8px 0 6px; }
 .page-title p, .chat-heading p { font-size: 13px; color: var(--muted); margin: 0; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 30px 0 13px; }
