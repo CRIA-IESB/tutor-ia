@@ -614,6 +614,221 @@
     renderDesempenhoFigma();
     renderMinhasDuvidasFigma();
 
+    // 6. Preferências persistentes e Menu do Perfil (S9)
+    const prefs = {
+      theme: localStorage.getItem('tutor_theme') || 'default',
+      lang: localStorage.getItem('tutor_lang') || 'pt',
+      font: localStorage.getItem('tutor_font') || 'md',
+      contrast: localStorage.getItem('tutor_contrast') || 'normal',
+      focus: localStorage.getItem('tutor_focus') === 'true'
+    };
+
+    function applyPreferences() {
+      document.documentElement.dataset.theme = prefs.theme === 'default' ? '' : prefs.theme;
+      document.documentElement.dataset.font = prefs.font;
+      document.documentElement.dataset.contrast = prefs.contrast === 'high' ? 'high' : '';
+      document.documentElement.dataset.focus = prefs.focus ? 'true' : '';
+      document.documentElement.lang = prefs.lang === 'en' ? 'en' : prefs.lang === 'es' ? 'es' : 'pt-BR';
+
+      document.querySelectorAll('[data-set-theme]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.setTheme === prefs.theme);
+      });
+      document.querySelectorAll('[data-set-lang]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.setLang === prefs.lang);
+      });
+      document.querySelectorAll('[data-set-font]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.setFont === prefs.font);
+      });
+      const chkContrast = document.getElementById('toggle-high-contrast');
+      if (chkContrast) chkContrast.checked = prefs.contrast === 'high';
+      const chkFocus = document.getElementById('toggle-focus-mode');
+      if (chkFocus) chkFocus.checked = prefs.focus;
+    }
+
+    function setPreference(key, val) {
+      prefs[key] = val;
+      localStorage.setItem(`tutor_${key}`, String(val));
+      applyPreferences();
+    }
+
+    const contentContainer = document.querySelector('.content');
+    let nativeChildren = [];
+
+    function ensureProfileViews() {
+      if (!contentContainer || document.getElementById('view-meu-perfil')) return;
+
+      nativeChildren = Array.from(contentContainer.children).filter(
+        (el) => !el.classList.contains('topbar') && !el.classList.contains('is-hidden')
+      );
+
+      const host = document.createElement('div');
+      host.id = 'profile-subviews-host';
+      host.innerHTML = `
+        <section id="view-meu-perfil" class="aluno-subview is-hidden">
+          <div class="subview-head">
+            <div>
+              <h1>Meu perfil</h1>
+              <p>Seus dados vêm do IESB e não podem ser editados aqui. Você pode mudar o apelido, o tema, o idioma e a acessibilidade.</p>
+            </div>
+            <button type="button" class="button-outline" data-close-profile-view>← Voltar</button>
+          </div>
+
+          <div class="figma-card">
+            <strong style="font-size:14px;">Dados do IESB (somente leitura)</strong>
+            <div class="profile-grid-3">
+              <div class="profile-field"><label>Nome</label><input type="text" value="Aluno IESB" readonly></div>
+              <div class="profile-field"><label>Matrícula</label><input type="text" value="2312045" readonly></div>
+              <div class="profile-field"><label>E-mail institucional</label><input type="text" value="aluno@iesb.edu.br" readonly></div>
+              <div class="profile-field"><label>Curso</label><input type="text" value="Análise e Desenvolvimento de Sistemas" readonly></div>
+              <div class="profile-field"><label>Turmas</label><input type="text" value="T2024A · Redes de Computadores" readonly></div>
+              <div class="profile-field"><label for="input-apelido-perfil">Apelido de exibição</label><input id="input-apelido-perfil" type="text" value="${localStorage.getItem('tutor_apelido') || 'Aluno'}"></div>
+            </div>
+            <button type="button" class="button-primary" id="btn-salvar-apelido">Salvar apelido</button>
+          </div>
+
+          <div class="x1-bottom-grid">
+            <div class="figma-card">
+              <span style="color:var(--red-dark);font-size:10px;font-weight:800;">TEMA</span>
+              <h3 style="margin:6px 0 4px;font-size:15px;">Aparência da interface</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">Todos começam no Padrão IESB.</p>
+              <div class="choice-pills-inline">
+                <button type="button" class="choice-pill-btn active" data-set-theme="default">Padrão IESB</button>
+                <button type="button" class="choice-pill-btn" data-set-theme="mono">Monocromático</button>
+                <button type="button" class="choice-pill-btn" data-set-theme="dark">Noite</button>
+              </div>
+            </div>
+
+            <div class="figma-card">
+              <span style="color:var(--red-dark);font-size:10px;font-weight:800;">IDIOMA DO SISTEMA</span>
+              <h3 style="margin:6px 0 4px;font-size:15px;">Menus, botões e avisos</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">Português é o padrão para todos.</p>
+              <div class="choice-pills-inline">
+                <button type="button" class="choice-pill-btn active" data-set-lang="pt">Português</button>
+                <button type="button" class="choice-pill-btn" data-set-lang="en">English</button>
+                <button type="button" class="choice-pill-btn" data-set-lang="es">Español</button>
+              </div>
+            </div>
+
+            <div class="figma-card">
+              <span style="color:var(--red-dark);font-size:10px;font-weight:800;">ACESSIBILIDADE</span>
+              <h3 style="margin:6px 0 4px;font-size:15px;">Contraste e fonte</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">A troca é imediata e fica lembrada neste navegador.</p>
+              <div class="choice-pills-inline">
+                <button type="button" class="choice-pill-btn active" data-open-profile-view="acessibilidade">Configurar acessibilidade</button>
+              </div>
+            </div>
+
+            <div class="figma-card">
+              <span style="color:var(--red-dark);font-size:10px;font-weight:800;">TERMOS DE USO E LGPD</span>
+              <h3 style="margin:6px 0 4px;font-size:15px;">Aceito em 02/09/2026, versão 1.0</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">Consulte o texto aceito ou peça a revogação do aceite à coordenação.</p>
+              <button type="button" class="button-outline" data-open-profile-view="lgpd">Ver termos aceitos</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-acessibilidade" class="aluno-subview is-hidden">
+          <div class="subview-head">
+            <div>
+              <h1>Acessibilidade, tema e idioma</h1>
+              <p>A troca é imediata e fica salva neste navegador. Todos começam no Padrão IESB e em português.</p>
+            </div>
+            <button type="button" class="button-outline" data-close-profile-view>← Voltar</button>
+          </div>
+
+          <div class="figma-card" style="margin-bottom:14px;">
+            <div class="toggle-row">
+              <label class="switch-ui">
+                <input type="checkbox" id="toggle-high-contrast">
+                <span class="switch-slider"></span>
+              </label>
+              <div>
+                <strong style="display:block;font-size:13.5px;">Alto contraste</strong>
+                <span style="font-size:12px;color:var(--muted);">Usa cores com contraste mínimo AA (4,5:1).</span>
+              </div>
+            </div>
+
+            <div style="margin:12px 0;">
+              <strong style="display:block;font-size:13px;">Tamanho da fonte</strong>
+              <div class="choice-pills-inline">
+                <button type="button" class="choice-pill-btn" data-set-font="sm">A-</button>
+                <button type="button" class="choice-pill-btn active" data-set-font="md">A</button>
+                <button type="button" class="choice-pill-btn" data-set-font="lg">A+</button>
+                <button type="button" class="choice-pill-btn" data-set-font="xl">A++</button>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <label class="switch-ui">
+                <input type="checkbox" id="toggle-focus-mode">
+                <span class="switch-slider"></span>
+              </label>
+              <div>
+                <strong style="display:block;font-size:13.5px;">Modo foco</strong>
+                <span style="font-size:12px;color:var(--muted);">Menos elementos na tela e sem animações, para quem tem TDAH.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="figma-card" style="margin-bottom:14px;">
+            <strong style="display:block;font-size:13px;">Tema</strong>
+            <div class="choice-pills-inline" style="margin-bottom:16px;">
+              <button type="button" class="choice-pill-btn active" data-set-theme="default">Padrão IESB</button>
+              <button type="button" class="choice-pill-btn" data-set-theme="mono">Monocromático</button>
+              <button type="button" class="choice-pill-btn" data-set-theme="dark">Noite</button>
+            </div>
+
+            <strong style="display:block;font-size:13px;">Idioma do sistema</strong>
+            <div class="choice-pills-inline">
+              <button type="button" class="choice-pill-btn active" data-set-lang="pt">Português</button>
+              <button type="button" class="choice-pill-btn" data-set-lang="en">English</button>
+              <button type="button" class="choice-pill-btn" data-set-lang="es">Español</button>
+            </div>
+          </div>
+
+          <div class="info-footer-box">
+            <strong style="display:block;font-size:11px;margin-bottom:4px;">Pré-visualização</strong>
+            <span style="color:var(--text);font-size:13.5px;">Assim o texto das respostas do tutor aparece com as opções escolhidas.</span>
+          </div>
+        </section>
+
+        <section id="view-lgpd" class="aluno-subview is-hidden">
+          <div class="subview-head">
+            <div>
+              <h1>Termos de uso e LGPD</h1>
+              <p>Aceito em 02/09/2026 · Versão 1.0 · Ambiente institucional IESB.</p>
+            </div>
+            <button type="button" class="button-outline" data-close-profile-view>← Voltar</button>
+          </div>
+          <div class="figma-card" style="line-height:1.65;font-size:13.5px;">
+            <p><strong>1. Finalidade educacional:</strong> O Tutor IA utiliza exclusivamente os materiais didáticos disponibilizados pelos docentes das disciplinas matriculadas no IESB.</p>
+            <p><strong>2. Privacidade e dados pessoais:</strong> Suas perguntas e avaliações de resposta são armazenadas para acompanhamento pedagógico da turma e melhoria do material, em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</p>
+            <p><strong>3. Revogação ou dúvidas:</strong> Caso deseje solicitar revisão ou revogação de aceite, entre em contato com a coordenação do curso.</p>
+          </div>
+        </section>
+      `;
+      contentContainer.appendChild(host);
+    }
+
+    function openProfileSubview(name) {
+      ensureProfileViews();
+      nativeChildren.forEach((el) => el.classList.add('is-hidden'));
+      document.querySelectorAll('#profile-subviews-host .aluno-subview').forEach((sec) => {
+        sec.classList.toggle('is-hidden', sec.id !== `view-${name}`);
+      });
+      document.getElementById('profile-popover')?.classList.add('is-hidden');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function closeProfileSubview() {
+      document.querySelectorAll('#profile-subviews-host .aluno-subview').forEach((sec) => {
+        sec.classList.add('is-hidden');
+      });
+      nativeChildren.forEach((el) => el.classList.remove('is-hidden'));
+    }
+
+    ensureProfileViews();
+
   const home = document.getElementById('page-home');
   const chat = document.getElementById('page-chat');
   if (!home || !chat) return;
