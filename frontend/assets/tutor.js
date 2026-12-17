@@ -1389,3 +1389,232 @@
     initGlobalUI();
   }
 })();
+
+// Revisão do chat sobre o HTML e os formulários existentes do Tutor.
+(() => {
+  const home = document.getElementById('page-home');
+  const chat = document.getElementById('page-chat');
+  const inicio = document.getElementById('start-form');
+  const conversa = document.getElementById('conversation');
+  const formulario = document.getElementById('chat-form');
+  const pergunta = document.getElementById('pergunta');
+  const enviar = document.getElementById('send-button');
+  const imagem = document.getElementById('imagem');
+  const token = inicio?.querySelector('input[name="csrf"]');
+
+  if (!home || !chat || !inicio || !conversa || !formulario ||
+      !pergunta || !enviar || !token) return;
+
+  document.body.classList.add('tutor-chat-revisado');
+
+  // Abre o chat no primeiro acesso e mantém a navegação do histórico existente.
+  if (document.body.dataset.view !== 'chat') {
+    home.classList.add('is-hidden');
+    chat.classList.remove('is-hidden');
+    document.body.dataset.view = 'chat';
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('view', 'chat');
+    history.replaceState({ ...history.state, view: 'chat' }, '', url);
+  }
+
+  const menuChat = document.querySelector('.sidebar-menu [data-home]');
+  if (menuChat) {
+    const texto = Array.from(menuChat.childNodes)
+      .find((no) => no.nodeType === Node.TEXT_NODE && no.textContent.trim());
+    if (texto) texto.textContent = 'Chat';
+  }
+
+  const voltar = document.getElementById('back-home');
+  if (voltar) voltar.textContent = 'Opções de estudo';
+
+  const opcoes = Array.from(inicio.querySelectorAll('.objectives-grid .choice'))
+    .map((opcao) => ({
+      valor: opcao.querySelector('input[name="objetivo"]')?.value,
+      titulo: opcao.querySelector('strong')?.textContent.trim(),
+      descricao: opcao.querySelector('small')?.textContent.trim(),
+      icone: opcao.querySelector('img')?.getAttribute('src')
+    }))
+    .filter((opcao) => opcao.valor && opcao.titulo &&
+      opcao.valor !== 'Treino pela prova');
+
+  function campoOculto(nome, valor) {
+    const campo = document.createElement('input');
+    campo.type = 'hidden';
+    campo.name = nome;
+    campo.value = valor;
+    return campo;
+  }
+
+  function criarAtalho(opcao) {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = inicio.action;
+    form.append(
+      token.cloneNode(true),
+      campoOculto('acao', 'iniciar'),
+      campoOculto('objetivo', opcao.valor),
+      campoOculto('sugestao', opcao.titulo + ': ')
+    );
+
+    const botao = document.createElement('button');
+    botao.type = 'submit';
+    botao.className = 'chat-atalho';
+
+    if (opcao.icone) {
+      const icone = document.createElement('img');
+      icone.src = opcao.icone;
+      icone.alt = '';
+      botao.append(icone);
+    }
+
+    const texto = document.createElement('span');
+    const titulo = document.createElement('strong');
+    titulo.textContent = opcao.titulo;
+    texto.append(titulo);
+
+    if (opcao.descricao) {
+      const descricao = document.createElement('small');
+      descricao.textContent = opcao.descricao;
+      texto.append(descricao);
+    }
+
+    botao.append(texto);
+    form.append(botao);
+    return form;
+  }
+
+  function prepararBoasVindas() {
+    const vazio = conversa.querySelector('#empty-chat, #chat-empty');
+    if (conversa.querySelector('.bubble-row')) {
+      vazio?.remove();
+      return;
+    }
+    if (!vazio || vazio.classList.contains('chat-boas-vindas')) return;
+
+    // O script original do chat já reconhece e remove #chat-empty.
+    vazio.id = 'chat-empty';
+    vazio.classList.add('chat-boas-vindas');
+
+    const logo = document.createElement('img');
+    logo.src = 'assets/iesb-logo.png';
+    logo.alt = 'IESB';
+
+    const titulo = document.createElement('h2');
+    titulo.textContent = 'Olá, aluno!';
+
+    const subtitulo = document.createElement('p');
+    subtitulo.textContent = 'Como posso ajudá-lo hoje?';
+
+    const atalhos = document.createElement('div');
+    atalhos.className = 'chat-atalhos';
+    atalhos.append(...opcoes.map(criarAtalho));
+
+    vazio.replaceChildren(logo, titulo, subtitulo, atalhos);
+
+    const provas = document.querySelector('.sidebar-menu a[href="provas.php"]');
+    if (provas) {
+      const link = document.createElement('a');
+      link.href = provas.href;
+      link.className = 'text-button';
+      link.textContent = 'Banco de provas';
+      vazio.append(link);
+    }
+  }
+
+  prepararBoasVindas();
+  new MutationObserver(prepararBoasVindas)
+    .observe(conversa, { childList: true });
+
+  pergunta.maxLength = 1000;
+  pergunta.placeholder = 'Digite sua dúvida sobre a matéria…';
+
+  const contador = document.createElement('span');
+  contador.id = 'chat-contador';
+  contador.className = 'chat-contador';
+  enviar.before(contador);
+
+  const descricoes = pergunta.getAttribute('aria-describedby');
+  pergunta.setAttribute('aria-describedby',
+    [descricoes, contador.id].filter(Boolean).join(' '));
+
+  function atualizarEnvio() {
+    const tamanho = pergunta.value.length;
+    contador.textContent = `${tamanho}/${pergunta.maxLength}`;
+
+    const semConteudo = !pergunta.value.trim() && !imagem?.files?.length;
+    const desabilitado = pergunta.disabled || semConteudo ||
+      tamanho > pergunta.maxLength;
+
+    if (enviar.disabled !== desabilitado) {
+      enviar.disabled = desabilitado;
+    }
+  }
+
+  pergunta.addEventListener('input', atualizarEnvio);
+  imagem?.addEventListener('change', atualizarEnvio);
+  document.getElementById('imagem-remover')
+    ?.addEventListener('click', atualizarEnvio);
+
+  const estadoEnvio = new MutationObserver(atualizarEnvio);
+  estadoEnvio.observe(pergunta, {
+    attributes: true,
+    attributeFilter: ['disabled']
+  });
+  estadoEnvio.observe(enviar, {
+    attributes: true,
+    attributeFilter: ['disabled']
+  });
+
+  formulario.addEventListener('submit', (evento) => {
+    if (pergunta.value.length <= pergunta.maxLength) return;
+    evento.preventDefault();
+    evento.stopImmediatePropagation();
+  }, true);
+
+  atualizarEnvio();
+})();
+
+(() => {
+  const sidebar = document.querySelector('.app-layout .sidebar');
+  const rodape = sidebar?.querySelector('.sidebar-bottom');
+  const saldo = document.querySelector('#page-chat #creditos');
+
+  if (!rodape || !saldo || sidebar.querySelector('.progresso-aluno')) return;
+
+  const cartao = document.createElement('section');
+  cartao.className = 'progresso-aluno';
+  cartao.setAttribute('aria-labelledby', 'progresso-aluno-titulo');
+  cartao.innerHTML = `
+    <h2 id="progresso-aluno-titulo">Seu progresso</h2>
+    <dl>
+      <div>
+        <dt>Medalha atual</dt>
+        <dd>Indisponível</dd>
+      </div>
+      <div>
+        <dt>Créditos</dt>
+        <dd data-progresso-creditos>—</dd>
+      </div>
+    </dl>
+    <p>O progresso da próxima medalha ainda não está disponível.</p>
+    <a href="desempenho.php">Ver meu desempenho</a>
+  `;
+
+  const campoSaldo = cartao.querySelector('[data-progresso-creditos]');
+
+  function atualizarSaldo() {
+    const numero = saldo.textContent.match(/\d+/)?.[0];
+    campoSaldo.textContent = numero ?? '—';
+  }
+
+  rodape.prepend(cartao);
+  atualizarSaldo();
+
+  new MutationObserver(atualizarSaldo).observe(saldo, {
+    childList: true,
+    characterData: true,
+    subtree: true
+  });
+})();
+
