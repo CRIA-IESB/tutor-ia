@@ -69,6 +69,14 @@ button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 a { text-decoration: none; color: inherit; }
 .is-hidden, [hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; clip: rect(0, 0, 0, 0); overflow: hidden; white-space: nowrap; }
+
+/* Formulário da tela de entrada (o visual do IESB fica no iesb.css) */
+.login-panel h1 { font-size: 26px; margin: 12px 0 8px; }
+.login-panel p { color: var(--muted); font-size: 13px; line-height: 1.5; margin-bottom: 24px; }
+.login-panel label { font-size: 12px; font-weight: 700; display: block; margin-bottom: 8px; }
+.login-panel input { width: 100%; padding: 13px; border: 1px solid var(--line); border-radius: 9px; margin-bottom: 17px; background: var(--surface); color: var(--text); }
+.button-wide { width: 100%; }
 
 .game-area,
 .game-banner,
