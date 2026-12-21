@@ -1389,3 +1389,658 @@
     initGlobalUI();
   }
 })();
+
+// Revisão do chat sobre o HTML e os formulários existentes do Tutor.
+(() => {
+  const home = document.getElementById('page-home');
+  const chat = document.getElementById('page-chat');
+  const inicio = document.getElementById('start-form');
+  const conversa = document.getElementById('conversation');
+  const formulario = document.getElementById('chat-form');
+  const pergunta = document.getElementById('pergunta');
+  const enviar = document.getElementById('send-button');
+  const imagem = document.getElementById('imagem');
+  const token = inicio?.querySelector('input[name="csrf"]');
+
+  if (!home || !chat || !inicio || !conversa || !formulario ||
+      !pergunta || !enviar || !token) return;
+
+  document.body.classList.add('tutor-chat-revisado');
+
+  // Abre o chat no primeiro acesso e mantém a navegação do histórico existente.
+  if (document.body.dataset.view !== 'chat') {
+    home.classList.add('is-hidden');
+    chat.classList.remove('is-hidden');
+    document.body.dataset.view = 'chat';
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('view', 'chat');
+    history.replaceState({ ...history.state, view: 'chat' }, '', url);
+  }
+
+  const menuChat = document.querySelector('.sidebar-menu [data-home]');
+  if (menuChat) {
+    const texto = Array.from(menuChat.childNodes)
+      .find((no) => no.nodeType === Node.TEXT_NODE && no.textContent.trim());
+    if (texto) texto.textContent = 'Chat';
+  }
+
+  const voltar = document.getElementById('back-home');
+  if (voltar) voltar.textContent = 'Opções de estudo';
+
+  const opcoes = Array.from(inicio.querySelectorAll('.objectives-grid .choice'))
+    .map((opcao) => ({
+      valor: opcao.querySelector('input[name="objetivo"]')?.value,
+      titulo: opcao.querySelector('strong')?.textContent.trim(),
+      descricao: opcao.querySelector('small')?.textContent.trim(),
+      icone: opcao.querySelector('img')?.getAttribute('src')
+    }))
+    .filter((opcao) => opcao.valor && opcao.titulo &&
+      opcao.valor !== 'Treino pela prova');
+
+  function campoOculto(nome, valor) {
+    const campo = document.createElement('input');
+    campo.type = 'hidden';
+    campo.name = nome;
+    campo.value = valor;
+    return campo;
+  }
+
+  function criarAtalho(opcao) {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = inicio.action;
+    form.append(
+      token.cloneNode(true),
+      campoOculto('acao', 'iniciar'),
+      campoOculto('objetivo', opcao.valor),
+      campoOculto('sugestao', opcao.titulo + ': ')
+    );
+
+    const botao = document.createElement('button');
+    botao.type = 'submit';
+    botao.className = 'chat-atalho';
+
+    if (opcao.icone) {
+      const icone = document.createElement('img');
+      icone.src = opcao.icone;
+      icone.alt = '';
+      botao.append(icone);
+    }
+
+    const texto = document.createElement('span');
+    const titulo = document.createElement('strong');
+    titulo.textContent = opcao.titulo;
+    texto.append(titulo);
+
+    if (opcao.descricao) {
+      const descricao = document.createElement('small');
+      descricao.textContent = opcao.descricao;
+      texto.append(descricao);
+    }
+
+    botao.append(texto);
+    form.append(botao);
+    return form;
+  }
+
+  function prepararBoasVindas() {
+    const vazio = conversa.querySelector('#empty-chat, #chat-empty');
+    if (conversa.querySelector('.bubble-row')) {
+      vazio?.remove();
+      return;
+    }
+    if (!vazio || vazio.classList.contains('chat-boas-vindas')) return;
+
+    // O script original do chat já reconhece e remove #chat-empty.
+    vazio.id = 'chat-empty';
+    vazio.classList.add('chat-boas-vindas');
+
+    const logo = document.createElement('img');
+    logo.src = 'assets/iesb-logo.png';
+    logo.alt = 'IESB';
+
+    const titulo = document.createElement('h2');
+    titulo.textContent = 'Olá, aluno!';
+
+    const subtitulo = document.createElement('p');
+    subtitulo.textContent = 'Como posso ajudá-lo hoje?';
+
+    const atalhos = document.createElement('div');
+    atalhos.className = 'chat-atalhos';
+    atalhos.append(...opcoes.map(criarAtalho));
+
+    vazio.replaceChildren(logo, titulo, subtitulo, atalhos);
+
+    const provas = document.querySelector('.sidebar-menu a[href="provas.php"]');
+    if (provas) {
+      const link = document.createElement('a');
+      link.href = provas.href;
+      link.className = 'text-button';
+      link.textContent = 'Banco de provas';
+      vazio.append(link);
+    }
+  }
+
+  prepararBoasVindas();
+  new MutationObserver(prepararBoasVindas)
+    .observe(conversa, { childList: true });
+
+  pergunta.maxLength = 1000;
+  pergunta.placeholder = 'Digite sua dúvida sobre a matéria…';
+
+  const contador = document.createElement('span');
+  contador.id = 'chat-contador';
+  contador.className = 'chat-contador';
+  enviar.before(contador);
+
+  const descricoes = pergunta.getAttribute('aria-describedby');
+  pergunta.setAttribute('aria-describedby',
+    [descricoes, contador.id].filter(Boolean).join(' '));
+
+  function atualizarEnvio() {
+    const tamanho = pergunta.value.length;
+    contador.textContent = `${tamanho}/${pergunta.maxLength}`;
+
+    const semConteudo = !pergunta.value.trim() && !imagem?.files?.length;
+    const desabilitado = pergunta.disabled || semConteudo ||
+      tamanho > pergunta.maxLength;
+
+    if (enviar.disabled !== desabilitado) {
+      enviar.disabled = desabilitado;
+    }
+  }
+
+  pergunta.addEventListener('input', atualizarEnvio);
+  imagem?.addEventListener('change', atualizarEnvio);
+  document.getElementById('imagem-remover')
+    ?.addEventListener('click', atualizarEnvio);
+
+  const estadoEnvio = new MutationObserver(atualizarEnvio);
+  estadoEnvio.observe(pergunta, {
+    attributes: true,
+    attributeFilter: ['disabled']
+  });
+  estadoEnvio.observe(enviar, {
+    attributes: true,
+    attributeFilter: ['disabled']
+  });
+
+  formulario.addEventListener('submit', (evento) => {
+    if (pergunta.value.length <= pergunta.maxLength) return;
+    evento.preventDefault();
+    evento.stopImmediatePropagation();
+  }, true);
+
+  atualizarEnvio();
+})();
+
+(() => {
+  const sidebar = document.querySelector('.app-layout .sidebar');
+  const rodape = sidebar?.querySelector('.sidebar-bottom');
+  const saldo = document.querySelector('#page-chat #creditos');
+
+  if (!rodape || !saldo || sidebar.querySelector('.progresso-aluno')) return;
+
+  const cartao = document.createElement('section');
+  cartao.className = 'progresso-aluno';
+  cartao.setAttribute('aria-labelledby', 'progresso-aluno-titulo');
+  cartao.innerHTML = `
+    <h2 id="progresso-aluno-titulo">Seu progresso</h2>
+    <dl>
+      <div>
+        <dt>Medalha atual</dt>
+        <dd>Indisponível</dd>
+      </div>
+      <div>
+        <dt>Créditos</dt>
+        <dd data-progresso-creditos>—</dd>
+      </div>
+    </dl>
+    <p>O progresso da próxima medalha ainda não está disponível.</p>
+    <a href="desempenho.php">Ver meu desempenho</a>
+  `;
+
+  const campoSaldo = cartao.querySelector('[data-progresso-creditos]');
+
+  function atualizarSaldo() {
+    const numero = saldo.textContent.match(/\d+/)?.[0];
+    campoSaldo.textContent = numero ?? '—';
+  }
+
+  rodape.prepend(cartao);
+  atualizarSaldo();
+
+  new MutationObserver(atualizarSaldo).observe(saldo, {
+    childList: true,
+    characterData: true,
+    subtree: true
+  });
+})();
+
+(() => {
+  if (!/(^|\/)desempenho\.php$/.test(location.pathname)) return;
+
+  function montarDesempenho() {
+    const anterior = document.querySelector('.figma-page-wrap');
+    if (!anterior || document.querySelector('.desempenho-painel')) return;
+
+    const dadosReais = anterior.hasAttribute('data-dados-reais');
+    const bancoIndisponivel = /banco (?:está )?indisponível/i.test(anterior.textContent);
+    const cartoes = [...anterior.querySelectorAll('.a6-kpi-card')];
+
+    function lerIndicador(rotulo) {
+      if (!dadosReais) return null;
+
+      const cartao = cartoes.find((item) =>
+        rotulo.test(item.querySelector('.kpi-label')?.textContent.trim() || '')
+      );
+      const valor = cartao?.querySelector('.kpi-val')?.textContent.trim();
+      if (!valor) return null;
+
+      return {
+        valor,
+        detalhe: cartao.querySelector('.kpi-sub')?.textContent.trim() || ''
+      };
+    }
+
+    const creditos = lerIndicador(/^Créditos(?: restantes)?$/i);
+    const colaboracao = lerIndicador(/^Provas enviadas$/i);
+    const sequencia = !bancoIndisponivel && lerIndicador(/^Dias seguidos$/i);
+    const grafico = dadosReais && !bancoIndisponivel
+      ? anterior.querySelector('.semana')
+      : null;
+
+    const painel = document.createElement('section');
+    painel.className = 'desempenho-painel';
+    painel.setAttribute('aria-labelledby', 'desempenho-titulo');
+    painel.innerHTML = `
+      <header class="desempenho-cabecalho">
+        <h1 id="desempenho-titulo">Seu desempenho</h1>
+      </header>
+
+      <div class="desempenho-resumo">
+        <article class="desempenho-card">
+          <span class="desempenho-rotulo">Créditos</span>
+          <strong class="desempenho-valor" data-campo="creditos">—</strong>
+          <p data-campo="creditos-detalhe">Saldo indisponível.</p>
+        </article>
+
+        <article class="desempenho-card">
+          <span class="desempenho-rotulo">Colaboração</span>
+          <strong class="desempenho-valor" data-campo="provas">—</strong>
+          <p data-campo="provas-detalhe">Dados de envio e aprovação indisponíveis.</p>
+        </article>
+      </div>
+
+      <article class="desempenho-card desempenho-desafio">
+        <span class="desempenho-rotulo">Desafio da semana</span>
+        <h2>Progresso do desafio</h2>
+        <div class="desempenho-trilho" aria-hidden="true"></div>
+        <p>Meta, progresso e recompensa indisponíveis.</p>
+      </article>
+
+      <div class="desempenho-detalhes">
+        <article class="desempenho-card" data-campo="semana">
+          <h2>Sua semana</h2>
+          <ul class="desempenho-dias" aria-hidden="true">
+            <li>seg</li><li>ter</li><li>qua</li><li>qui</li>
+            <li>sex</li><li>sáb</li><li>dom</li>
+          </ul>
+          <p data-campo="semana-detalhe">Histórico de interações indisponível.</p>
+        </article>
+
+        <div class="desempenho-coluna">
+          <article class="desempenho-card">
+            <h2>Conquistas</h2>
+            <ul class="desempenho-tags">
+              <li data-campo="sequencia" hidden></li>
+            </ul>
+            <p>Dados de medalhas indisponíveis.</p>
+          </article>
+
+          <article class="desempenho-card">
+            <h2>Origem dos créditos</h2>
+            <dl class="desempenho-origem">
+              <div><dt>Saldo inicial</dt><dd>—</dd></div>
+              <div><dt>Interações com o sistema</dt><dd>—</dd></div>
+              <div><dt>Créditos concedidos</dt><dd>—</dd></div>
+              <div><dt>Créditos usados</dt><dd>—</dd></div>
+              <div><dt>Saldo de créditos</dt><dd data-campo="saldo">—</dd></div>
+            </dl>
+          </article>
+        </div>
+      </div>
+    `;
+
+    const campo = (nome) => painel.querySelector(`[data-campo="${nome}"]`);
+
+    if (creditos) {
+      campo('creditos').textContent = creditos.valor;
+      campo('saldo').textContent = creditos.valor;
+      campo('creditos-detalhe').textContent = creditos.detalhe || 'Saldo atual';
+    }
+
+    if (colaboracao) {
+      campo('provas').textContent = colaboracao.valor;
+      campo('provas-detalhe').textContent = colaboracao.detalhe || 'Provas enviadas';
+    }
+
+    if (sequencia && Number(sequencia.valor) > 0) {
+      const dias = Number(sequencia.valor);
+      campo('sequencia').textContent = dias === 1 ? '1 dia seguido' : `${dias} dias seguidos`;
+      campo('sequencia').hidden = false;
+    }
+
+    if (grafico) {
+      const descricao = grafico.parentElement.querySelector('.meta');
+      campo('semana').querySelector('.desempenho-dias').replaceWith(grafico);
+      campo('semana-detalhe').textContent = descricao?.textContent.trim() ||
+        'Perguntas registradas por dia nesta semana.';
+    }
+
+    if (dadosReais) {
+      const outros = document.createElement('details');
+      outros.className = 'desempenho-card desempenho-outros';
+
+      const resumo = document.createElement('summary');
+      resumo.textContent = 'Outros indicadores e dúvidas com o professor';
+      outros.append(resumo);
+
+      anterior.querySelector('.figma-page-head')?.remove();
+      outros.append(anterior);
+      painel.append(outros);
+    } else {
+      anterior.remove();
+    }
+  }
+
+  function iniciar() {
+    // Espera o script original montar a página antes de adaptar os cartões.
+    requestAnimationFrame(() => {
+      const anterior = document.querySelector('.figma-page-wrap');
+      if (!anterior || document.querySelector('.desempenho-painel')) return;
+
+      // Mantém a posição original no conteúdo, inclusive quando o bloco antigo é movido.
+      const ponto = document.createElement('div');
+      anterior.before(ponto);
+
+      montarDesempenho(ponto, anterior);
+    });
+  }
+
+  function montarDesempenhoNaPagina(ponto, painel) {
+    ponto.replaceWith(painel);
+    document.body.classList.add('desempenho-revisado');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', iniciar, { once: true });
+  } else {
+    iniciar();
+  }
+})();
+
+(() => {
+  function instalarTelasAluno() {
+    const conteudo = document.querySelector('.content');
+    const menu = document.querySelector('.sidebar-menu');
+    const chat = document.getElementById('page-chat');
+
+    if (!conteudo || !menu || document.body.dataset.role === 'professor') return;
+
+    const rotaConquistas = '#minhas-conquistas';
+    const link = document.createElement('a');
+    link.className = 'nav-item';
+    link.href = chat ? rotaConquistas : `tutor.php?view=chat${rotaConquistas}`;
+    link.textContent = 'Minhas conquistas';
+
+    const desempenho = menu.querySelector('a[href="desempenho.php"]');
+    if (desempenho) desempenho.after(link);
+    else menu.append(link);
+
+    if (!chat) return;
+
+    const conquistas = document.createElement('section');
+    conquistas.id = 'tela-minhas-conquistas';
+    conquistas.hidden = true;
+    conquistas.setAttribute('aria-labelledby', 'titulo-minhas-conquistas');
+    conquistas.innerHTML = `
+      <a class="button-outline" href="#chat">← Voltar ao chat</a>
+      <h1 id="titulo-minhas-conquistas" tabindex="-1">Minhas conquistas</h1>
+      <p>As medalhas já conquistadas serão exibidas quando o histórico estiver disponível.</p>
+      <h2>Medalhas do Tutor</h2>
+      <ul class="conquistas-medalhas"></ul>
+    `;
+
+    const medalhas = [
+      ['Iniciante', '5 dias de uso'],
+      ['Constante', '7 dias seguidos'],
+      ['Desafiador', 'Metade dos desafios do período'],
+      ['Colaborador', 'Uma prova aprovada'],
+      ['Frequente', '15 dias de uso'],
+      ['Dedicado', '30 dias de uso'],
+      ['Mestre dos desafios', 'Todos os desafios do período'],
+      ['Preparado para a prova', 'Um treino pela prova concluído']
+    ];
+
+    const lista = conquistas.querySelector('.conquistas-medalhas');
+    for (const [nome, criterio] of medalhas) {
+      const item = document.createElement('li');
+      const imagem = document.createElement('img');
+      imagem.src = 'assets/icons/medal.svg';
+      imagem.alt = '';
+
+      const titulo = document.createElement('strong');
+      titulo.textContent = nome;
+
+      const regra = document.createElement('small');
+      regra.textContent = criterio;
+
+      const estado = document.createElement('small');
+      estado.textContent = 'Status indisponível';
+
+      item.append(imagem, titulo, regra, estado);
+      lista.append(item);
+    }
+
+    conteudo.append(conquistas);
+
+    const linkChat = menu.querySelector('[data-home]');
+    const chatEstavaAtivo = linkChat?.classList.contains('active');
+
+    function atualizarTela() {
+      const aberta = location.hash === rotaConquistas;
+      const mudou = conquistas.hidden === aberta;
+      conquistas.hidden = !aberta;
+      link.classList.toggle('active', aberta);
+
+      if (aberta) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+
+      if (chatEstavaAtivo) linkChat.classList.toggle('active', !aberta);
+
+      if (aberta && mudou) {
+        conquistas.querySelector('h1').focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+      }
+    }
+
+    window.addEventListener('hashchange', atualizarTela);
+
+    // Permite passar de Conquistas para o perfil pelo menu do cabeçalho.
+    document.addEventListener('click', (evento) => {
+      if (!evento.target.closest('[data-open-profile-view]') ||
+          location.hash !== rotaConquistas) return;
+
+      const url = new URL(location.href);
+      url.hash = '';
+      history.replaceState(history.state, '', url);
+      atualizarTela();
+    }, true);
+
+    link.addEventListener('click', () => {
+      const fechar = document.querySelector(
+        '#profile-subviews-host .aluno-subview:not(.is-hidden) [data-close-profile-view]'
+      );
+      fechar?.click();
+    });
+
+    atualizarTela();
+    instalarGravacao();
+  }
+
+  function instalarGravacao() {
+    const rodape = document.querySelector('#chat-form .composer-footer');
+    if (!rodape || document.getElementById('dialogo-gravar-audio')) return;
+
+    const abrir = document.createElement('button');
+    abrir.type = 'button';
+    abrir.className = 'button-outline';
+    abrir.textContent = 'Gravar áudio';
+
+    const dialogo = document.createElement('dialog');
+    dialogo.id = 'dialogo-gravar-audio';
+    dialogo.setAttribute('aria-labelledby', 'titulo-gravar-audio');
+    dialogo.innerHTML = `
+      <h2 id="titulo-gravar-audio">Gravar áudio</h2>
+      <p>Grave uma dúvida ou um trecho autorizado da aula. Depois, você pode ouvir e baixar o áudio.</p>
+      <p data-gravacao-status role="status">O microfone será solicitado ao iniciar.</p>
+      <audio controls hidden></audio>
+      <div class="gravacao-acoes">
+        <button type="button" class="button-primary" data-gravar>Iniciar gravação</button>
+        <button type="button" class="button-outline" data-parar disabled>Parar</button>
+        <a class="button-outline" data-baixar hidden>Baixar áudio</a>
+        <button type="button" class="button-outline" data-fechar>Fechar</button>
+      </div>
+    `;
+
+    document.body.append(dialogo);
+    rodape.prepend(abrir);
+
+    const iniciar = dialogo.querySelector('[data-gravar]');
+    const parar = dialogo.querySelector('[data-parar]');
+    const baixar = dialogo.querySelector('[data-baixar]');
+    const status = dialogo.querySelector('[data-gravacao-status]');
+    const player = dialogo.querySelector('audio');
+
+    let gravador;
+    let urlAudio;
+    let tentativa = 0;
+
+    function limparAudio() {
+      if (urlAudio) URL.revokeObjectURL(urlAudio);
+      urlAudio = undefined;
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+      player.hidden = true;
+      baixar.removeAttribute('href');
+      baixar.hidden = true;
+    }
+
+    abrir.addEventListener('click', () => dialogo.showModal());
+    dialogo.querySelector('[data-fechar]')
+      .addEventListener('click', () => dialogo.close());
+
+    iniciar.addEventListener('click', async () => {
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        status.textContent = 'A gravação requer um navegador compatível e acesso por HTTPS.';
+        return;
+      }
+
+      const pedido = ++tentativa;
+      iniciar.disabled = true;
+      status.textContent = 'Aguardando permissão do microfone…';
+      let stream;
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!dialogo.open || pedido !== tentativa) {
+          stream.getTracks().forEach((faixa) => faixa.stop());
+          return;
+        }
+
+        const atual = new MediaRecorder(stream);
+        const partes = [];
+        gravador = atual;
+
+        atual.addEventListener('dataavailable', (evento) => {
+          if (evento.data.size) partes.push(evento.data);
+        });
+
+        atual.addEventListener('stop', () => {
+          stream.getTracks().forEach((faixa) => faixa.stop());
+          if (gravador !== atual || !dialogo.open) return;
+
+          gravador = undefined;
+          parar.disabled = true;
+          iniciar.disabled = false;
+
+          if (!partes.length) {
+            status.textContent = 'Nenhum áudio foi capturado. Tente gravar novamente.';
+            return;
+          }
+
+          const tipo = atual.mimeType || partes[0].type;
+          const audio = new Blob(partes, { type: tipo });
+          urlAudio = URL.createObjectURL(audio);
+          player.src = urlAudio;
+          player.hidden = false;
+
+          const extensao = tipo.includes('mp4') ? 'm4a'
+            : tipo.includes('ogg') ? 'ogg' : 'webm';
+
+          baixar.href = urlAudio;
+          baixar.download = `gravacao-tutor.${extensao}`;
+          baixar.hidden = false;
+          status.textContent = 'Gravação concluída. Ouça ou baixe o áudio.';
+        });
+
+        atual.addEventListener('error', () => {
+          stream.getTracks().forEach((faixa) => faixa.stop());
+          if (gravador !== atual || !dialogo.open) return;
+          gravador = undefined;
+          parar.disabled = true;
+          iniciar.disabled = false;
+          status.textContent = 'Não foi possível concluir a gravação.';
+        });
+
+        atual.start();
+        limparAudio();
+        status.textContent = 'Gravando…';
+        parar.disabled = false;
+      } catch {
+        stream?.getTracks().forEach((faixa) => faixa.stop());
+        if (pedido !== tentativa) return;
+        gravador = undefined;
+        iniciar.disabled = false;
+        status.textContent = 'Não foi possível usar o microfone. Confira a permissão no navegador.';
+      }
+    });
+
+    parar.addEventListener('click', () => {
+      if (gravador?.state !== 'recording') return;
+      parar.disabled = true;
+      gravador.stop();
+    });
+
+    dialogo.addEventListener('close', () => {
+      tentativa += 1;
+      const atual = gravador;
+      gravador = undefined;
+      if (atual?.state === 'recording') atual.stop();
+      atual?.stream.getTracks().forEach((faixa) => faixa.stop());
+      limparAudio();
+      iniciar.disabled = false;
+      parar.disabled = true;
+      status.textContent = 'O microfone será solicitado ao iniciar.';
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', instalarTelasAluno, { once: true });
+  } else {
+    instalarTelasAluno();
+  }
+})();
