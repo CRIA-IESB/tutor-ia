@@ -235,6 +235,41 @@
       `Conversa em andamento com ${messages.length} mensagem(ns).`);
   }
 
+  function shortDate(isoDate) {
+    return new Date(isoDate).toLocaleString('pt-BR', {
+      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+    });
+  }
+
+  function conversationLine(conversation) {
+    const text = element('div');
+    text.append(
+      element('strong', '', conversation.title || 'Conversa sem título'),
+      element('span', 'meta',
+        `${conversation.objective.label} · ${shortDate(conversation.updated_at)}`)
+    );
+    const open = element('button', 'button-outline', 'Abrir');
+    open.type = 'button';
+    open.addEventListener('click', () => {
+      // Recarregar monta a página já com o histórico dessa conversa
+      rememberConversation(conversation.id);
+      location.reload();
+    });
+    const line = element('article', 'linha');
+    line.append(text, open);
+    return line;
+  }
+
+  // Conversas já feitas nesta matéria, na tela de opções de estudo
+  function showPastConversations(conversations) {
+    const others = conversations
+      .filter((conversation) => conversation.id !== state.conversationId);
+    if (!others.length) return;
+    document.getElementById('conversation-list')
+      .replaceChildren(...others.map(conversationLine));
+    document.getElementById('past-conversations').hidden = false;
+  }
+
   function showEmptyChat() {
     // O tutor.js vê a troca e monta as boas-vindas com os atalhos
     document.getElementById('conversation')
@@ -330,6 +365,17 @@
         { rating: RATING_ON_API[avaliacao] }
       );
       return { avaliacao };
+    },
+
+    // Botão "Enviar dúvida ao professor" (duvida_professor.js)
+    async professor({ resposta_id: messageId }) {
+      await request(
+        'POST',
+        `/api/conversations/${state.conversationId}/messages/${messageId}`
+          + '/help/',
+        {}
+      );
+      return {};
     },
   };
 
@@ -474,6 +520,9 @@
     showSubject();
     showStudyChoice();
     showHistory(conversation?.messages || []);
+    showPastConversations(await request(
+      'GET', `/api/subjects/${state.subject.id}/conversations/`
+    ));
     document.getElementById('app').hidden = false;
 
     // A matéria guardada pelo seletor do protótipo trocaria o título
@@ -482,6 +531,7 @@
     connectLogout();
     await loadScript('/assets/tutor.js');
     await loadScript('/assets/avaliacao.js');
+    await loadScript('/assets/duvida_professor.js');
 
     removePhpOnlyParts();
     replaceSubjectOptions();
