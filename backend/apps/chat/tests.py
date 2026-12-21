@@ -2,6 +2,7 @@ import json
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 import httpx
@@ -348,6 +349,13 @@ CHUNKS = [
 
 COMPLETION = ChatCompletion('Vamos por partes.', 'modelo-teste', 1200, 80)
 
+# As perguntas sem base (S3-02), cada uma com a maior nota de relevância
+# que teve na busca real, no material fictício de Física
+NO_SOURCE_FILE = Path(__file__).parent / 'testdata/no_source_questions.json'
+NO_SOURCE_QUESTIONS = json.loads(NO_SOURCE_FILE.read_text('utf-8'))[
+    'questions'
+]
+
 
 @patch('apps.chat.tutor.complete_chat', return_value=COMPLETION)
 @patch('apps.chat.tutor.search_chunks', return_value=CHUNKS)
@@ -638,6 +646,52 @@ class TutorTests(MongoTestCase):
         complete.assert_not_called()
         self.assertFalse(reply.grounded)
         self.assertIsNone(TeacherAlert.objects.get().best_score)
+
+    def test_the_12_questions_without_source_get_12_refusals(
+        self, embed, search, complete
+    ):
+        """As 12 perguntas sem base dão 12 recusas (S3-02).
+
+        A busca devolve a nota que cada pergunta teve no material real, e
+        a nota mínima é a configurada, sem troca no teste. Se a nota
+        mínima baixar a ponto de uma dessas perguntas chegar ao modelo,
+        este teste acusa.
+        """
+        self.assertEqual(len(NO_SOURCE_QUESTIONS), 12)
+        student = self.conversation.student
+        for case in NO_SOURCE_QUESTIONS:
+            with self.subTest(question=case['question']):
+                conversation = Conversation.objects.create(
+                    student=student, subject=self.conversation.subject
+                )
+                search.return_value = [
+                    {**CHUNKS[0], 'score': case['best_score']}
+                ]
+
+                reply = answer_question(conversation, case['question'])
+
+                self.assertFalse(
+                    reply.grounded,
+                    f'Nota {case["best_score"]} passou da nota mínima '
+                    f'({settings.TUTOR_MIN_RELEVANCE}): a pergunta sem '
+                    'base chegaria ao modelo.',
+                )
+                self.assertEqual(reply.sources, [])
+                self.assertEqual(
+                    reply.text, NO_SOURCE_REPLY.format(subject='Física I')
+                )
+                alert = TeacherAlert.objects.get(conversation=conversation)
+                self.assertEqual(alert.reason, TeacherAlert.Reason.NO_SOURCE)
+                self.assertEqual(alert.best_score, case['best_score'])
+
+        # 12 recusas: nenhuma chamada ao modelo, nenhum custo, nenhum
+        # crédito gasto e um aviso ao professor por pergunta
+        complete.assert_not_called()
+        self.assertFalse(InteractionUsage.objects.exists())
+        self.assertEqual(TeacherAlert.objects.count(), 12)
+        self.assertEqual(
+            remaining_credits(student.pk), settings.TUTOR_CREDIT_LIMIT
+        )
 
     @override_settings(TUTOR_MIN_RELEVANCE=0.5)
     def test_only_relevant_chunks_reach_the_model(
