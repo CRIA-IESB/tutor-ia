@@ -36,9 +36,15 @@
         const anterior = linha.dataset.avaliacao || '';
         marcar(barra, valor);
         try {
-          const corpo = new URLSearchParams({ csrf: token, acao: 'avaliar', resposta_id: id, avaliacao: valor });
-          const r = await fetch('tutor.php', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: corpo });
-          const dados = await r.json();
+          let dados;
+          if (window.tutorApi) {
+            // Na página servida pelo Django, a ponte do api.js fala com a API
+            dados = await window.tutorApi('avaliar', { resposta_id: id, avaliacao: valor });
+          } else {
+            const corpo = new URLSearchParams({ csrf: token, acao: 'avaliar', resposta_id: id, avaliacao: valor });
+            const r = await fetch('tutor.php', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: corpo });
+            dados = await r.json();
+          }
           if (!dados.ok) throw Error(dados.error || 'Falha');
           linha.dataset.avaliacao = valor;
         } catch (e) {

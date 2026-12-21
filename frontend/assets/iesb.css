@@ -63,6 +63,8 @@
 .login-iesb .login-panel label { color: var(--iesb-grafite); font-size: 13px; }
 .login-iesb .login-panel input { background: #fff; border-color: var(--iesb-linha); color: var(--iesb-grafite); font-size: 16px; }
 .login-iesb .login-panel input:focus { outline: 2px solid var(--iesb-vermelho); outline-offset: 1px; border-color: var(--iesb-vermelho); }
+/* A tela de entrada é sempre clara: o aviso não segue o tema escuro */
+.login-iesb .alert { background: #fdecec; border-color: #e58a94; color: var(--iesb-vermelho-escuro); }
 .login-iesb .button-primary { background: var(--iesb-vermelho); border-radius: 8px; font-size: 15px; }
 .login-iesb .button-primary:hover { background: var(--iesb-vermelho-escuro); }
 

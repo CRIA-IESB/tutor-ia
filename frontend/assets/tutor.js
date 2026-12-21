@@ -1242,6 +1242,9 @@
     }
 
     async function api(acao, extra = {}) {
+      // Na página servida pelo Django, a ponte do api.js fala com a API
+      if (window.tutorApi) return window.tutorApi(acao, extra);
+
       const body = new URLSearchParams({
         acao,
         action: acao,
