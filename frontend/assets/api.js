@@ -39,47 +39,8 @@
   // Cópia do aviso de conversa vazia, antes de o tutor.js trocar o conteúdo
   let emptyChat = null;
 
-  // --- Chamadas ---
-
-  function csrfToken() {
-    // O valor muda depois da entrada: lê o cookie a cada chamada
-    const found = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-    return found ? decodeURIComponent(found[1]) : '';
-  }
-
-  async function request(method, path, body) {
-    const options = { method, credentials: 'same-origin', headers: {} };
-    if (method !== 'GET') options.headers['X-CSRFToken'] = csrfToken();
-    if (body !== undefined) {
-      options.headers['Content-Type'] = 'application/json';
-      options.body = JSON.stringify(body);
-    }
-
-    let response;
-    try {
-      response = await fetch(path, options);
-    } catch {
-      throw new Error('Não foi possível falar com o servidor. Tente de novo.');
-    }
-    if (response.status === 204) return null;
-
-    let data = null;
-    try {
-      data = await response.json();
-    } catch {
-      // Erro sem corpo em JSON: fica a mensagem padrão abaixo
-    }
-    if (response.ok) return data;
-
-    // A sessão acabou no meio do uso: recarregar mostra a entrada
-    if (response.status === 401 && state.user) location.reload();
-
-    const error = new Error(
-      data?.error?.message || 'Não foi possível concluir a ação.'
-    );
-    error.status = response.status;
-    throw error;
-  }
+  // Chamadas à API: ver http.js
+  const request = window.tutorRequest;
 
   // --- Montagem da página ---
 
@@ -546,6 +507,8 @@
       const session = await request('GET', '/api/auth/session/');
       if (!session.authenticated) {
         showLogin();
+      } else if (session.user.role === 'teacher') {
+        location.replace('/professor/');
       } else if (session.user.role !== 'student') {
         showLogin(`Você entrou como ${session.user.name}, que não é aluno. `
           + 'Esta tela é a do aluno: entre com um usuário de aluno.');
