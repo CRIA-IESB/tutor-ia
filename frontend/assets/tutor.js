@@ -1753,6 +1753,8 @@
     } else {
       anterior.remove();
     }
+
+    return painel;
   }
 
   function iniciar() {
@@ -1765,7 +1767,8 @@
       const ponto = document.createElement('div');
       anterior.before(ponto);
 
-      montarDesempenho(ponto, anterior);
+      const painel = montarDesempenho();
+      if (painel) montarDesempenhoNaPagina(ponto, painel);
     });
   }
 
