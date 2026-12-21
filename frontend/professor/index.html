@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#8B111E">
+<title>Avisos — Tutor IESB</title>
+<link rel="stylesheet" href="/assets/professor.css">
+<script defer src="/assets/http.js"></script>
+<!-- O professor_api.js confere a sessão e preenche a fila pela API. A entrada
+     é a da página inicial: quem não é professor volta para lá. -->
+<script defer src="/assets/professor_api.js"></script>
+</head>
+<body data-role="professor">
+
+<!-- Tela de Avisos (W4) com os estilos do professor.css. Os ids são os que o
+     professor.js usa nessa tela, para as duas partes se encontrarem depois. -->
+<div id="app" class="app-layout" hidden>
+ <aside class="sidebar">
+  <div class="brand"><img src="/assets/iesb-logo.png" alt="IESB" width="28" height="32"><span>Tutor</span></div>
+  <nav class="sidebar-menu" aria-label="Navegação principal">
+    <div class="sidebar-section-label">Professor</div>
+    <a class="nav-item active" href="/professor/" aria-current="page">Avisos</a>
+  </nav>
+ </aside>
+ <main class="content" id="content">
+  <header class="topbar">
+    <div class="prof-pill"><span>Professor</span><span class="sep">/</span><strong>Avisos</strong></div>
+    <div class="prof-user-group">
+      <span class="prof-icon-circle" title="Avisos novos">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        <span class="prof-bell-badge" id="badge-sininho-avisos" hidden></span>
+      </span>
+      <div class="prof-pill"><span id="prof-nome"></span></div>
+      <button type="button" class="btn-prof-outline" id="btn-sair">Sair</button>
+    </div>
+  </header>
+
+  <div class="prof-header">
+    <div>
+      <h1>Avisos</h1>
+      <p>Dúvidas das suas turmas que o tutor encaminhou: sem resposta no material, resposta avaliada como não útil ou pedido de ajuda do aluno.</p>
+    </div>
+  </div>
+
+  <div class="prof-tabs" role="group" aria-label="Filtro dos avisos">
+    <button type="button" class="prof-tab active" data-filter="open" aria-pressed="true">Novos</button>
+    <button type="button" class="prof-tab" data-filter="all" aria-pressed="false">Todos</button>
+  </div>
+
+  <div id="aviso-pagina" role="status" style="margin-bottom:16px" hidden></div>
+
+  <div class="prof-avisos-grid">
+    <div>
+      <div class="prof-avisos-list" id="lista-avisos-w4"></div>
+      <p class="prof-note-footer" id="lista-vazia" hidden></p>
+    </div>
+
+    <div>
+      <p class="prof-note-footer" id="aviso-escolha">Escolha um aviso na lista para ver a pergunta do aluno e a resposta do tutor. A abertura fica registrada.</p>
+      <section class="prof-aviso-detail" id="aviso-detalhe" aria-live="polite" hidden>
+        <span class="prof-badge is-danger" id="aviso-det-tipo"></span>
+        <h2 id="aviso-det-titulo"></h2>
+        <p id="aviso-det-meta"></p>
+        <div class="prof-aviso-thread">
+          <div class="prof-msg-student" id="aviso-det-pergunta"></div>
+          <div class="prof-msg-bot-alert">
+            <strong id="aviso-det-alerta-titulo"></strong>
+            <p id="aviso-det-alerta-texto"></p>
+          </div>
+          <div class="prof-msg-bot-alert" id="aviso-det-resposta" hidden>
+            <strong>Sua resposta ao aluno</strong>
+            <p id="aviso-det-resposta-texto"></p>
+          </div>
+        </div>
+        <div class="prof-aviso-actions" id="aviso-det-acoes">
+          <button type="button" class="btn-prof-primary" id="btn-aviso-responder">Responder ao aluno</button>
+          <button type="button" class="btn-prof-outline" id="btn-aviso-resolver">Marcar como resolvido</button>
+        </div>
+      </section>
+    </div>
+  </div>
+ </main>
+</div>
+
+<div class="prof-modal-backdrop" id="modal-responder-duvida" hidden>
+  <div class="prof-modal" role="dialog" aria-modal="true" aria-labelledby="modal-duvida-titulo">
+    <h2 id="modal-duvida-titulo">Responder ao aluno</h2>
+    <p id="modal-duvida-meta"></p>
+    <div class="prof-field">
+      <label for="modal-duvida-textarea">Sua resposta (entra na conversa do aluno como sua)</label>
+      <textarea class="prof-input" id="modal-duvida-textarea" maxlength="4000" rows="6" style="height:auto;padding:12px 14px"></textarea>
+    </div>
+    <div class="prof-rose-alert" id="modal-duvida-erro" role="alert" hidden></div>
+    <div class="prof-modal-footer">
+      <button type="button" class="btn-prof-outline" data-close-modal>Cancelar</button>
+      <button type="button" class="btn-prof-primary" id="btn-enviar-resposta">Enviar resposta</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

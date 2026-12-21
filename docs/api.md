@@ -370,14 +370,15 @@ Volta `201` com o aviso no formato acima, `status` `replied` e `teacher_reply` p
 
 ## Do `tutor.php` para a API
 
-Para trocar as chamadas do `tutor.js` e do `avaliacao.js`:
+A troca das chamadas do `tutor.js`, do `avaliacao.js` e do `duvida_professor.js` está feita em `frontend/assets/api.js`: na página do aluno (`frontend/index.html`) os três scripts mandam a ação para essa ponte, que chama a rota nova; no site PHP continuam chamando o `tutor.php`. A tela de Avisos do professor (`frontend/professor/index.html`) usa `frontend/assets/professor_api.js`. As duas páginas fazem as chamadas por `frontend/assets/http.js`.
 
 | Ação no `tutor.php` | Rota nova |
 |---|---|
-| `iniciar` | `POST /api/subjects/{id}/conversations/` |
-| `nova` | `POST /api/subjects/{id}/conversations/` (conversa nova; a anterior continua no histórico) |
-| `perguntar` | `POST /api/conversations/{id}/questions/` |
+| `iniciar` | Guarda objetivo e modo; a conversa é criada na primeira pergunta, para não ficar conversa vazia |
+| `nova` | Idem: a conversa anterior continua no histórico |
+| `perguntar` | `POST /api/subjects/{id}/conversations/` (só na primeira pergunta) e `POST /api/conversations/{id}/questions/` |
 | `avaliar` | `PUT /api/conversations/{id}/messages/{message_id}/rating/` |
+| `professor` | `POST /api/conversations/{id}/messages/{message_id}/help/` |
 | `creditos` na resposta | `credits` na resposta de perguntar, ou `GET /api/credits/` |
 | campo `csrf` no corpo | cabeçalho `X-CSRFToken` |
 | `{ok: false, error}` | status HTTP e `{"error": {"code", "message"}}` |
