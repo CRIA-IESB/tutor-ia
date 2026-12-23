@@ -30,9 +30,9 @@ As tabelas precisam existir antes: na Azure, o GitHub Actions já aplicou as mig
 **Senha de todos os usuários fictícios:** `Tutor-Ficticio-2026`. É só para teste; nunca use em conta real.
 
 **Limitações**
-- Os arquivos dos materiais não existem no armazenamento: os caminhos são fictícios. Para testar o envio e a busca do RAG, envie um material pelo sistema.
+- Os arquivos dos materiais não existem no armazenamento: os caminhos são fictícios. No ambiente local, o comando `index_fictitious_materials` (abaixo) resolve isso para 7 materiais de texto.
 - As mensagens das conversas ficam no MongoDB e não fazem parte destes scripts. As conversas aparecem na lista, mas vazias.
-- Os trechos "indexados" não existem no Qdrant.
+- Os trechos "indexados" não existem no Qdrant até rodar o mesmo comando.
 
 O 01 recusa rodar duas vezes. Para recarregar, rode o 02 e depois o 01.
 
@@ -55,5 +55,15 @@ docker compose exec -T sqlserver sh -c '/opt/mssql-tools18/bin/sqlcmd -C -S loca
 ```
 
 Para limpar, troque o arquivo por `02_limpar_dados_ficticios.sql`. Depois de carregar, entre em http://127.0.0.1:8000/admin/ com `coord.marina` e a senha acima.
+
+### Materiais com conteúdo, para o tutor responder com fonte
+
+O 01 só cria os registros dos materiais. Para o tutor responder citando a fonte, rode depois dele:
+
+```bash
+docker compose exec backend python manage.py index_fictitious_materials
+```
+
+O comando grava no armazenamento um texto fictício para 7 materiais aprovados (3 de LGPD, 2 de Algoritmos e 2 de Estatística) e indexa cada um no Qdrant, pelo mesmo caminho de um material enviado pelo sistema. Os textos ficam em `backend/apps/knowledge/fictitious_materials/`. Leva cerca de um minuto e pode rodar de novo: cada material troca os trechos antigos pelos novos. As gravações de aula, o material com erro e os pendentes ou recusados ficam como estão. Depois de recarregar os dados (02 e 01), rode o comando outra vez.
 
 Para testar a API do aluno ([docs/api.md](../../../docs/api.md)), ligue `TUTOR_TEST_LOGIN=true` no `.env` e entre pela rota `/api/auth/login/` com um aluno, como `aluno001`, e a mesma senha.
