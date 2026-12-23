@@ -2,7 +2,7 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from apps.accounts.models import User
@@ -17,7 +17,7 @@ from .classrooms import (
     previous_classroom,
 )
 from .models import Classroom, Enrollment, Material, Subject
-from .services import review_material
+from .services import browser_file_url, review_material
 
 # Nos testes os arquivos ficam em memória, sem gravar no RustFS
 IN_MEMORY_STORAGES = {
@@ -119,6 +119,39 @@ class ReviewMaterialTests(TestCase):
             Material.objects.filter(pk=self.material.pk).update(
                 status=Material.Status.APPROVED
             )
+
+
+class BrowserFileUrlTests(SimpleTestCase):
+    """Link do material para o navegador (assinar não chama o S3)."""
+
+    def setUp(self):
+        self.material = Material(file='materials/2026/12/aula05.pdf')
+
+    @override_settings(STORAGE_PUBLIC_ENDPOINT_URL='http://127.0.0.1:9100')
+    def test_link_uses_the_address_the_browser_reaches(self):
+        url = browser_file_url(self.material)
+
+        self.assertTrue(url.startswith('http://127.0.0.1:9100/'))
+        self.assertIn('/materials/2026/12/aula05.pdf?', url)
+        self.assertIn('X-Amz-Signature=', url)
+
+    @override_settings(STORAGE_PUBLIC_ENDPOINT_URL='')
+    def test_without_public_address_the_link_is_the_storage_one(self):
+        url = browser_file_url(self.material)
+
+        self.assertEqual(
+            url.split('?')[0], self.material.file.url.split('?')[0]
+        )
+        self.assertIn('X-Amz-Signature=', url)
+
+    @override_settings(
+        STORAGES=IN_MEMORY_STORAGES,
+        STORAGE_PUBLIC_ENDPOINT_URL='http://127.0.0.1:9100',
+    )
+    def test_storage_that_is_not_s3_keeps_its_own_link(self):
+        self.assertEqual(
+            browser_file_url(self.material), self.material.file.url
+        )
 
 
 @override_settings(STORAGES=IN_MEMORY_STORAGES)

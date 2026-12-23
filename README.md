@@ -124,6 +124,7 @@ docker compose down -v            # remover containers E APAGAR todos os dados l
 - **SQL Server 2022 em vez de 2016:** a TI do IESB usa a 2016 em produção, mas ela não tem imagem Docker. O banco local é criado com nível de compatibilidade 130, então o SQL Server recusa recursos de T-SQL que a 2016 não tem.
 - **RustFS em vez de MinIO:** a imagem Docker do MinIO foi descontinuada. O RustFS é compatível com S3 e simula o Amazon S3 de produção. Ele só aceita endereçamento por caminho (`http://host/bucket`): configure os clientes S3 com *path style*.
 - **Porta 9100 no RustFS:** a 9000, padrão do S3 local, costuma estar ocupada por outras ferramentas (ex.: Portainer).
+- **Link dos materiais:** o backend fala com o RustFS por `http://rustfs:9000`, endereço que só existe dentro do Docker. Os links que vão para o navegador (fontes das respostas do tutor) são assinados em `STORAGE_PUBLIC_ENDPOINT_URL`, que o `compose.yaml` aponta para `http://127.0.0.1:9100`. Em produção, com o Amazon S3, a variável fica vazia.
 
 ## Dica para Git Bash no Windows
 

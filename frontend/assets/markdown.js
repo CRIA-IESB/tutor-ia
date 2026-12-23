@@ -157,6 +157,14 @@
             const trecho = criar('p', 'md-trecho'); trecho.textContent = fonte.texto;
             detalhes.append(resumo, trecho);
             li.append(detalhes);
+          } else if (linksPorTitulo.has(item)) {
+            // Fonte com link: abre o arquivo do material em outra aba
+            const link = criar('a');
+            link.href = linksPorTitulo.get(item);
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = item;
+            li.append(link);
           } else {
             li.textContent = item;
           }
@@ -170,9 +178,21 @@
   }
 
   let trechosPorNumero = new Map();
+  let linksPorTitulo = new Map();
+
+  // Só endereço http(s) vira link; o resto fica como texto
+  const ehLinkSeguro = (url) => /^https?:\/\//i.test(String(url || ''));
+
+  // Fontes {titulo, url} -> título da linha do bloco "Fontes do material" -> link
+  function linksDasFontes(fontes) {
+    return new Map((Array.isArray(fontes) ? fontes : [])
+      .filter((f) => f && f.titulo && ehLinkSeguro(f.url))
+      .map((f) => [String(f.titulo).trim(), f.url]));
+  }
 
   function renderMarkdown(el, texto, fontes) {
     trechosPorNumero = new Map((Array.isArray(fontes) ? fontes : []).map((f) => ['[' + f.numero + ']', f]));
+    linksPorTitulo = linksDasFontes(fontes);
     el.replaceChildren(...blocos(texto).map(montar));
     el.classList.add('md');
   }
@@ -182,7 +202,7 @@
   }
 
   if (typeof module !== 'undefined') {
-    module.exports = { blocos, trechos };
+    module.exports = { blocos, trechos, linksDasFontes };
   } else {
     raiz.renderMarkdown = renderMarkdown;
     // Respostas que já vieram do servidor (histórico da sessão)
