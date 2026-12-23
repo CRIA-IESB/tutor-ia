@@ -5,6 +5,8 @@ from unittest.mock import patch
 import httpx
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
@@ -17,6 +19,10 @@ from apps.speech.models import Transcription
 from .chunking import split_into_chunks
 from .embeddings import embed_texts
 from .extraction import ExtractionError, extract_text
+from .management.commands.index_fictitious_materials import (
+    CONTENT_DIR,
+    MATERIALS,
+)
 from .models import IngestionJob
 from .tasks import ingest_material, remove_material_from_index
 from .vector_store import (
@@ -416,3 +422,123 @@ class IngestionFlowTests(MaterialTestMixin, TestCase):
         ):
             self.material.delete()
         delay.assert_called_once_with(material_id)
+
+
+@override_settings(STORAGES=IN_MEMORY_STORAGES)
+class FictitiousMaterialsCommandTests(TestCase):
+    """Comando que grava e indexa o conteúdo dos materiais fictícios."""
+
+    def setUp(self):
+        teacher = User.objects.create(username='prof.helena')
+        teacher.groups.add(Group.objects.get(name=TEACHER_GROUP))
+        subject = Subject.objects.create(
+            code='FIC-LGPD101', name='Proteção de Dados e LGPD'
+        )
+        # Como nos dados fictícios: o caminho existe só no banco
+        self.material = Material.objects.create(
+            subject=subject,
+            teacher=teacher,
+            title='Apostila - Bases legais',
+            kind=Material.Kind.DOCUMENT,
+            file='materials/2026/11/lgpd-apostila-bases-legais.pdf',
+            status=Material.Status.APPROVED,
+            reviewed_by=User.objects.create(username='coord.marina'),
+            reviewed_at=timezone.now(),
+        )
+        self.pending = Material.objects.create(
+            subject=subject,
+            teacher=teacher,
+            title='Aula 1 - Introdução à LGPD',
+            kind=Material.Kind.SLIDES,
+            file='materials/2026/11/lgpd-aula1-slides.pdf',
+        )
+
+    def run_command(self, embed=None):
+        """Roda o comando com embeddings e Qdrant simulados."""
+        output = io.StringIO()
+        embed = embed or (lambda chunks: [[0.1, 0.2]] * len(chunks))
+        with (
+            patch('apps.knowledge.tasks.replace_material_chunks') as replace,
+            patch('apps.knowledge.tasks.embed_texts', side_effect=embed),
+        ):
+            call_command(
+                'index_fictitious_materials', stdout=output, stderr=output
+            )
+        return output.getvalue(), replace
+
+    def test_every_content_file_is_listed(self):
+        files = {path.name for path in CONTENT_DIR.glob('*.md')}
+        self.assertEqual(files, set(MATERIALS))
+        for name in files:
+            with self.subTest(file=name):
+                self.assertTrue(
+                    (CONTENT_DIR / name).read_text('utf-8').strip()
+                )
+
+    def test_command_stores_the_file_and_indexes_the_material(self):
+        output, replace = self.run_command()
+
+        self.material.refresh_from_db()
+        self.assertTrue(
+            self.material.file.name.endswith('lgpd-apostila-bases-legais.md')
+        )
+        with self.material.file.open('rb') as stored:
+            self.assertIn('Legítimo interesse', stored.read().decode())
+        material, chunks, vectors = replace.call_args.args
+        self.assertEqual(material, self.material)
+        self.assertIn('Proteção do crédito', '\n'.join(chunks))
+        self.assertEqual(len(vectors), len(chunks))
+        job = IngestionJob.objects.get(material=self.material)
+        self.assertEqual(job.status, IngestionJob.Status.INDEXED)
+        self.assertEqual(job.chunk_count, len(chunks))
+        self.assertIn('1 material(is) indexado(s).', output)
+
+    def test_running_again_keeps_a_single_copy_of_the_file(self):
+        self.run_command()
+        self.material.refresh_from_db()
+        first = self.material.file.name
+        storage = self.material.file.storage
+        folder = first.rsplit('/', 1)[0]
+        _, files_before = storage.listdir(folder)
+
+        self.run_command()
+
+        # O armazenamento em memória guarda arquivos dos outros testes,
+        # então o nome pode mudar; o que conta é não sobrar cópia
+        self.material.refresh_from_db()
+        second = self.material.file.name
+        self.assertTrue(storage.exists(second))
+        if second != first:
+            self.assertFalse(storage.exists(first))
+        _, files_after = storage.listdir(folder)
+        self.assertEqual(len(files_after), len(files_before))
+
+    def test_material_not_approved_is_left_alone(self):
+        output, replace = self.run_command()
+
+        replace.assert_called_once()
+        self.pending.refresh_from_db()
+        self.assertEqual(
+            self.pending.file.name, 'materials/2026/11/lgpd-aula1-slides.pdf'
+        )
+        self.assertFalse(
+            IngestionJob.objects.filter(material=self.pending).exists()
+        )
+        self.assertIn('Aula 1 - Introdução à LGPD: sem material', output)
+
+    def test_indexing_error_is_reported(self):
+        def fail(chunks):
+            raise ValueError('embeddings fora do ar')
+
+        with self.assertRaisesMessage(CommandError, '1 material(is) com erro'):
+            self.run_command(embed=fail)
+        job = IngestionJob.objects.get(material=self.material)
+        self.assertEqual(job.status, IngestionJob.Status.FAILED)
+        self.assertEqual(job.error, 'embeddings fora do ar')
+
+    def test_without_fictitious_data_the_command_fails(self):
+        Material.objects.all().delete()
+        with self.assertRaisesMessage(
+            CommandError, 'Nenhum material fictício aprovado'
+        ):
+            self.run_command()
