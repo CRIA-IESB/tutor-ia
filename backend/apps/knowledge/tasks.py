@@ -35,7 +35,9 @@ def ingest_material(job_id):
         chunks = split_into_chunks(extract_text(material))
         if not chunks:
             raise ExtractionError('Nenhum texto encontrado no material.')
-        vectors = embed_texts(chunks)
+        # O título do material entra no vetor, e não no trecho gravado: diz
+        # de que aula é um trecho curto ("Exercício 4")
+        vectors = embed_texts([f'{material.title}\n{c}' for c in chunks])
         replace_material_chunks(material, chunks, vectors)
     except Exception as error:
         job.status = IngestionJob.Status.FAILED

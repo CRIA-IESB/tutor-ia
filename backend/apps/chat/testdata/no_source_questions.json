@@ -1,32 +1,31 @@
 {
   "about": "Perguntas sem base no material (S3-02). Lista provisória: troca pela lista da Patrícia (S3-06) quando ela chegar.",
   "measured": {
-    "date": "2026-12-21",
+    "date": "2026-12-28",
     "where": "Docker local, com o material fictício indexado",
     "subject": "Física I (Aula 3 - Leis de Newton e Lista de exercícios 1)",
     "embedding_model": "bge-m3",
-    "min_relevance": 0.48,
-    "note": "best_score é a maior nota de relevância que a pergunta teve na busca real. Ao trocar o material, o modelo de embeddings ou a lista, meça de novo."
+    "min_relevance": 0.52,
+    "note": "best_score é a maior nota de relevância que a pergunta teve na busca real. Ao trocar o material, o corte em trechos, o modelo de embeddings ou a lista, meça de novo."
   },
   "questions": [
-    {"question": "Quem descobriu o Brasil?", "best_score": 0.214},
-    {"question": "Qual é a capital da Austrália?", "best_score": 0.303},
-    {"question": "Como faço um bolo de cenoura?", "best_score": 0.327},
-    {"question": "Quem ganhou a Copa do Mundo de 2002?", "best_score": 0.269},
-    {"question": "O que é a mitose?", "best_score": 0.367},
-    {"question": "Como se calcula a derivada de x ao quadrado?", "best_score": 0.438},
-    {"question": "O que diz o artigo 5º da Constituição Federal?", "best_score": 0.339},
-    {"question": "Quais são as bases legais para tratar dados pessoais?", "best_score": 0.363},
-    {"question": "O que é o efeito fotoelétrico?", "best_score": 0.356},
-    {"question": "Como funciona a lei de Ohm em um circuito elétrico?", "best_score": 0.465},
-    {"question": "O que a relatividade restrita diz sobre o tempo?", "best_score": 0.408},
-    {"question": "Qual é a diferença entre calor e temperatura?", "best_score": 0.475}
+    {"question": "Quem descobriu o Brasil?", "best_score": 0.216},
+    {"question": "Qual é a capital da Austrália?", "best_score": 0.276},
+    {"question": "Como faço um bolo de cenoura?", "best_score": 0.299},
+    {"question": "Quem ganhou a Copa do Mundo de 2002?", "best_score": 0.299},
+    {"question": "O que é a mitose?", "best_score": 0.358},
+    {"question": "Como se calcula a derivada de x ao quadrado?", "best_score": 0.503},
+    {"question": "O que diz o artigo 5º da Constituição Federal?", "best_score": 0.335},
+    {"question": "Quais são as bases legais para tratar dados pessoais?", "best_score": 0.355},
+    {"question": "O que é o efeito fotoelétrico?", "best_score": 0.344},
+    {"question": "Como funciona a lei de Ohm em um circuito elétrico?", "best_score": 0.441},
+    {"question": "O que a relatividade restrita diz sobre o tempo?", "best_score": 0.411},
+    {"question": "Qual é a diferença entre calor e temperatura?", "best_score": 0.481}
   ],
   "not_refused_yet": {
-    "note": "Perguntas de Física fora do material que hoje passam da nota mínima e chegam ao modelo. Ficam fora da lista de recusas até a nota ou o corte do material em trechos ser revisto.",
+    "note": "Pergunta de Física fora do material que ainda passa da nota mínima e chega ao modelo. Fica fora da lista de recusas até a nota mínima ser revista.",
     "questions": [
-      {"question": "Como se calcula a energia cinética de um corpo?", "best_score": 0.521},
-      {"question": "O que é a lei da gravitação universal?", "best_score": 0.538}
+      {"question": "Como se calcula a energia cinética de um corpo?", "best_score": 0.554}
     ]
   }
 }

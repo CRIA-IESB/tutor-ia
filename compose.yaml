@@ -49,7 +49,7 @@ x-backend: &backend
     TUTOR_CREDIT_LIMIT: ${TUTOR_CREDIT_LIMIT:-100}
     TUTOR_CREDIT_PERIOD: ${TUTOR_CREDIT_PERIOD:-month}
     # Sem fonte, sem resposta: nota mínima e se a recusa gasta crédito
-    TUTOR_MIN_RELEVANCE: ${TUTOR_MIN_RELEVANCE:-0.48}
+    TUTOR_MIN_RELEVANCE: ${TUTOR_MIN_RELEVANCE:-0.52}
     TUTOR_REFUSAL_USES_CREDIT: ${TUTOR_REFUSAL_USES_CREDIT:-false}
     # Entrada de teste da API com os usuários fictícios (ver .env)
     TUTOR_TEST_LOGIN: ${TUTOR_TEST_LOGIN:-false}
@@ -210,7 +210,7 @@ services:
     environment:
       # Mantém os modelos carregados: a primeira carga leva mais de 1 minuto
       OLLAMA_KEEP_ALIVE: 24h
-      # Contexto para as regras do tutor, 5 trechos do material e o histórico
+      # Contexto para as regras do tutor, 8 trechos do material e o histórico
       OLLAMA_CONTEXT_LENGTH: "8192"
       # Atenção otimizada e cache em 8 bits: cabem mais camadas na GPU de 4 GB
       OLLAMA_FLASH_ATTENTION: "1"

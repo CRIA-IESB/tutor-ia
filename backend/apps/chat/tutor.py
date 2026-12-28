@@ -50,7 +50,7 @@ from .usage import record_usage
 
 # Trechos e mensagens anteriores que entram em cada pergunta. Somados às
 # regras e à resposta, cabem nos 8.192 tokens do modelo de desenvolvimento.
-CONTEXT_CHUNKS = 5
+CONTEXT_CHUNKS = 8
 HISTORY_MESSAGES = 6
 MAX_QUESTION_LENGTH = 2000
 MAX_REPLY_TOKENS = 800

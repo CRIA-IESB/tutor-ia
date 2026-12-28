@@ -16,7 +16,7 @@ from apps.materials.models import Material, Subject
 from apps.materials.services import review_material, set_material_active
 from apps.speech.models import Transcription
 
-from .chunking import split_into_chunks
+from .chunking import is_title, split_into_chunks
 from .embeddings import embed_texts
 from .extraction import ExtractionError, extract_text
 from .management.commands.index_fictitious_materials import (
@@ -104,6 +104,94 @@ class ChunkingTests(SimpleTestCase):
     def test_overlap_must_be_smaller_than_size(self):
         with self.assertRaises(ValueError):
             split_into_chunks('texto', size=100, overlap=100)
+
+    def test_each_heading_starts_a_chunk(self):
+        text = (
+            '# Aula 1\n\n## Média\n\nÉ a soma dividida pela quantidade.\n\n'
+            '## Mediana\nÉ o valor do meio.'
+        )
+        self.assertEqual(
+            split_into_chunks(text),
+            [
+                # Títulos seguidos ficam juntos
+                '# Aula 1\n\n## Média\n\nÉ a soma dividida pela quantidade.',
+                '## Mediana\nÉ o valor do meio.',
+            ],
+        )
+
+    def test_each_slide_is_a_chunk_with_its_notes(self):
+        text = (
+            '<!-- Slide number: 1 -->\n# Inércia\nO corpo mantém o estado.'
+            '\n\n### Notes:\nCitar o ônibus.\n\n'
+            '<!-- Slide number: 2 -->\n# Segunda lei\nF = m · a'
+        )
+        self.assertEqual(
+            split_into_chunks(text),
+            [
+                '# Inércia\nO corpo mantém o estado.'
+                '\n\n### Notes:\nCitar o ônibus.',
+                '# Segunda lei\nF = m · a',
+            ],
+        )
+
+    def test_pdf_titles_without_markup_start_a_chunk(self):
+        # A quebra de página (\\f) vem colada no título da página seguinte
+        text = (
+            'População e amostra\n\nPopulação é o conjunto de todos os\n'
+            'elementos.\n\n\fMedidas de dispersão\n\nAmplitude é a diferença.'
+        )
+        self.assertEqual(
+            split_into_chunks(text),
+            [
+                'População e amostra\n\nPopulação é o conjunto de todos os\n'
+                'elementos.',
+                'Medidas de dispersão\n\nAmplitude é a diferença.',
+            ],
+        )
+
+    def test_what_counts_as_a_title(self):
+        titles = [
+            '## Consentimento',
+            '## Consentimento\nTexto logo abaixo.',
+            'Medidas de dispersão',
+            'Índice',
+            '2.1 Variáveis aleatórias',
+            '1 INTRODUÇÃO',
+            '**Bases legais**',
+        ]
+        not_titles = [
+            'Moda é o valor que mais se repete.',
+            'Exemplos:',
+            'variável discreta',
+            '- Item da lista',
+            '    Idade = 20',
+            'Uma linha\nOutra linha',
+            '12',
+            '**',
+            'Palavra ' * 20,
+        ]
+        for block in titles:
+            with self.subTest(title=block):
+                self.assertTrue(is_title(block))
+        for block in not_titles:
+            with self.subTest(not_title=block):
+                self.assertFalse(is_title(block))
+
+    def test_code_comment_is_not_a_title(self):
+        code = '```\na = 1\n\n# soma os valores\n\nb = a + 1\n```'
+        text = f'## Exemplo\n\nVeja o código:\n\n{code}'
+        self.assertEqual(split_into_chunks(text), [text])
+
+    def test_long_section_repeats_its_title(self):
+        items = '\n\n'.join(f'{n}. ' + 'palavra ' * 20 for n in range(9))
+        chunks = split_into_chunks(
+            f'## Bases legais\n\n{items}', size=500, overlap=50
+        )
+        self.assertGreater(len(chunks), 1)
+        for chunk in chunks:
+            self.assertTrue(chunk.startswith('## Bases legais\n\n'))
+            self.assertLessEqual(len(chunk), 500)
+            self.assertIn('palavra', chunk)
 
 
 @override_settings(STORAGES=IN_MEMORY_STORAGES)
@@ -297,6 +385,9 @@ class IngestionFlowTests(MaterialTestMixin, TestCase):
         self.assertIsNotNone(job.finished_at)
         chunks = replace.call_args.args[1]
         self.assertIn('Todo corpo tende à inércia.', chunks[0])
+        # O título do material entra no vetor, mas não no trecho gravado
+        [embedded] = embed.call_args.args[0]
+        self.assertEqual(embedded, f'{self.material.title}\n{chunks[0]}')
 
     @patch(
         'apps.knowledge.tasks.embed_texts',
