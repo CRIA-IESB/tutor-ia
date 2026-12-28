@@ -560,10 +560,11 @@ def build_messages(
         }
         for message in history
     )
-    # Sem trechos o tutor já recusou antes (refuse_without_source)
+    # Sem trechos o tutor já recusou antes (refuse_without_source). Eles vão
+    # sem número: com "[4] Lista 1" antes do Exercício 1, o modelo tomava o
+    # número do trecho pelo do exercício
     excerpts = '\n\n'.join(
-        f'[{number}] {chunk["title"]}\n{chunk["text"]}'
-        for number, chunk in enumerate(chunks, start=1)
+        f'Material: {chunk["title"]}\n{chunk["text"]}' for chunk in chunks
     )
     asked = pending_question(history)
     speech = (

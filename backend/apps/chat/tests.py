@@ -483,7 +483,8 @@ class TutorTests(MongoTestCase):
         self.assertEqual(messages[1]['content'], 'Oi')
         question = messages[-1]['content']
         self.assertIn(
-            '[1] Aula 3 - Leis de Newton\nInércia é a tendência', question
+            'Material: Aula 3 - Leis de Newton\nInércia é a tendência',
+            question,
         )
         self.assertTrue(
             question.endswith(
