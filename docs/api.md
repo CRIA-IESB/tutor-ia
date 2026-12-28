@@ -239,7 +239,7 @@ A pergunta tem até 2.000 caracteres. Volta `201`:
 }
 ```
 
-**Sem fonte, sem resposta (S3-02):** quando nenhum trecho do material chega à nota mínima de relevância, o tutor recusa sem chamar o modelo. A volta é a mesma, com `"grounded": false`, `"sources": []` e o texto de recusa em `content`:
+**Sem fonte, sem resposta (S3-02):** quando nenhum trecho do material chega à nota mínima de relevância, o tutor recusa com um texto fixo. No meio da conversa, falas curtas que respondem ao tutor ("não sei", "2000 N") são buscadas junto da troca anterior e não são recusadas por serem curtas. A volta é a mesma, com `"grounded": false`, `"sources": []` e o texto de recusa em `content`:
 
 > Não encontrei esse assunto nos materiais de Física I, e eu só respondo com base neles. A sua pergunta ficou registrada para o professor.
 

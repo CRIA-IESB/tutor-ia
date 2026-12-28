@@ -32,6 +32,7 @@ from .exam_practice import (
     start_exam_practice,
 )
 from .feedback import rate_reply
+from .follow_up import last_question, previous_exchange
 from .llm import ChatCompletion, InvalidCompletionError, complete_chat
 from .message_store import (
     RETENTION_INDEX,
@@ -64,6 +65,7 @@ from .tutor import (
     answer_question,
     build_messages,
     credit_period_start,
+    own_words,
     remaining_credits,
 )
 
@@ -484,7 +486,10 @@ class TutorTests(MongoTestCase):
             '[1] Aula 3 - Leis de Newton\nInércia é a tendência', question
         )
         self.assertTrue(
-            question.endswith('Pergunta do aluno: O que é inércia?')
+            question.endswith(
+                'Sua última pergunta ao aluno: Qual a dúvida?\n'
+                'Fala do aluno: O que é inércia?'
+            )
         )
 
     def test_new_conversation_starts_in_socratic_mode(
@@ -570,7 +575,7 @@ class TutorTests(MongoTestCase):
         self.assertNotIn('não corrija direto', system)
         # O lembrete perto da pergunta repete a conferência
         self.assertIn(
-            'certo, parcialmente certo ou errado', messages[-1]['content']
+            'certa, parcialmente certa ou errada', messages[-1]['content']
         )
 
     def test_each_mode_has_its_rules_and_checklist(
@@ -881,6 +886,226 @@ class TutorTests(MongoTestCase):
         answer_question(self.conversation, 'Quem descobriu o Brasil?')
         answer_question(self.conversation, 'E a capital da Austrália?')
         self.assertEqual(TeacherAlert.objects.count(), 1)
+
+
+CONTINUES = ChatCompletion('CONTINUA', 'modelo-teste', 200, 3)
+NEW_TOPIC = ChatCompletion('NOVA', 'modelo-teste', 200, 2)
+LOW_SCORE = [{**CHUNKS[0], 'score': 0.31}]
+
+
+@patch('apps.chat.follow_up.complete_chat', return_value=CONTINUES)
+@patch('apps.chat.tutor.complete_chat', return_value=COMPLETION)
+@patch('apps.chat.tutor.search_chunks', side_effect=[LOW_SCORE, CHUNKS])
+@patch('apps.chat.tutor.embed_texts', return_value=[[0.1, 0.2]])
+class FollowUpTests(MongoTestCase):
+    """Fala que continua a conversa, com os serviços simulados.
+
+    A busca da fala sozinha dá nota baixa; a segunda busca, com a troca
+    anterior, encontra o trecho.
+    """
+
+    def setUp(self):
+        super().setUp()
+        Consent.objects.create(
+            user=self.conversation.student,
+            purpose=Consent.Purpose.SERVICE_USE,
+            terms_version='1.0',
+        )
+
+    def add_exchange(self):
+        add_message(self.conversation, Author.STUDENT, 'O que é inércia?')
+        add_message(
+            self.conversation,
+            Author.TUTOR,
+            'Vamos lá! O que acontece quando o ônibus freia?',
+            sources=CHUNKS,
+        )
+
+    def test_short_answer_is_not_refused(self, embed, search, complete, check):
+        self.add_exchange()
+        reply = answer_question(self.conversation, 'não sei')
+
+        self.assertTrue(reply.grounded)
+        self.assertEqual(reply.text, COMPLETION.text)
+        self.assertFalse(TeacherAlert.objects.exists())
+        # A segunda busca leva a troca anterior junto da fala
+        self.assertEqual(
+            [call.args[0] for call in embed.call_args_list],
+            [
+                ['não sei'],
+                [
+                    'O que é inércia?\n'
+                    'Vamos lá! O que acontece quando o ônibus freia?\n'
+                    'não sei'
+                ],
+            ],
+        )
+        # O modelo classifica a fala diante da pergunta que ela responde
+        self.assertEqual(
+            check.call_args.args[0][-1]['content'],
+            'Tutor: O que acontece quando o ônibus freia?\nAluno: não sei',
+        )
+
+    def test_model_sees_the_question_being_answered(
+        self, embed, search, complete, check
+    ):
+        """A fala do aluno vai como resposta, e não como pergunta nova."""
+        self.add_exchange()
+        answer_question(self.conversation, 'não sei')
+        prompt = complete.call_args.args[0][-1]['content']
+        self.assertTrue(
+            prompt.endswith(
+                'Sua última pergunta ao aluno: O que acontece quando o '
+                'ônibus freia?\nFala do aluno: não sei'
+            )
+        )
+        self.assertNotIn('Pergunta do aluno', prompt)
+
+    def test_teacher_speech_is_not_a_question_of_the_tutor(
+        self, embed, search, complete, check
+    ):
+        self.add_exchange()
+        add_message(self.conversation, Author.TEACHER, 'Viu a aula 3?')
+        answer_question(self.conversation, 'Vi sim, obrigado!')
+        prompt = complete.call_args.args[0][-1]['content']
+        self.assertIn('Pergunta do aluno: Vi sim, obrigado!', prompt)
+
+    def test_check_tokens_go_into_the_cost(
+        self, embed, search, complete, check
+    ):
+        self.add_exchange()
+        answer_question(self.conversation, 'não sei')
+        usage = InteractionUsage.objects.get()
+        self.assertEqual(
+            (usage.input_tokens, usage.output_tokens), (1200 + 200, 80 + 3)
+        )
+
+    def test_new_topic_is_refused_in_the_middle_of_the_conversation(
+        self, embed, search, complete, check
+    ):
+        check.return_value = NEW_TOPIC
+        self.add_exchange()
+        reply = answer_question(self.conversation, 'Quem descobriu o Brasil?')
+
+        complete.assert_not_called()
+        self.assertFalse(reply.grounded)
+        self.assertEqual(
+            reply.text, NO_SOURCE_REPLY.format(subject='Física I')
+        )
+        self.assertEqual(TeacherAlert.objects.get().best_score, 0.31)
+        usage = InteractionUsage.objects.get()
+        self.assertEqual(usage.message_id, reply.message_id)
+        self.assertEqual((usage.input_tokens, usage.output_tokens), (200, 2))
+
+    def test_follow_up_without_source_is_still_refused(
+        self, embed, search, complete, check
+    ):
+        """Continuar a conversa não dispensa o trecho do material."""
+        search.side_effect = [LOW_SCORE, LOW_SCORE]
+        self.add_exchange()
+        reply = answer_question(self.conversation, 'não sei')
+        complete.assert_not_called()
+        self.assertFalse(reply.grounded)
+
+    def test_first_question_is_refused_only_by_the_code(
+        self, embed, search, complete, check
+    ):
+        reply = answer_question(self.conversation, 'Quem descobriu o Brasil?')
+        self.assertFalse(reply.grounded)
+        check.assert_not_called()
+
+    def test_question_with_source_is_not_checked(
+        self, embed, search, complete, check
+    ):
+        search.side_effect = [CHUNKS]
+        self.add_exchange()
+        answer_question(self.conversation, 'E a segunda lei?')
+        check.assert_not_called()
+
+    def test_check_without_text_counts_as_follow_up(
+        self, embed, search, complete, check
+    ):
+        check.side_effect = InvalidCompletionError('sem texto')
+        self.add_exchange()
+        with self.assertLogs('apps.chat.follow_up', 'WARNING'):
+            reply = answer_question(self.conversation, 'não sei')
+        self.assertTrue(reply.grounded)
+
+    def test_check_failure_saves_nothing(self, embed, search, complete, check):
+        check.side_effect = httpx.ConnectError('fora do ar')
+        self.add_exchange()
+        with self.assertRaises(TutorUnavailableError):
+            answer_question(self.conversation, 'não sei')
+        self.assertEqual(len(list_messages(self.conversation)), 2)
+        self.assertFalse(TeacherAlert.objects.exists())
+
+    def test_exam_topics_can_be_chosen_by_number(
+        self, embed, search, complete, check
+    ):
+        # A lista de tópicos do treino pela prova é gravada sem fontes
+        add_message(
+            self.conversation,
+            Author.TUTOR,
+            '1. Leis de Newton\n2. Atrito\n\nQual você quer estudar?',
+        )
+        reply = answer_question(self.conversation, '2')
+        self.assertTrue(reply.grounded)
+        self.assertIn('2. Atrito', embed.call_args.args[0][0])
+
+    def test_refusals_do_not_hide_the_exchange(
+        self, embed, search, complete, check
+    ):
+        self.assertIsNone(previous_exchange([]))
+        self.add_exchange()
+        add_message(self.conversation, Author.STUDENT, 'Conta uma piada')
+        add_message(self.conversation, Author.TUTOR, 'Recusa', sources=[])
+        exchange = previous_exchange(list_messages(self.conversation))
+        self.assertEqual(exchange.student, 'O que é inércia?')
+
+        only_refusal = list_messages(self.conversation)[2:]
+        self.assertIsNone(previous_exchange(only_refusal))
+
+    def test_reply_is_saved_without_speaker_labels(
+        self, embed, search, complete, check
+    ):
+        complete.return_value = ChatCompletion(
+            'Aluno: não sei\n\nTutor: Pense no ônibus.', 'modelo', 10, 5
+        )
+        self.add_exchange()
+        reply = answer_question(self.conversation, 'não sei')
+        self.assertEqual(reply.text, 'Pense no ônibus.')
+        self.assertEqual(
+            list_messages(self.conversation)[-1]['content'], 'Pense no ônibus.'
+        )
+
+
+class ReplyTextTests(SimpleTestCase):
+    def test_speaker_labels_are_removed(self):
+        cases = {
+            'Pense no ônibus.': 'Pense no ônibus.',
+            'Tutor: Pense no ônibus.': 'Pense no ônibus.',
+            '**Tutor:** Pense no ônibus.': 'Pense no ônibus.',
+            'Aluno: não sei\n\nTutor: Pense.\n\nE agora?': (
+                'Pense.\n\nE agora?'
+            ),
+            # A fala que o modelo inventa para o aluno fica de fora
+            'Pense.\n\nPergunta do aluno: Caso 1': 'Pense.',
+            'Tutor: Pense.\nAluno: Já sei!\nTutor: Isso.': 'Pense.',
+            # No meio da frase não é nome de quem fala
+            'O papel do tutor: ajudar.': 'O papel do tutor: ajudar.',
+            # Só a pergunta repetida: melhor do que uma resposta vazia
+            'Aluno: não sei': 'Aluno: não sei',
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(own_words(text), expected)
+
+    def test_last_question_of_the_tutor(self):
+        self.assertEqual(
+            last_question('Isso! Quanto é 10 // 4? Pense com calma.'),
+            'Quanto é 10 // 4?',
+        )
+        self.assertEqual(last_question('Pense com calma.'), 'Pense com calma.')
 
 
 class AlertTests(MongoTestCase):

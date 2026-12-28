@@ -19,17 +19,24 @@ def interaction_cost(input_tokens, output_tokens):
     return cost.quantize(Decimal('0.000001'))
 
 
-def record_usage(conversation, message_id, completion):
-    """Registra os tokens e o custo da resposta do tutor."""
+def record_usage(conversation, message_id, completion, check=None):
+    """Registra os tokens e o custo da resposta do tutor.
+
+    check é a chamada curta que decide se a fala continua a conversa
+    (follow_up.py), quando houve: os tokens dela somam na interação.
+    """
+    input_tokens = completion.input_tokens
+    output_tokens = completion.output_tokens
+    if check:
+        input_tokens += check.input_tokens
+        output_tokens += check.output_tokens
     return InteractionUsage.objects.create(
         conversation=conversation,
         message_id=str(message_id),
         model=completion.model,
-        input_tokens=completion.input_tokens,
-        output_tokens=completion.output_tokens,
-        cost_usd=interaction_cost(
-            completion.input_tokens, completion.output_tokens
-        ),
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        cost_usd=interaction_cost(input_tokens, output_tokens),
     )
 
 
