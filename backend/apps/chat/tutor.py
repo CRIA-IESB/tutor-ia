@@ -377,7 +377,9 @@ def follow_up_chunks(conversation, history, question):
     exchange = previous_exchange(history)
     if exchange is None:
         return [], None
-    continues, check = check_follow_up(exchange, question)
+    continues, check = check_follow_up(
+        conversation.subject.name, exchange, question
+    )
     if not continues:
         return [], check
     found = find_chunks(conversation, search_text(exchange, question))

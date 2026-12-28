@@ -30,19 +30,50 @@ Você classifica a fala de um aluno numa conversa com o tutor.
 Responda só com uma palavra:
 CONTINUA - a fala responde à pergunta do tutor (certa ou errada, mesmo \
 curta), diz que não sabe, pede a resposta, dica, exemplo ou outra \
-explicação, ou só faz sentido junto da conversa.
+explicação, fala de um termo da matéria, ou só faz sentido junto da \
+conversa.
 NOVA - a fala é uma pergunta ou um pedido completo sobre outro assunto, \
-que se entende sem a conversa."""
+fora da matéria, que se entende sem a conversa."""
 
-EXCHANGE = 'Tutor: {tutor}\nAluno: {student}'
+# A matéria e a fala anterior do aluno dizem ao modelo do que se trata: sem
+# elas, "execução de contrato" parecia assunto novo numa conversa de LGPD
+SITUATION = """\
+Matéria: {subject}
+Antes, o aluno disse: {before}
+Tutor: {tutor}
+Aluno: {student}"""
 
-# Exemplos (fala do tutor, fala do aluno, classificação), de assuntos que
-# não são os das matérias, para o modelo não se prender ao tema
+# Exemplos (matéria, fala anterior do aluno, fala do tutor, fala do aluno,
+# classificação), de assuntos que não são os das matérias de teste
 EXAMPLES = [
-    ('Por que o gelo boia na água?', 'sei lá', 'CONTINUA'),
-    ('Que gás a planta absorve?', 'quem inventou o avião?', NEW_TOPIC),
-    ('Quantos lados tem essa figura?', '4', 'CONTINUA'),
-    ('Quem narra o conto?', 'faz uma música pra mim', NEW_TOPIC),
+    (
+        'Ciências',
+        'por que o gelo boia?',
+        'O gelo é mais ou menos denso que a água?',
+        'sei lá',
+        'CONTINUA',
+    ),
+    (
+        'Ciências',
+        'o que é fotossíntese?',
+        'Que gás a planta absorve?',
+        'quem inventou o avião?',
+        NEW_TOPIC,
+    ),
+    (
+        'Geometria',
+        'o que é um polígono?',
+        'Quantos lados tem essa figura?',
+        'ângulo reto',
+        'CONTINUA',
+    ),
+    (
+        'Literatura',
+        'quem é o narrador?',
+        'Quem narra o conto?',
+        'faz uma música pra mim',
+        NEW_TOPIC,
+    ),
 ]
 
 SENTENCE_END = re.compile(r'(?<=[.!?])\s+')
@@ -104,7 +135,14 @@ def pending_question(history):
     return question if question.endswith('?') else ''
 
 
-def check_follow_up(exchange, question):
+def describe(subject, before, tutor, student):
+    """A situação que o modelo classifica, em texto."""
+    return SITUATION.format(
+        subject=subject, before=before or '-', tutor=tutor, student=student
+    )
+
+
+def check_follow_up(subject, exchange, question):
     """Pergunta ao modelo se a fala continua a conversa.
 
     Devolve a decisão e a resposta do modelo, para registrar os tokens. Se
@@ -113,12 +151,11 @@ def check_follow_up(exchange, question):
     tutor tratar um desvio, e a fala ainda precisa de trecho do material.
     """
     messages = [{'role': 'system', 'content': PROMPT}]
-    for tutor, student, label in EXAMPLES:
-        content = EXCHANGE.format(tutor=tutor, student=student)
-        messages.append({'role': 'user', 'content': content})
+    for *situation, label in EXAMPLES:
+        messages.append({'role': 'user', 'content': describe(*situation)})
         messages.append({'role': 'assistant', 'content': label})
-    content = EXCHANGE.format(
-        tutor=last_questions(exchange.reply), student=question
+    content = describe(
+        subject, exchange.student, last_questions(exchange.reply), question
     )
     messages.append({'role': 'user', 'content': content})
     try:

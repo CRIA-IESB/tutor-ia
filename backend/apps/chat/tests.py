@@ -943,7 +943,10 @@ class FollowUpTests(MongoTestCase):
         # O modelo classifica a fala diante da pergunta que ela responde
         self.assertEqual(
             check.call_args.args[0][-1]['content'],
-            'Tutor: O que acontece quando o ônibus freia?\nAluno: não sei',
+            'Matéria: Física I\n'
+            'Antes, o aluno disse: O que é inércia?\n'
+            'Tutor: O que acontece quando o ônibus freia?\n'
+            'Aluno: não sei',
         )
 
     def test_model_sees_the_question_being_answered(
