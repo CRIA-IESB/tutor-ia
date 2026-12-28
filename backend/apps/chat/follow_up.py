@@ -81,12 +81,18 @@ def previous_exchange(history):
     return None
 
 
-def last_question(text):
-    """A última pergunta da fala do tutor, que é a que o aluno responde."""
-    for sentence in reversed(SENTENCE_END.split(text.strip())):
-        if sentence.endswith('?'):
-            return sentence
-    return text[-TUTOR_TAIL:]
+def last_questions(text):
+    """As duas últimas perguntas da fala do tutor, ou o fim dela.
+
+    O tutor às vezes emenda duas ("Qual base legal se aplica? Por quê?"), e
+    o aluno pode responder só à primeira.
+    """
+    questions = [
+        sentence
+        for sentence in SENTENCE_END.split(text.strip())
+        if sentence.endswith('?')
+    ]
+    return ' '.join(questions[-2:]) or text[-TUTOR_TAIL:]
 
 
 def pending_question(history):
@@ -94,7 +100,7 @@ def pending_question(history):
     exchange = previous_exchange(history)
     if exchange is None or exchange.author != Author.TUTOR:
         return ''
-    question = last_question(exchange.reply)
+    question = last_questions(exchange.reply)
     return question if question.endswith('?') else ''
 
 
@@ -112,7 +118,7 @@ def check_follow_up(exchange, question):
         messages.append({'role': 'user', 'content': content})
         messages.append({'role': 'assistant', 'content': label})
     content = EXCHANGE.format(
-        tutor=last_question(exchange.reply), student=question
+        tutor=last_questions(exchange.reply), student=question
     )
     messages.append({'role': 'user', 'content': content})
     try:

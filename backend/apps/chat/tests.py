@@ -32,7 +32,7 @@ from .exam_practice import (
     start_exam_practice,
 )
 from .feedback import rate_reply
-from .follow_up import last_question, previous_exchange
+from .follow_up import last_questions, previous_exchange
 from .llm import ChatCompletion, InvalidCompletionError, complete_chat
 from .message_store import (
     RETENTION_INDEX,
@@ -1100,12 +1100,18 @@ class ReplyTextTests(SimpleTestCase):
             with self.subTest(text=text):
                 self.assertEqual(own_words(text), expected)
 
-    def test_last_question_of_the_tutor(self):
-        self.assertEqual(
-            last_question('Isso! Quanto é 10 // 4? Pense com calma.'),
-            'Quanto é 10 // 4?',
-        )
-        self.assertEqual(last_question('Pense com calma.'), 'Pense com calma.')
+    def test_last_questions_of_the_tutor(self):
+        cases = {
+            'Isso! Quanto é 10 // 4? Pense com calma.': 'Quanto é 10 // 4?',
+            # O aluno pode responder só à primeira das duas
+            'Tudo bem? Vamos lá. Qual base legal se aplica? Por quê?': (
+                'Qual base legal se aplica? Por quê?'
+            ),
+            'Pense com calma.': 'Pense com calma.',
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(last_questions(text), expected)
 
 
 class AlertTests(MongoTestCase):
