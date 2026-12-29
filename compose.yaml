@@ -22,6 +22,8 @@ x-backend: &backend
     DB_PORT: "1433"
     DB_EXTRA_PARAMS: ${DB_EXTRA_PARAMS:-TrustServerCertificate=yes}
     STORAGE_ENDPOINT_URL: http://rustfs:9000
+    # Endereço que o navegador usa para abrir o arquivo de um material
+    STORAGE_PUBLIC_ENDPOINT_URL: http://127.0.0.1:${STORAGE_API_PORT:-9100}
     STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
     STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY}
     STORAGE_BUCKET: ${STORAGE_BUCKET:-tutor-materials}

@@ -1,11 +1,35 @@
+from functools import lru_cache
+
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+from storages.backends.s3 import S3Storage
 
 from apps.knowledge.models import IngestionJob
 from apps.knowledge.tasks import ingest_material, remove_material_from_index
 
 from .models import Material
+
+
+@lru_cache(maxsize=2)
+def public_storage(endpoint_url):
+    """Armazenamento que assina links no endereço que o navegador abre.
+
+    A assinatura do S3 inclui o endereço, então não dá para trocar o
+    endereço de um link já pronto: ele precisa ser assinado de novo.
+    Assinar não faz chamada de rede.
+    """
+    options = settings.STORAGES['default']['OPTIONS']
+    return S3Storage(**{**options, 'endpoint_url': endpoint_url})
+
+
+def browser_file_url(material):
+    """Link do arquivo do material, para o navegador do usuário abrir."""
+    endpoint_url = settings.STORAGE_PUBLIC_ENDPOINT_URL
+    if not endpoint_url or not isinstance(material.file.storage, S3Storage):
+        return material.file.url
+    return public_storage(endpoint_url).url(material.file.name)
 
 
 def review_material(material, reviewer, status, reason=''):

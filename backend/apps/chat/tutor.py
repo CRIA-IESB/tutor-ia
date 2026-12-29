@@ -27,6 +27,7 @@ from apps.accounts.models import Consent
 from apps.knowledge.embeddings import embed_texts
 from apps.knowledge.vector_store import search_chunks
 from apps.materials.models import Material
+from apps.materials.services import browser_file_url
 
 from .alerts import open_alert
 from .llm import InvalidCompletionError, complete_chat
@@ -444,7 +445,7 @@ def cite_sources(chunks, approved=None):
             'material_id': material_id,
             'title': title,
             'url': (
-                approved[material_id].file.url
+                browser_file_url(approved[material_id])
                 if material_id in approved
                 else None
             ),

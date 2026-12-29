@@ -65,6 +65,9 @@
 .md .md-fontes summary { cursor: pointer; color: #9b2640; width: fit-content; }
 [data-theme="dark"] .md .md-fontes summary { color: #ff8a98; }
 .md .md-fontes summary:hover { text-decoration: underline; }
+.md .md-fontes a { color: #9b2640; text-decoration: underline; text-underline-offset: 2px; }
+.md .md-fontes a:hover { text-decoration-thickness: 2px; }
+[data-theme="dark"] .md .md-fontes a { color: #ff8a98; }
 .md .md-trecho { margin: 6px 0 8px; padding: 9px 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 11px; line-height: 1.55; }
 
 /* Espera da resposta: três pontos animados */

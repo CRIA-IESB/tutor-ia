@@ -156,6 +156,14 @@
     return `${message.content}\n\nFontes do material:\n${titles.join('\n')}`;
   }
 
+  // Fontes que têm link, no formato que o markdown.js usa para abrir o
+  // material. O link vem null quando o material saiu do ar: fica só o título
+  function sourceLinks(message) {
+    return (message.sources || [])
+      .filter((source) => source.url)
+      .map((source) => ({ titulo: source.title, url: source.url }));
+  }
+
   // Linha do histórico, com a mesma estrutura que o tutor.php entregava
   function messageRow(message) {
     const fromStudent = message.author === 'student';
@@ -179,7 +187,7 @@
       row.dataset.respostaId = message.id;
       row.dataset.avaliacao = RATING_ON_PAGE[message.rating] || '';
       body.dataset.md = '1';
-      window.renderMarkdown(body, withSources(message), []);
+      window.renderMarkdown(body, withSources(message), sourceLinks(message));
     }
 
     bubble.append(body);
@@ -315,7 +323,11 @@
         { question: pergunta }
       );
       showCredits(data.credits);
-      return { resposta: withSources(data.reply), resposta_id: data.reply.id };
+      return {
+        resposta: withSources(data.reply),
+        resposta_id: data.reply.id,
+        fontes: sourceLinks(data.reply),
+      };
     },
 
     async avaliar({ resposta_id: messageId, avaliacao }) {

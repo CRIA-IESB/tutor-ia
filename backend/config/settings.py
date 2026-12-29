@@ -168,6 +168,11 @@ STORAGES = {
     },
 }
 
+# Endereço do armazenamento visto pelo navegador, usado só para assinar os
+# links dos materiais. Vazio: o mesmo do STORAGE_ENDPOINT_URL. No Docker
+# local o backend fala com http://rustfs:9000, que o navegador não alcança
+STORAGE_PUBLIC_ENDPOINT_URL = os.environ.get('STORAGE_PUBLIC_ENDPOINT_URL', '')
+
 # MongoDB: mensagens das conversas
 MONGO_HOST = os.environ['MONGO_HOST']
 MONGO_PORT = int(os.environ.get('MONGO_PORT', '27017'))

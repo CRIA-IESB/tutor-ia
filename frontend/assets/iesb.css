@@ -104,7 +104,7 @@ body { font-family: var(--iesb-fonte); }
 [data-theme="dark"] { --bubble-bg: #2c2c2e; }  /* a bolha do tutor ficava clara com letra clara */
 [data-theme="dark"] :is(.assistant-row .bubble > strong, .button-outline, .text-button, .eyebrow, .demo-pill, .preview-pill,
   .modo-troca button[aria-pressed="false"], .jarvis-barra button[aria-pressed="false"],
-  .btn-professor, .md .md-cita, .md .md-fontes strong, .md .md-fontes summary) { color: #ff8f8f; }
+  .btn-professor, .md .md-cita, .md .md-fontes strong, .md .md-fontes summary, .md .md-fontes a) { color: #ff8f8f; }
 .tema-botao { margin-top: 10px; width: 100%; }
 .tema-botao + form .logout { width: 100%; }
 @media (max-width: 760px) {
