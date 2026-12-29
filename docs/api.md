@@ -243,6 +243,8 @@ A pergunta tem até 2.000 caracteres. Volta `201`:
 
 > Não encontrei esse assunto nos materiais de Física I, e eu só respondo com base neles. A sua pergunta ficou registrada para o professor.
 
+Saudação, agradecimento e despedida ("oi", "obrigado!", "tchau") têm uma resposta pronta do tutor, com `"grounded": true` e `"sources": []`: não gastam crédito, não abrem aviso e não viram o título da conversa.
+
 A recusa fica no histórico e abre um aviso na fila do professor. Por enquanto ela **não gasta crédito** (o saldo em `credits` não muda). **(em aberto)** Se o Pablo decidir que gasta, muda só a configuração, não o formato.
 
 Erros: `400` (pergunta vazia ou longa demais), `403 consent_required`, `404`, `429 credit_limit_reached` e `503 tutor_unavailable`. Em todos eles nada é gravado: o histórico não fica com pergunta sem resposta.

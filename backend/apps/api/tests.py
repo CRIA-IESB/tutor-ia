@@ -432,6 +432,20 @@ class QuestionTests(ApiTestCase):
         self.conversation.refresh_from_db()
         self.assertEqual(self.conversation.title, 'Primeira pergunta')
 
+    def test_greeting_is_not_the_title(self, embed, search, complete):
+        response = self.send('post', self.url, {'question': 'oi'})
+        self.assertEqual(response.status_code, 201)
+        body = response.json()
+        self.assertTrue(body['reply']['grounded'])
+        self.assertEqual(body['reply']['sources'], [])
+        self.assertEqual(body['credits']['remaining'], 100)
+        self.conversation.refresh_from_db()
+        self.assertEqual(self.conversation.title, '')
+
+        self.send('post', self.url, {'question': 'O que é inércia?'})
+        self.conversation.refresh_from_db()
+        self.assertEqual(self.conversation.title, 'O que é inércia?')
+
     def test_reply_without_chunks_is_not_grounded(
         self, embed, search, complete
     ):

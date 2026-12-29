@@ -95,8 +95,9 @@ def previous_exchange(history):
     """A troca que a fala do aluno pode continuar, ou None.
 
     É a última fala do tutor ou do professor, com a do aluno que veio
-    antes dela (vazia se não houver). Pula as recusas por falta de fonte
-    (gravadas com a lista de fontes vazia), que não puxam assunto.
+    antes dela (vazia se não houver). Pula as recusas por falta de fonte e
+    as respostas a "oi" e "obrigado" (gravadas com a lista de fontes vazia),
+    que não puxam assunto.
     """
     for position in range(len(history) - 1, -1, -1):
         message = history[position]

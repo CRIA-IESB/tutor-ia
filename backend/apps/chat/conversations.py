@@ -5,6 +5,7 @@ from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from apps.materials.classrooms import is_enabled, student_classroom
 
 from .models import Conversation, StudyObjective
+from .small_talk import small_talk_kind
 
 # Tamanho do título tirado da primeira pergunta
 TITLE_LENGTH = 60
@@ -43,8 +44,11 @@ def title_from_question(question):
 
 
 def name_after_first_question(conversation, question):
-    """Conversa ainda sem título ganha o começo da primeira pergunta."""
-    if conversation.title:
+    """Conversa ainda sem título ganha o começo da primeira pergunta.
+
+    "Oi" não é pergunta: o título espera a próxima.
+    """
+    if conversation.title or small_talk_kind(question, opening=True):
         return
     title = title_from_question(question)
     # O filtro pelo título vazio evita trocar um título que já foi dado

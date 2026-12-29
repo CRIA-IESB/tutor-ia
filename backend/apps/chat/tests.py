@@ -50,6 +50,7 @@ from .models import (
     StudyObjective,
     TeacherAlert,
 )
+from .small_talk import SmallTalk, small_talk_kind
 from .tutor import (
     CONTEXT_CHUNKS,
     HISTORY_MESSAGES,
@@ -1080,6 +1081,133 @@ class FollowUpTests(MongoTestCase):
         self.assertEqual(reply.text, 'Pense no ônibus.')
         self.assertEqual(
             list_messages(self.conversation)[-1]['content'], 'Pense no ônibus.'
+        )
+
+
+@patch('apps.chat.follow_up.complete_chat', return_value=CONTINUES)
+@patch('apps.chat.tutor.complete_chat', return_value=COMPLETION)
+@patch('apps.chat.tutor.search_chunks', return_value=LOW_SCORE)
+@patch('apps.chat.tutor.embed_texts', return_value=[[0.1, 0.2]])
+class SmallTalkTests(MongoTestCase):
+    """O "oi" do aluno não é uma pergunta sem fonte."""
+
+    def setUp(self):
+        super().setUp()
+        Consent.objects.create(
+            user=self.conversation.student,
+            purpose=Consent.Purpose.SERVICE_USE,
+            terms_version='1.0',
+        )
+
+    def test_greeting_gets_a_greeting(self, embed, search, complete, check):
+        reply = answer_question(self.conversation, 'OI')
+
+        self.assertEqual(
+            reply.text,
+            'Olá! Sou o tutor de Física I. Qual assunto da matéria você '
+            'quer estudar?',
+        )
+        self.assertTrue(reply.grounded)
+        self.assertEqual(reply.sources, [])
+        for service in (embed, search, complete, check):
+            service.assert_not_called()
+        self.assertFalse(TeacherAlert.objects.exists())
+        self.assertFalse(InteractionUsage.objects.exists())
+        self.assertEqual(
+            remaining_credits(self.conversation.student_id),
+            settings.TUTOR_CREDIT_LIMIT,
+        )
+        # As duas mensagens ficam no histórico
+        self.assertEqual(
+            [m['content'] for m in list_messages(self.conversation)],
+            ['OI', reply.text],
+        )
+
+    def test_greeting_does_not_hide_the_real_question(
+        self, embed, search, complete, check
+    ):
+        """O aviso ao professor é a dúvida, e não o "oi"."""
+        answer_question(self.conversation, 'oi')
+        reply = answer_question(self.conversation, 'O que é uma patente?')
+
+        self.assertFalse(reply.grounded)
+        self.assertEqual(
+            TeacherAlert.objects.get().message_id, reply.message_id
+        )
+        # Depois do "oi" a recusa ainda é só do código (S3-02)
+        check.assert_not_called()
+
+    def test_greeting_resumes_the_open_question(
+        self, embed, search, complete, check
+    ):
+        add_message(self.conversation, Author.STUDENT, 'O que é inércia?')
+        add_message(
+            self.conversation,
+            Author.TUTOR,
+            'Vamos lá! O que acontece quando o ônibus freia?',
+            sources=CHUNKS,
+        )
+        reply = answer_question(self.conversation, 'oi')
+        self.assertEqual(
+            reply.text,
+            'Olá! Vamos continuar de onde paramos: O que acontece quando o '
+            'ônibus freia?',
+        )
+        # A troca que vale para a próxima fala continua sendo a da inércia
+        exchange = previous_exchange(list_messages(self.conversation))
+        self.assertEqual(exchange.student, 'O que é inércia?')
+
+    def test_greeting_with_a_question_gets_the_source(
+        self, embed, search, complete, check
+    ):
+        search.return_value = CHUNKS
+        reply = answer_question(self.conversation, 'Oi, o que é inércia?')
+        self.assertEqual(reply.text, COMPLETION.text)
+        self.assertTrue(reply.sources)
+
+    def test_agreement_in_the_conversation_is_an_answer(
+        self, embed, search, complete, check
+    ):
+        """No meio da conversa, "beleza" responde ao tutor."""
+        search.return_value = CHUNKS
+        add_message(self.conversation, Author.STUDENT, 'O que é inércia?')
+        add_message(self.conversation, Author.TUTOR, 'Vamos por partes?')
+        reply = answer_question(self.conversation, 'Beleza')
+        self.assertEqual(reply.text, COMPLETION.text)
+
+    def test_what_counts_as_small_talk(self, embed, search, complete, check):
+        cases = {
+            SmallTalk.GREETING: [
+                'oi',
+                'Oiii!!',
+                'oi 👋',
+                'Olá, tudo bem?',
+                'Bom dia, professora!',
+                'e aí, beleza?',
+            ],
+            SmallTalk.THANKS: [
+                'obrigado!',
+                'Muito obrigada pela ajuda',
+                'vlw',
+            ],
+            SmallTalk.GOODBYE: ['tchau', 'Obrigado, até mais!'],
+            None: [
+                'oi, o que é mediana?',
+                'tudo bem',
+                'não sei',
+                'oi 2+2',
+                'oitavo',
+                'valeu 7',
+                'até 5',
+                '👋',
+            ],
+        }
+        for kind, texts in cases.items():
+            for text in texts:
+                with self.subTest(text=text):
+                    self.assertEqual(small_talk_kind(text), kind)
+        self.assertEqual(
+            small_talk_kind('Tudo bem?', opening=True), SmallTalk.GREETING
         )
 
 
