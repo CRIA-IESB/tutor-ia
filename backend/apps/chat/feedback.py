@@ -17,6 +17,8 @@ def rate_reply(
 
     O aluno pode avaliar de novo: a avaliação anterior é substituída.
     Pedir ajuda ao professor vale mesmo sem dizer se a resposta foi útil.
+    Só muda o que veio na chamada: avaliar não apaga nem repete o pedido de
+    ajuda já feito, e pedir ajuda não apaga a avaliação.
     O pedido de ajuda e a avaliação "não útil" abrem um aviso ao professor
     (S3-03); com os dois, o aviso é o de pedido de ajuda.
     """
@@ -34,14 +36,15 @@ def rate_reply(
     if message is None or message['author'] != Author.TUTOR:
         raise ObjectDoesNotExist('Resposta do tutor não encontrada.')
 
+    changes = {'conversation': conversation}
+    if rating:
+        changes['rating'] = rating
+    if report_to_teacher:
+        changes['report_to_teacher'] = True
+    if comment:
+        changes['comment'] = comment
     feedback, _ = ReplyFeedback.objects.update_or_create(
-        message_id=message['id'],
-        defaults={
-            'conversation': conversation,
-            'rating': rating,
-            'report_to_teacher': report_to_teacher,
-            'comment': comment,
-        },
+        message_id=message['id'], defaults=changes
     )
     if report_to_teacher:
         reason = TeacherAlert.Reason.HELP_REQUEST

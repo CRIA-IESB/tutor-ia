@@ -2,6 +2,7 @@
 
 from django.conf import settings
 
+from apps.chat.conversations import title_from_question
 from apps.chat.message_store import Author, InputType
 from apps.chat.models import (
     Conversation,
@@ -111,8 +112,11 @@ def message_body(message, approved=None, rating=None):
     return body
 
 
-def alert_body(alert):
-    """Aviso na fila do professor, sem os textos da troca."""
+def alert_body(alert, question=''):
+    """Aviso na fila do professor, com o começo da pergunta que o gerou.
+
+    Passado o prazo de retenção não há mais pergunta, e topic vem vazio.
+    """
     conversation = alert.conversation
     classroom = alert.classroom
     return {
@@ -120,8 +124,7 @@ def alert_body(alert):
         'reason': choice(TeacherAlert.Reason, alert.reason),
         'status': choice(TeacherAlert.Status, alert.status),
         'student_name': display_name(conversation.student),
-        # O título da conversa é o começo da primeira pergunta
-        'topic': conversation.title,
+        'topic': title_from_question(question),
         'mode': choice(Conversation.Mode, conversation.mode),
         'classroom': {
             'id': classroom.pk,
@@ -137,22 +140,39 @@ def alert_body(alert):
 
 
 def alert_detail_body(alert, exchange):
-    """Aviso com a troca que o gerou e a resposta do professor, se houver.
+    """Aviso com a troca de cada dúvida e a resposta do professor."""
+    question = exchange['question']
+    reply = exchange['teacher_reply']
+    return {
+        **alert_body(alert, question['content'] if question else ''),
+        **exchange_body(exchange),
+        'teacher_reply': message_body(reply) if reply else None,
+        'other_exchanges': [
+            {
+                'reason': choice(TeacherAlert.Reason, other['reason']),
+                **exchange_body(other),
+            }
+            for other in exchange['others']
+        ],
+    }
+
+
+def exchange_body(exchange):
+    """A pergunta, a resposta do tutor e o comentário do aluno.
 
     A resposta do tutor some do MongoDB depois do prazo de retenção: aí
     pergunta e resposta vêm null.
     """
-    body = alert_body(alert)
     question = exchange['question']
     answer = exchange['answer']
-    body['question'] = message_body(question) if question else None
+    body = {
+        'question': message_body(question) if question else None,
+        'answer': None,
+        'comment': exchange['comment'] or None,
+    }
     if answer:
         body['answer'] = message_body(answer)
         body['answer']['grounded'] = bool(answer.get('sources'))
-    else:
-        body['answer'] = None
-    reply = exchange['teacher_reply']
-    body['teacher_reply'] = message_body(reply) if reply else None
     return body
 
 

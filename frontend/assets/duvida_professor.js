@@ -15,6 +15,36 @@
     return el ? (el.querySelector('.bubble > div')?.textContent || '').trim() : '';
   }
 
+  // Comentário opcional do aluno, que abre no clique do botão. Só na página
+  // do Django: o tutor.php não recebe esse campo
+  function formComentario(linha, enviar) {
+    const id = `comentario-professor-${linha.dataset.respostaId}`;
+    const form = document.createElement('form');
+    form.className = 'form-professor';
+    form.id = `form-${id}`;
+    form.hidden = true;
+    const rotulo = document.createElement('label');
+    rotulo.htmlFor = id;
+    rotulo.textContent = 'Quer explicar a sua dúvida? (opcional)';
+    const texto = document.createElement('textarea');
+    texto.id = id;
+    texto.rows = 3;
+    texto.maxLength = 1000;
+    texto.placeholder = 'Ex.: não entendi o segundo passo';
+    const ajuda = document.createElement('small');
+    ajuda.textContent = 'O professor recebe a sua pergunta, a resposta do tutor e este comentário.';
+    const confirmar = document.createElement('button');
+    confirmar.type = 'submit';
+    confirmar.className = 'btn-professor';
+    confirmar.textContent = 'Enviar ao professor';
+    form.append(rotulo, texto, ajuda, confirmar);
+    form.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      enviar(texto.value.trim());
+    });
+    return form;
+  }
+
   function adicionar(linha) {
     const bolha = linha.querySelector('.bubble');
     if (!bolha || bolha.querySelector('.btn-professor')) return;
@@ -25,7 +55,9 @@
     botao.type = 'button';
     botao.className = 'btn-professor';
     botao.textContent = 'Enviar dúvida ao professor';
-    botao.addEventListener('click', async () => {
+    let form = null;
+    const enviar = async (comentario) => {
+      if (form) form.hidden = true;
       botao.disabled = true;
       botao.textContent = 'Enviando...';
       const corpo = new URLSearchParams({
@@ -35,7 +67,7 @@
       try {
         if (window.tutorApi) {
           // Na página servida pelo Django, a ponte do api.js fala com a API
-          await window.tutorApi('professor', { resposta_id: linha.dataset.respostaId });
+          await window.tutorApi('professor', { resposta_id: linha.dataset.respostaId, comentario });
           botao.textContent = 'Dúvida enviada · a resposta do professor aparece nesta conversa';
           return;
         }
@@ -44,11 +76,26 @@
         botao.textContent = dados.ok ? 'Dúvida enviada · acompanhe em Minhas dúvidas' : 'Não foi possível enviar. Tente de novo';
         if (!dados.ok) botao.disabled = false;
       } catch (e) {
+        // O comentário continua no formulário, que reabre no clique
         botao.textContent = 'Não foi possível enviar. Tente de novo';
         botao.disabled = false;
+        botao.setAttribute('aria-expanded', 'false');
       }
-    });
+    };
     bolha.append(botao);
+    if (!window.tutorApi) {
+      botao.addEventListener('click', () => enviar(''));
+      return;
+    }
+    form = formComentario(linha, enviar);
+    botao.setAttribute('aria-expanded', 'false');
+    botao.setAttribute('aria-controls', form.id);
+    botao.addEventListener('click', () => {
+      form.hidden = !form.hidden;
+      botao.setAttribute('aria-expanded', String(!form.hidden));
+      if (!form.hidden) form.querySelector('textarea').focus();
+    });
+    bolha.append(form);
   }
 
   conversa.querySelectorAll('.assistant-row').forEach(adicionar);

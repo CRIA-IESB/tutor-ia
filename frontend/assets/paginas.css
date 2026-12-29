@@ -118,6 +118,28 @@
 }
 .btn-professor:disabled { cursor: default; opacity: .85; }
 [data-theme="dark"] .btn-professor { color: #ff8a98; }
+/* Comentário opcional do pedido de ajuda */
+.form-professor:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.form-professor label { font-weight: 700; }
+.form-professor textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.form-professor small { color: var(--muted); }
+.form-professor .btn-professor { margin-top: 2px; }
 
 /* Troca do modo no chat (oculto inicialmente, mantendo apenas Socrático) */
 .modo-troca { display: none !important; }

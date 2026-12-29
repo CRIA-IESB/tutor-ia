@@ -917,6 +917,16 @@ body[data-role="professor"] .topbar {
   font-size: 13px;
 }
 
+.prof-msg-student strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.prof-msg-student p {
+  margin: 0;
+  white-space: pre-line;
+}
+
 .prof-msg-bot-alert {
   background: var(--surface);
   border: 1px solid #E58A94;

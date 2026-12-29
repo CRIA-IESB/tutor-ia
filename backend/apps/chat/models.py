@@ -192,8 +192,8 @@ class TeacherAlert(models.Model):
     É a fila de dúvidas da turma (S3-03). Cada aviso aponta uma resposta
     do tutor; a pergunta é a mensagem do aluno logo antes dela. Os textos
     ficam só no MongoDB, com o prazo de retenção. Cada conversa tem no
-    máximo um aviso aberto: um novo gatilho na mesma conversa, com um
-    aviso ainda aberto, não entra de novo na fila (ver chat/alerts.py).
+    máximo um aviso aberto: enquanto ele não é tratado, as dúvidas novas da
+    conversa entram nele, em other_doubts (ver chat/alerts.py).
     """
 
     class Reason(models.TextChoices):
@@ -231,8 +231,9 @@ class TeacherAlert(models.Model):
         verbose_name='turma',
     )
     reason = models.CharField('motivo', max_length=20, choices=Reason)
-    # ID da resposta do tutor no MongoDB (ObjectId em texto)
-    message_id = models.CharField('resposta', max_length=24, unique=True)
+    # ID da resposta do tutor no MongoDB (ObjectId em texto). Pode repetir:
+    # o aluno pede ajuda de novo depois que o professor tratou o aviso
+    message_id = models.CharField('resposta', max_length=24)
     # Só na recusa por falta de fonte (S3-02): a maior nota de relevância
     # entre os trechos encontrados e a nota mínima da hora, para calibrar
     # TUTOR_MIN_RELEVANCE. A maior fica vazia quando a matéria não tem
@@ -240,6 +241,10 @@ class TeacherAlert(models.Model):
     best_score = models.FloatField('maior relevância', null=True, blank=True)
     min_relevance = models.FloatField(
         'relevância mínima', null=True, blank=True
+    )
+    # As outras dúvidas da conversa, com os quatro campos acima em cada uma
+    other_doubts = models.JSONField(
+        'outras dúvidas', default=list, db_default=[], blank=True
     )
     status = models.CharField(
         'situação',

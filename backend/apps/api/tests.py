@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from apps.accounts.models import Consent, User
 from apps.accounts.profiles import STUDENT_GROUP, TEACHER_GROUP
-from apps.chat.alerts import open_alert
+from apps.chat.alerts import open_alert, resolve_alert
 from apps.chat.conversations import TITLE_LENGTH, title_from_question
 from apps.chat.llm import ChatCompletion
 from apps.chat.message_store import (
@@ -587,6 +587,25 @@ class HelpRequestTests(ApiTestCase):
         self.assertEqual(alert.reason, TeacherAlert.Reason.HELP_REQUEST)
         self.assertEqual(alert.classroom, self.classroom)
 
+    def test_rating_after_the_teacher_reply_is_not_a_new_request(self):
+        """Marcar "útil" depois de ler o professor não volta para a fila."""
+        self.send('post', self.url, {})
+        resolve_alert(TeacherAlert.objects.get(), self.teacher)
+        rating_url = reverse(
+            'api:rating', args=[self.conversation.pk, self.reply_id]
+        )
+        for value in ('useful', 'not_useful'):
+            self.send('put', rating_url, {'rating': value})
+        self.assertEqual(TeacherAlert.objects.count(), 1)
+        # Pedir ajuda de novo, sim
+        self.send('post', self.url, {})
+        self.assertEqual(TeacherAlert.objects.count(), 2)
+
+    def test_comment_limit(self):
+        response = self.send('post', self.url, {'comment': 'a' * 1001})
+        self.assert_error(response, 400, 'invalid_request')
+        self.assertFalse(TeacherAlert.objects.exists())
+
     def test_help_request_keeps_the_rating(self):
         self.send(
             'put',
@@ -625,17 +644,24 @@ class TeacherAlertTests(ApiTestCase):
     def setUp(self):
         super().setUp()
         self.conversation = self.new_conversation()
+        # O título é o da primeira pergunta; o aviso é sobre a segunda
         Conversation.objects.filter(pk=self.conversation.pk).update(
-            title='O que é inércia?'
+            title='O que é uma força?'
         )
-        add_message(self.conversation, Author.STUDENT, 'O que é inércia?')
-        reply_id = str(
+        self.first_reply_id = self.add_exchange('O que é uma força?')
+        self.reply_id = self.add_exchange('O que é inércia?')
+        self.alert, _ = open_alert(
+            self.conversation, TeacherAlert.Reason.HELP_REQUEST, self.reply_id
+        )
+        self.add_exchange('E o atrito?')
+        self.client.force_login(self.teacher)
+
+    def add_exchange(self, question):
+        """Grava pergunta e resposta do tutor; devolve o ID da resposta."""
+        add_message(self.conversation, Author.STUDENT, question)
+        return str(
             add_message(self.conversation, Author.TUTOR, 'Vamos por partes.')
         )
-        self.alert, _ = open_alert(
-            self.conversation, TeacherAlert.Reason.HELP_REQUEST, reply_id
-        )
-        self.client.force_login(self.teacher)
 
     def url(self, name='api:teacher-alert', alert=None):
         return reverse(name, args=[(alert or self.alert).pk])
@@ -671,7 +697,7 @@ class TeacherAlertTests(ApiTestCase):
         self.assertEqual(body[0]['student_name'], 'Ana Teste')
         self.assertEqual(body[0]['topic'], 'O que é inércia?')
         self.assertEqual(body[0]['classroom']['subject_name'], 'Física I')
-        # Abrir a fila não registra acesso: lá não há texto da conversa
+        # Abrir a fila não registra acesso: lá só há o começo da pergunta
         self.assertFalse(ConversationAccessLog.objects.exists())
 
     def test_queue_filtered_by_status(self):
@@ -694,6 +720,39 @@ class TeacherAlertTests(ApiTestCase):
         self.assertEqual(
             ConversationAccessLog.objects.get().viewer, self.teacher
         )
+
+    def test_topic_is_empty_after_the_retention(self):
+        get_collection().delete_many({})
+        url = reverse('api:teacher-alerts')
+        self.assertEqual(self.client.get(url).json()[0]['topic'], '')
+        body = self.client.get(self.url()).json()
+        self.assertEqual(body['topic'], '')
+        self.assertIsNone(body['question'])
+        self.assertIsNone(body['answer'])
+
+    def test_detail_shows_the_comment_and_the_other_doubts(self):
+        body = self.client.get(self.url()).json()
+        self.assertEqual(body['topic'], 'O que é inércia?')
+        self.assertIsNone(body['comment'])
+        self.assertEqual(body['other_exchanges'], [])
+
+        self.client.force_login(self.student)
+        self.send(
+            'post',
+            reverse(
+                'api:help', args=[self.conversation.pk, self.first_reply_id]
+            ),
+            {'comment': '  <b>Não</b> entendi. '},
+        )
+        self.client.force_login(self.teacher)
+        body = self.client.get(self.url()).json()
+        self.assertEqual(body['topic'], 'O que é uma força?')
+        self.assertEqual(body['comment'], '<b>Não</b> entendi.')
+        other = body['other_exchanges'][0]
+        self.assertEqual(other['reason']['value'], 'help_request')
+        self.assertEqual(other['question']['content'], 'O que é inércia?')
+        self.assertEqual(other['answer']['id'], self.reply_id)
+        self.assertIsNone(other['comment'])
 
     def test_reply_shows_up_in_the_student_history(self):
         response = self.send(

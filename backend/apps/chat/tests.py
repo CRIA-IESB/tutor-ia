@@ -23,6 +23,7 @@ from .alerts import (
     AlertClosedError,
     alert_exchange,
     open_alert,
+    queue_doubt,
     reply_to_alert,
     resolve_alert,
 )
@@ -1313,12 +1314,146 @@ class AlertTests(MongoTestCase):
     def test_new_alert_after_the_open_one_is_handled(self):
         rate_reply(self.conversation, self.reply_id, rating='not_useful')
         resolve_alert(TeacherAlert.objects.get(), self.teacher)
-        # A mesma resposta não volta para a fila; outra resposta volta
-        rate_reply(self.conversation, self.reply_id, report_to_teacher=True)
+        # Avaliar a mesma resposta não a traz de volta; outra resposta entra
+        rate_reply(self.conversation, self.reply_id, rating='not_useful')
         self.assertEqual(TeacherAlert.objects.count(), 1)
         other_reply = self.add_exchange('E a segunda lei?')
         rate_reply(self.conversation, other_reply, rating='not_useful')
         self.assertEqual(TeacherAlert.objects.count(), 2)
+
+    def test_new_help_request_after_the_teacher_replied(self):
+        """O aluno segue com dúvida: o pedido volta para a fila (#63)."""
+        rate_reply(self.conversation, self.reply_id, report_to_teacher=True)
+        first = TeacherAlert.objects.get()
+        teacher_reply_id = reply_to_alert(
+            first, self.teacher, 'Veja a aula 3.'
+        )
+        # Avaliar depois de ler o professor não é um pedido novo
+        rate_reply(self.conversation, self.reply_id, rating='not_useful')
+        self.assertEqual(TeacherAlert.objects.count(), 1)
+
+        # Dois cliques seguidos abrem um aviso só
+        for _ in range(2):
+            rate_reply(
+                self.conversation, self.reply_id, report_to_teacher=True
+            )
+        again = TeacherAlert.objects.get(status=TeacherAlert.Status.OPEN)
+        self.assertEqual(again.message_id, self.reply_id)
+        self.assertEqual(again.other_doubts, [])
+        self.assertEqual(TeacherAlert.objects.count(), 2)
+        # O aviso respondido e a resposta do professor continuam lá
+        first.refresh_from_db()
+        self.assertEqual(first.status, TeacherAlert.Status.REPLIED)
+        self.assertEqual(first.reply_message_id, teacher_reply_id)
+        self.assertEqual(
+            list_messages(self.conversation)[-1]['content'], 'Veja a aula 3.'
+        )
+
+    def test_help_request_goes_to_the_top_of_the_open_alert(self):
+        """O professor vê a pergunta do pedido, sem perder a outra (#63)."""
+        open_alert(
+            self.conversation,
+            TeacherAlert.Reason.NO_SOURCE,
+            self.reply_id,
+            best_score=0.31,
+            min_relevance=0.52,
+        )
+        other_reply = self.add_exchange('E a segunda lei?')
+        for _ in range(2):
+            rate_reply(self.conversation, other_reply, report_to_teacher=True)
+
+        alert = TeacherAlert.objects.get()
+        self.assertEqual(alert.message_id, other_reply)
+        self.assertEqual(alert.reason, TeacherAlert.Reason.HELP_REQUEST)
+        self.assertIsNone(alert.best_score)
+        exchange = alert_exchange(alert, self.teacher)
+        self.assertEqual(exchange['question']['content'], 'E a segunda lei?')
+        self.assertEqual(
+            [e['question']['content'] for e in exchange['others']],
+            ['O que é inércia?'],
+        )
+
+        # Pedir ajuda na que já estava no aviso troca as duas de lugar
+        rate_reply(self.conversation, self.reply_id, report_to_teacher=True)
+        alert.refresh_from_db()
+        self.assertEqual(alert.message_id, self.reply_id)
+        self.assertEqual(alert.reason, TeacherAlert.Reason.HELP_REQUEST)
+        self.assertEqual(alert.best_score, 0.31)
+        self.assertEqual(
+            [doubt['message_id'] for doubt in alert.other_doubts],
+            [other_reply],
+        )
+
+    def test_other_triggers_join_the_open_alert(self):
+        """Avaliação e recusa entram no aviso, depois do pedido do aluno."""
+        rate_reply(self.conversation, self.reply_id, report_to_teacher=True)
+        other_reply = self.add_exchange('E a segunda lei?')
+        for _ in range(2):
+            rate_reply(self.conversation, other_reply, rating='not_useful')
+        alert = TeacherAlert.objects.get()
+        self.assertEqual(alert.message_id, self.reply_id)
+        self.assertEqual(
+            [(d['message_id'], d['reason']) for d in alert.other_doubts],
+            [(other_reply, TeacherAlert.Reason.NOT_UNDERSTOOD)],
+        )
+        # Tratado o aviso, nenhuma das duas volta por causa da avaliação
+        resolve_alert(alert, self.teacher)
+        rate_reply(self.conversation, other_reply, rating='not_useful')
+        self.assertEqual(TeacherAlert.objects.count(), 1)
+
+    def test_two_triggers_at_the_same_time_share_the_alert(self):
+        """Se o outro clique abriu o aviso antes, a dúvida entra nele."""
+        other_reply = self.add_exchange('E a segunda lei?')
+
+        def lose_the_race(conversation, doubt):
+            if not TeacherAlert.objects.exists():
+                TeacherAlert.objects.create(
+                    conversation=conversation,
+                    reason=TeacherAlert.Reason.NOT_UNDERSTOOD,
+                    message_id=self.reply_id,
+                )
+                raise IntegrityError
+            return queue_doubt(conversation, doubt)
+
+        with patch('apps.chat.alerts.queue_doubt', side_effect=lose_the_race):
+            alert, created = open_alert(
+                self.conversation,
+                TeacherAlert.Reason.HELP_REQUEST,
+                other_reply,
+            )
+        self.assertFalse(created)
+        self.assertEqual(TeacherAlert.objects.get(), alert)
+        self.assertEqual(alert.message_id, other_reply)
+        self.assertEqual(alert.other_doubts[0]['message_id'], self.reply_id)
+
+    def test_comment_belongs_to_the_last_request(self):
+        rate_reply(
+            self.conversation,
+            self.reply_id,
+            report_to_teacher=True,
+            comment='Não entendi o exemplo.',
+        )
+        first = TeacherAlert.objects.get()
+        exchange = alert_exchange(first, self.teacher)
+        self.assertEqual(exchange['comment'], 'Não entendi o exemplo.')
+        # Clicar de novo sem escrever nada não apaga o comentário
+        rate_reply(self.conversation, self.reply_id, report_to_teacher=True)
+        exchange = alert_exchange(first, self.teacher)
+        self.assertEqual(exchange['comment'], 'Não entendi o exemplo.')
+
+        reply_to_alert(first, self.teacher, 'Veja a aula 3.')
+        rate_reply(
+            self.conversation,
+            self.reply_id,
+            report_to_teacher=True,
+            comment='E na curva?',
+        )
+        again = TeacherAlert.objects.get(status=TeacherAlert.Status.OPEN)
+        self.assertEqual(
+            alert_exchange(again, self.teacher)['comment'], 'E na curva?'
+        )
+        # O aviso já respondido não mostra o comentário que veio depois
+        self.assertEqual(alert_exchange(first, self.teacher)['comment'], '')
 
     def test_database_blocks_two_open_alerts_in_a_conversation(self):
         other_reply = self.add_exchange('E a segunda lei?')
