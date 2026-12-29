@@ -341,12 +341,12 @@
     },
 
     // Botão "Enviar dúvida ao professor" (duvida_professor.js)
-    async professor({ resposta_id: messageId }) {
+    async professor({ resposta_id: messageId, comentario = '' }) {
       await request(
         'POST',
         `/api/conversations/${state.conversationId}/messages/${messageId}`
           + '/help/',
-        {}
+        { comment: comentario }
       );
       return {};
     },

@@ -14,6 +14,7 @@ from apps.chat.alerts import (
     resolve_alert,
     teacher_alerts,
 )
+from apps.chat.message_store import questions_before
 from apps.chat.models import TeacherAlert
 
 from .responses import (
@@ -51,15 +52,21 @@ def alerts(request):
                 'status precisa ser open, replied ou resolved.'
             )
         queue = queue.filter(status=status)
+    queue = list(queue[:QUEUE_LIMIT])
+    questions = questions_before([alert.message_id for alert in queue])
     return JsonResponse(
-        [alert_body(alert) for alert in queue[:QUEUE_LIMIT]], safe=False
+        [
+            alert_body(alert, questions.get(alert.message_id, ''))
+            for alert in queue
+        ],
+        safe=False,
     )
 
 
 @api_route('GET')
 @teacher_required
 def alert_detail(request, alert_id):
-    """O aviso com a pergunta do aluno e a resposta do tutor."""
+    """O aviso com a pergunta, a resposta do tutor e o comentário."""
     alert = own_alert(request.user, alert_id)
     if alert is None:
         return alert_not_found()
@@ -98,4 +105,5 @@ def alert_resolve(request, alert_id):
     except AlertClosedError as exc:
         return error(409, 'alert_closed', str(exc))
     alert.refresh_from_db()
-    return JsonResponse(alert_body(alert))
+    questions = questions_before([alert.message_id])
+    return JsonResponse(alert_body(alert, questions.get(alert.message_id, '')))

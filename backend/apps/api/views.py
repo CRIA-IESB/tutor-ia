@@ -196,18 +196,8 @@ def rating(request, conversation_id, message_id):
         raise InvalidRequestError(
             'A avaliação precisa ser useful ou not_useful.'
         )
-    # Trocar a avaliação não pode apagar um pedido de ajuda já feito
-    previous = ReplyFeedback.objects.filter(
-        conversation=conversation, message_id=message_id
-    ).first()
     try:
-        feedback = rate_reply(
-            conversation,
-            message_id,
-            rating=value,
-            report_to_teacher=bool(previous and previous.report_to_teacher),
-            comment=previous.comment if previous else '',
-        )
+        feedback = rate_reply(conversation, message_id, rating=value)
     except ObjectDoesNotExist:
         return not_found('Resposta não encontrada.')
     return JsonResponse(
@@ -220,7 +210,7 @@ def rating(request, conversation_id, message_id):
 def help_request(request, conversation_id, message_id):
     """Pedido de ajuda ao professor sobre uma resposta do tutor (S3-03).
 
-    Abre um aviso na fila do professor, sem duplicar na mesma conversa. A
+    Entra na fila do professor, sem duplicar o aviso da conversa. A
     avaliação que o aluno já tinha dado continua valendo.
     """
     conversation = own_conversation(request.user, conversation_id)
@@ -229,16 +219,9 @@ def help_request(request, conversation_id, message_id):
     comment = read_json(request).get('comment', '')
     if not isinstance(comment, str):
         raise InvalidRequestError('O comentário precisa ser um texto.')
-    previous = ReplyFeedback.objects.filter(
-        conversation=conversation, message_id=message_id
-    ).first()
     try:
         feedback = rate_reply(
-            conversation,
-            message_id,
-            rating=previous.rating if previous else '',
-            report_to_teacher=True,
-            comment=comment,
+            conversation, message_id, report_to_teacher=True, comment=comment
         )
     except ValueError as exc:
         raise InvalidRequestError(str(exc)) from exc

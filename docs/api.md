@@ -243,6 +243,8 @@ A pergunta tem até 2.000 caracteres. Volta `201`:
 
 > Não encontrei esse assunto nos materiais de Física I, e eu só respondo com base neles. A sua pergunta ficou registrada para o professor.
 
+Saudação, agradecimento e despedida ("oi", "obrigado!", "tchau") têm uma resposta pronta do tutor, com `"grounded": true` e `"sources": []`: não gastam crédito, não abrem aviso e não viram o título da conversa.
+
 A recusa fica no histórico e abre um aviso na fila do professor. Por enquanto ela **não gasta crédito** (o saldo em `credits` não muda). **(em aberto)** Se o Pablo decidir que gasta, muda só a configuração, não o formato.
 
 Erros: `400` (pergunta vazia ou longa demais), `403 consent_required`, `404`, `429 credit_limit_reached` e `503 tutor_unavailable`. Em todos eles nada é gravado: o histórico não fica com pergunta sem resposta.
@@ -279,7 +281,7 @@ Volta `201`. A avaliação que o aluno já tinha dado continua valendo:
 { "message_id": "6761a2f5c1d2e3f4a5b6c7d9", "rating": null, "help_requested": true }
 ```
 
-Abre um aviso "Pedido de ajuda" na fila do professor. Pedir de novo não duplica o aviso. Mensagem que não é resposta do tutor nessa conversa: `404`.
+Entra na fila do professor como "Pedido de ajuda", com o comentário. Pedir de novo não duplica o aviso aberto, e sem comentário novo vale o anterior; se o professor já tratou o aviso, abre outro. Mensagem que não é resposta do tutor nessa conversa: `404`.
 
 ## Fila de dúvidas do professor (S3-03)
 
@@ -291,7 +293,7 @@ Rotas da tela de Avisos, só para o professor e só com os avisos das turmas del
 | `not_understood` | Aluno não entendeu a resposta | O aluno avaliou como `not_useful` |
 | `help_request` | Pedido de ajuda | O aluno pediu ajuda numa resposta |
 
-**Sem item duplicado:** cada conversa tem no máximo um aviso aberto. Enquanto ele não é respondido ou resolvido, um gatilho novo na mesma conversa não entra de novo na fila. O aviso aparece só nesta tela; o e-mail espera a TI liberar o SMTP.
+**Sem item duplicado:** cada conversa tem no máximo um aviso aberto. Enquanto ele não é respondido ou resolvido, as dúvidas novas da mesma conversa entram nele: o último pedido de ajuda vira a dúvida principal, e as outras ficam em `other_exchanges`. Depois de tratado, um novo pedido de ajuda abre outro aviso, mesmo sobre a mesma resposta; mudar a avaliação dela, não. O aviso aparece só nesta tela; o e-mail espera a TI liberar o SMTP.
 
 ### `GET /api/teacher/alerts/`
 
@@ -313,11 +315,11 @@ A fila, dos avisos mais novos para os mais antigos (até 200). `?status=open` tr
 ]
 ```
 
-`topic` é o título da conversa (o começo da primeira pergunta). O contador de avisos do menu é o tamanho da lista com `?status=open`.
+`topic` é o começo da pergunta que gerou o aviso (vazio depois do prazo de guarda das mensagens). O contador de avisos do menu é o tamanho da lista com `?status=open`.
 
 ### `GET /api/teacher/alerts/{alert_id}/`
 
-O aviso com **só a troca que o gerou**: a pergunta do aluno e a resposta do tutor. O professor não vê o resto da conversa, e o acesso fica registrado (LGPD).
+O aviso com **só as trocas que o geraram**: a pergunta do aluno, a resposta do tutor e o comentário do pedido de ajuda. O professor não vê o resto da conversa, e o acesso fica registrado (LGPD).
 
 ```json
 {
@@ -346,9 +348,14 @@ O aviso com **só a troca que o gerou**: a pergunta do aluno e a resposta do tut
     "rating": null,
     "grounded": false
   },
-  "teacher_reply": null
+  "comment": null,
+  "teacher_reply": null,
+  "other_exchanges": []
 }
 ```
+
+- `comment` é o texto do aluno no pedido de ajuda, ou `null`. É texto simples: a tela não interpreta HTML.
+- `other_exchanges` traz as outras dúvidas da conversa que estão no mesmo aviso, cada uma com `reason`, `question`, `answer` e `comment`.
 
 - `answer.grounded` falso é o caso "Fora do material desta disciplina" da tela.
 - Depois de respondido, `teacher_reply` traz a mensagem do professor (`author: "teacher"`).

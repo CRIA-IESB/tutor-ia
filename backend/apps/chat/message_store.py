@@ -4,6 +4,7 @@ Decisão do kick-off: logs de conversa em banco não relacional, com descarte
 automático após o prazo de retenção (MESSAGE_RETENTION_DAYS).
 """
 
+from collections import defaultdict
 from datetime import timedelta
 from functools import lru_cache
 
@@ -181,6 +182,43 @@ def question_before(conversation, message):
     )
     found = next(iter(question), None)
     return with_text_id(found) if found else None
+
+
+def questions_before(message_ids):
+    """O texto da pergunta antes de cada resposta: {ID: pergunta}.
+
+    É o question_before() da fila do professor, que precisa de muitas de
+    uma vez. Fica de fora a mensagem que passou do prazo de retenção.
+    """
+    collection = get_collection()
+    replies = list(
+        collection.find(
+            {'_id': {'$in': [ObjectId(value) for value in message_ids]}},
+            {'conversation_id': True, 'created_at': True},
+        )
+    )
+    asked = defaultdict(list)
+    for question in collection.find(
+        {
+            'conversation_id': {
+                '$in': list({reply['conversation_id'] for reply in replies})
+            },
+            'author': Author.STUDENT,
+        },
+        {'conversation_id': True, 'created_at': True, 'content': True},
+    ).sort([('created_at', DESCENDING), ('_id', DESCENDING)]):
+        asked[question['conversation_id']].append(question)
+
+    questions = {}
+    for reply in replies:
+        for question in asked[reply['conversation_id']]:
+            if (
+                question['created_at'] <= reply['created_at']
+                and question['_id'] < reply['_id']
+            ):
+                questions[str(reply['_id'])] = question['content']
+                break
+    return questions
 
 
 def with_text_id(message):

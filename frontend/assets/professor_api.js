@@ -13,6 +13,11 @@
     resolved: 'is-neutral',
   };
 
+  // Passado o prazo de guarda, a API não devolve mais a troca
+  const EXPIRED = 'Esta mensagem passou do prazo de guarda e não está mais '
+    + 'disponível.';
+  const NO_TOPIC = 'Pergunta fora do prazo de guarda';
+
   const state = {
     filter: 'open',
     // Aviso aberto no painel da direita, no formato de GET .../alerts/{id}/
@@ -59,7 +64,7 @@
       top,
       element('small', '',
         `${alert.student_name} · ${shortDate(alert.created_at)}`),
-      element('p', '', alert.topic || 'Conversa sem título')
+      element('p', '', alert.topic || NO_TOPIC)
     );
     card.addEventListener('click', () => openAlert(alert.id));
     return card;
@@ -100,10 +105,41 @@
 
   // --- Detalhe do aviso ---
 
+  function answerTitle(answer) {
+    return answer?.grounded === false
+      ? 'Fora do material desta disciplina'
+      : 'Resposta do tutor';
+  }
+
+  // Bloco com título e texto, sempre como texto simples
+  function messageBox(className, title, text) {
+    const box = element('div', className);
+    box.append(element('strong', '', title), element('p', '', text));
+    return box;
+  }
+
+  // Outra dúvida da mesma conversa, no formato da principal
+  function otherExchange(exchange) {
+    const thread = element('div', 'prof-aviso-thread');
+    thread.append(
+      element('small', '', exchange.reason.label),
+      element('div', 'prof-msg-student',
+        exchange.question?.content || EXPIRED),
+      messageBox('prof-msg-bot-alert', answerTitle(exchange.answer),
+        exchange.answer?.content || EXPIRED)
+    );
+    if (exchange.comment) {
+      thread.append(messageBox(
+        'prof-msg-student', 'Comentário do aluno', exchange.comment
+      ));
+    }
+    return thread;
+  }
+
   function showDetail(alert) {
     const classroom = alert.classroom;
     byId('aviso-det-tipo').textContent = alert.reason.label;
-    byId('aviso-det-titulo').textContent = alert.topic || 'Conversa sem título';
+    byId('aviso-det-titulo').textContent = alert.topic || NO_TOPIC;
     byId('aviso-det-meta').textContent = [
       alert.student_name,
       `${classroom.subject_name} · Turma ${classroom.code}`,
@@ -112,16 +148,16 @@
       alert.status.label,
     ].join(' · ');
 
-    // Passado o prazo de guarda, a API não devolve mais a troca
-    const expired = 'Esta mensagem passou do prazo de guarda e não está mais '
-      + 'disponível.';
-    byId('aviso-det-pergunta').textContent = alert.question?.content || expired;
-    byId('aviso-det-alerta-titulo').textContent =
-      alert.answer?.grounded === false
-        ? 'Fora do material desta disciplina'
-        : 'Resposta do tutor';
+    byId('aviso-det-pergunta').textContent = alert.question?.content || EXPIRED;
+    byId('aviso-det-alerta-titulo').textContent = answerTitle(alert.answer);
     byId('aviso-det-alerta-texto').textContent =
-      alert.answer?.content || expired;
+      alert.answer?.content || EXPIRED;
+    byId('aviso-det-comentario').hidden = !alert.comment;
+    byId('aviso-det-comentario-texto').textContent = alert.comment || '';
+    byId('aviso-det-outras').hidden = alert.other_exchanges.length === 0;
+    byId('aviso-det-outras-lista').replaceChildren(
+      ...alert.other_exchanges.map(otherExchange)
+    );
 
     byId('aviso-det-resposta').hidden = !alert.teacher_reply;
     byId('aviso-det-resposta-texto').textContent =

@@ -9,7 +9,8 @@ com as fontes usadas, cada uma com o link do material.
 Sem fonte, sem resposta (S3-02): se nenhum trecho chega à nota mínima de
 relevância (TUTOR_MIN_RELEVANCE), o tutor recusa e abre um aviso ao
 professor. A fala que só continua a conversa ("não sei", "a loja") é
-buscada junto da troca anterior (ver follow_up.py).
+buscada junto da troca anterior (ver follow_up.py). "Oi" e "obrigado" têm
+resposta pronta (ver small_talk.py).
 """
 
 import re
@@ -47,6 +48,7 @@ from .message_store import (
     list_messages,
 )
 from .models import Conversation, StudyObjective, TeacherAlert
+from .small_talk import small_talk_kind, small_talk_reply
 from .usage import record_usage
 
 # Trechos e mensagens anteriores que entram em cada pergunta. Somados às
@@ -292,6 +294,13 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
         )
 
     history = list_messages(conversation, limit=HISTORY_MESSAGES)
+    kind = small_talk_kind(
+        question, opening=previous_exchange(history) is None
+    )
+    if kind:
+        return answer_small_talk(
+            conversation, question, input_type, kind, history
+        )
     try:
         found = find_chunks(conversation, question)
         chunks = relevant_chunks(found)
@@ -344,6 +353,27 @@ def answer_question(conversation, question, input_type=InputType.TEXT):
         message_id=str(message_id),
         sources=cite_sources(used_chunks),
     )
+
+
+def answer_small_talk(conversation, question, input_type, kind, history):
+    """Responde a saudação, o agradecimento ou a despedida do aluno.
+
+    Não gasta crédito nem abre aviso ao professor. A resposta fica sem
+    fontes, como a recusa: assim não entra como troca a continuar, e a
+    pergunta que o tutor tinha feito antes segue valendo (follow_up.py).
+    """
+    text = small_talk_reply(
+        kind, conversation.subject.name, pending_question(history)
+    )
+    add_message(
+        conversation,
+        Author.STUDENT,
+        question,
+        input_type,
+        uses_credit=False,
+    )
+    message_id = add_message(conversation, Author.TUTOR, text, sources=[])
+    return TutorReply(text=text, message_id=str(message_id), sources=[])
 
 
 def own_words(text):
